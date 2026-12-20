@@ -1,0 +1,124 @@
+# Playing TCS Concordia
+
+A guide to the controls and the systems you can watch or command. See the [README](../README.md) for how to build and launch the game.
+
+## Getting around
+
+Double-click **Launch Concordia.cmd** on Windows. The launcher prefers Chrome in app mode and falls back to the default browser. With Chrome, the game opens borderless full screen from the loading screen onward, in its own Chrome profile (%LOCALAPPDATA%\Concordia\Chrome), so it goes full screen even while Chrome is already open. The first launch copies your patrol saves over from your everyday Chrome profile. Press F11 to leave or return to full screen. You can also open **Concordia.html** directly in Chrome. The game runs offline and needs hardware-accelerated WebGL 2. The first launch also leaves a **TCS Concordia** shortcut beside the launcher, wearing the carrier icon (Concordia.ico); pin or copy it wherever you like. The game window and taskbar show the same icon.
+
+Press **F** to launch six fighters. Choose **Flyby** or **Bow** and press **H** for an uninterrupted view. Press **H** again to restore the instruments. Drag to orbit and scroll to zoom. **Wing cam** follows an active craft. Click again to cycle through the wing. Drag to orbit the fighter and scroll to zoom, even while paused. **Flight deck** shows Concordia’s launch rails. **Hangar** follows each fighter between its stand and the exit. Press **F** again to recall the wing. Each pilot waits at a separate station for clearance. Try **Wing cam** during launch or recovery to follow a fighter through the opening.
+
+Press **3** and select an orange diamond. The helm turns, accelerates and brakes automatically. Press **2** to watch the approach from the bridge or **1** to return outside. Deploying the wing speeds up surveys. Complete all three to finish the patrol, or continue exploring. Press **T** for 3× and 8× time, **Space** to pause, and **F** again to recover the wing.
+
+Changing either helm slider takes over from automatic navigation.
+
+## Main campaign
+
+The patrol opens in Gwynedd, Enigma Sector, on Stardate 2665.112. **I** opens Rooms for briefings, crew reports, and the Observation Deck. Save patrol is available on every tab. **R** opens wing orders and the assignment selector. Change assignments with the whole wing ready on deck. The simulator saves and reloads the ship to fit the new models. Strike includes the Broadsword and Epee, and Mixed Escort pairs a Broadsword with a Rapier. The two new exteriors are provisional adaptations of the supplied models. Three escort ships keep station around Concordia and jump with her. Combat is deferred.
+
+### Crew
+
+Press **I**, then **Crew reports**, to inspect all eight pilots, the six watch officers, Sparks and Tolwyn. Drag to turn a model, scroll to zoom and double-click to reset the view. Pilot files show readiness, morale, confidence and service history. Officer files show current duties and dispatches. Pilots have a **Helmet** toggle. **Compare portraits** shows the local WC2 comm art where available, or a second camera angle. The gallery uses a fixed pose so pausing in the middle of a blink won't close the eyes in the photo.
+
+On deck and in flight, the assigned callsign selects the head and helmet, including after a relief assignment. Sparks fills one technician position at the incident or turnaround stand. The bridge keeps its six existing stations. Tolwyn appears in the viewer. The original WC2 video remains the primary radio image.
+
+## Captain’s orders
+
+Press **O** or choose **Orders** to take the bridge chair. The clock keeps running. Select an officer to read their last twelve actions, then select them again for the full watch log. Amber text marks pending work. Escape closes the panel. **D** resumes the Director and **H** hides the controls while leaving transmissions visible.
+
+* Ask Edmond for a situation report or Shaw for departure delays. **Recall & prepare jump** brings local flights home and waits for deck release. You choose the destination and authorize the jump with **4**. Existing immediate jump controls remain available.
+* Ask Angel for continuous patrol, select an aircraft for Sparks, or delegate power to Iqbal. A priority repair waits for committed work and the aircraft’s return. The lift brings a replacement from stores. Manual power changes reclaim control.
+* **Convoy rendezvous** gives Costa and Park the moving freighter as a target. Concordia stops on reaching the convoy. Manual helm orders cancel the intercept. Starting a patrol or rendezvous takes over from fleet automation.
+* For unattended play, select **Start campaign** in Orders or use **U**. On selected return visits a tender calls for help. **O** lets you authorize a diversion ahead of the scheduled survey or relay the call. After 30 simulated seconds the local auxiliary responds automatically. Accelerated time shortens the decision window.
+* **I → Crew reports** shows traits, preferred duties, morale, confidence, setbacks, rest and shared service. Nav and fleet debriefs affect the next automatic assignments. Pilot dialogue and the civilian incidents are original additions.
+
+Dynamic reports are recorded too, and play at the same speeds as the radio. Landing traffic that can't wait cuts them off. The watch log remains available with sound off. Orders are menu selections. No model or network connection is required.
+
+## 14th Fleet relief campaign
+
+Press **U** or select **Campaign** on the top bar. With the wing aboard and no active watch, choose **Start campaign**. Close the panel with Escape to follow the Director, or leave it open to read the live log. **T** cycles simulation speed. **Take command** stops new assignments and automatic jumps. The current flight continues until it completes or you recall it. Manual helm, jump, launch and recall commands also return control to you. Campaign progress is included in patrol saves.
+
+Tolwyn sends Concordia to systems with the fewest deliveries. Angel selects a rested pair to identify a courier, then dispatches another flight to check the freighter and tender and accompany the convoy to its station or relief cruiser. The fighters cover unloading and escort both transports to the jump point assigned in the briefing. Each system has two outbound freight routes, one at Nav 2 and one at Nav 3. Successive deliveries alternate between them. The tactical chart marks the active jump point during the escort. They return to Concordia once the convoy jumps out. The delivery counts after successful recovery. The group jumps onward and surveys the nav points again on subsequent visits. If a pair has to return early for repairs, Angel can dispatch a replacement. This is a continuous, peaceful campaign with original civilian ships and routes.
+
+**Y** or **Traffic** cycles through local traffic. Gwynedd, Ghorah Khar and Pembroke have fixed stations. In Niven, Heaven's Gate and Tesla a relief cruiser jumps in to receive each escorted convoy and departs after the transfer. Relayed distress calls bring in a cruiser and its auxiliary. Drag and scroll to inspect them. **3** shows their positions on the tactical chart. **L** shows nearby traffic on the bridge. Crew reports include shared missions, friendships, rest and commendations. The rest clock affects automatic assignments only.
+
+## A living carrier
+
+Open **Concordia.html** in Director mode. Press **P** to start a watch and **H** to hide controls. If a watch is already running, just press **H**. Use the lower right bar to change cameras. **1** selects Orbit and **D** resumes Director. Tactical and Systems are in the top navigation. Sound starts enabled. Give Chrome one click or keypress if it is waiting for permission to play. Leave playback at **1×** to hear the radio.
+
+* **2** toggles the raised runway view and the original bridge chair. Pan left to see local traffic on the red display. The Repair Deck has its own storage display. Drag to look across the six stations and scroll to zoom. The green displays identify each officer and show the current assignment. The windows look out over the moving carrier. **D** returns to the Director.
+* Open **Cockpits** to select a pilot and aircraft. **C** enters a cockpit and cycles local aircraft, including parked fighters. **V** cycles the side, rear and forward views. **B** switches between the 3D cockpit and the original WC2 picture, if you have [your own WC2 files](wc2-files.md). **Esc** returns to Orbit. **H** hides the ship controls while keeping the cockpit visible. **D** resumes the Director. Right-clicking in the simulator no longer opens Chrome's context menu.
+* **E** triggers a propulsion malfunction when a pair is on station. A fresh continuous watch also gets one automatically after 4 minutes 25 seconds of patrol time. Subsequent quiet intervals are 8 to 13 minutes. Resetting the scenario reproduces the schedule.
+* Look for the uneven amber exhaust, the replacement patrol, and the blue technicians moving their cart into position. The escort holds off until the lead takes the lane. The roster (**R**) follows the fault through inspection and repair. Hull changes and a new full-wing launch are locked during the incident. You can still recall the wing.
+* **Cruiser** in the Hangar strip opens the Waterloo cruiser's flight deck while she is in system. Click Cruiser again to face the twin apertures. Drag to look, Shift-drag to move, scroll to zoom and double-click to reset the current angle. From the Gettysburg exterior camera, **G** goes straight inside. From inside, **G** returns to Concordia. The two service stands and their parked Rapier and Epee are an interpretation of the model's existing chamber. They are scenery and do not draw from Concordia's flight roster.
+* **Hangar** opens the main bay. **G** switches between the wide deck view and a closer look at the eight numbered storage bays. Concordia keeps two Rapiers, one Sabre, one Ferret, one Broadsword and one Epee in the racks across all three loadouts. Only types in the active wing rotate into service. Bays 3 and 6 start empty. A travelling hoist takes the grounded aircraft to a free bay for testing. A matching spare then rides back to the stand, picks up a relief pilot and joins the rotation.
+
+### Following an aircraft
+
+Press **R** to read the flight roster. Hover over a callsign to see the pilot’s name. A3 identifies the original aircraft and R4 identifies the reserve initially stored in bay 4. Those numbers stay with the people and aircraft when they move. The percentage is airframe condition. Hover over the left column for separate pilot and airframe sortie totals.
+
+On a fresh uninterrupted watch, look for Bravo's emergency around 04:25. The Director follows engineering and the exchange around 05:11–05:39. The replacement Ferret should reach station with Bravo around 06:55. The original Ferret stays aboard as a serviceable spare after its power test. Orders, deck power and existing saves can change these times.
+
+During longer watches, flight operations also withdraws worn aircraft below 80% condition. Each stand accepts a particular model. The two tiers share a single hoist, so launches and landings wait while a transfer is in progress. Emergency recall remains available.
+
+## Station and Gettysburg round trips
+
+Open **Flight Ops (R)** and choose **To station** or **To cruiser** next to the flight you want to send. **Tactical (3)** offers the same destinations for the next ready pair. **M** selects the local station (Caernarvon, Mirage Terminal or Keel Terminal). **Shift+M** selects Gettysburg. The cruiser’s hangar view also has a **Send pair** button.
+
+One spare pair can make a visit during an ongoing mission. The assigned flight keeps its orders, and fleet automation waits for the visitors before the next assignment or jump. Gettysburg must be in system and clear of her jump. She stays until the visitors launch. The station option requires a local star base.
+
+The Director follows both fighters into the station’s lower ring or through Gettysburg’s twin bow openings. They land side by side on turntables. During a 38-second stop the pilots climb down, wait on deck and board again. Once the ladders clear, the turntables swing the fighters outward. Launch officers release them four seconds apart. Both return to Concordia for normal recovery and service.
+
+Use the flight’s **Recall** button to bring them back early. Once committed to landing, they clear the bay on the outward launch path before steering home. **Shift+Y** cycles through the station inspection cameras. **D** resumes the Director.
+
+## Nav patrol
+
+Press **N** or select **Patrol** beside a flight in Flight Ops. Angel assigns a ready pair to visit Nav 1, 2 and 3 in order. Both fighters must reach each point to survey it, even on a previously surveyed route. Concordia can keep moving or change course. The pair finds the ship again, enters the normal landing queue and goes through servicing.
+
+Use **3** to track the flight and its remaining route, **C** for the cockpit and **D** for Director. **I** opens the briefing with assigned pilots, aircraft and the latest debrief. **N** recalls the outbound pair early. Once it is inbound, **N** can send another ready pair. Fuel reserve or a propulsion failure also brings the flight home. Nav reports appear as text.
+
+## Carrier Defense
+
+For the full sequence, press **P**, then **H**, and leave playback at **1×**. Over seven seconds the pilot walks to the ladder, climbs aboard and seals the canopy. The yellow marshaller signals clearance and moves aside as the engines spool up. The amber guide lights lead out of the bay. Green lights mark an incoming flight. Watch for the blue technician and service cart when the fighter settles back onto its stand.
+
+Select **Hangar** to keep a wide view of the crew or **Director** to follow the action. The roster shows preparation and service stages. A recall before takeoff reverses the preparations. A pilot who encounters a busy approach can go around once and wait for clearance.
+
+Press **P** from Orbit to start Carrier Defense and enter Director view. Press **H** for an unobstructed shot. The camera follows the launch, frames the pair against Concordia and follows returning fighters back through the hangar doors. Use **D** to return to Director after choosing another camera.
+
+Alpha, Bravo and Gold rotate in pairs. After 36 seconds on station, the next ready pair starts launching. The outgoing pair stays out until both replacements are established. Each pilot needs 12 seconds on deck after landing.
+
+Press **R** or click the fighter icons to toggle the roster. It shows callsigns, aircraft, launch order, service time and condition. Recall brings a specific pair home immediately after any committed launch. An early recall of the only pair on station can leave a gap while replacements launch. Press **P** again or **F** to end the order and recover all aircraft. Full-wing launch with **F** remains available outside continuous patrol.
+
+## Reactor and reserves
+
+Engineering shares ten bars between three systems. Each accepts one to six bars. Use + to draw from the largest other system or − to supply the smallest.
+
+| System | Effect per bar at normal temperature and Balanced priority |
+| --- | --- |
+| Drive | Adds 16.7 KPS of available speed, improves acceleration and turning, and restores 1% jump charge per second. |
+| Deck | Shortens launch and recovery intervals and restores 1.6% weapon charge per second. Inspection and repair take 18 and 15 seconds divided by deck bars, plus any clearance waits. The lift and safety checks keep their physical timing. |
+| Sensors | Detects civilian traffic out to 400 m per bar on radar and the tactical chart. Each bar adds 140 m to the 400 m survey radius, speeds surveys and restores 0.65% shields per second. Friendly escorts and wing telemetry stay linked. |
+
+The footer shows **S**hields, **W**eapons and **J**ump charge as percentages. Choose Shields, Weapons or Jump to double that recharge rate and halve the others. Cooling lowers the target temperature by 25°C and halves all recharge rates. Sustained six-bar drive can overheat even with the wing aboard. Above 85°C thrust and turning fall to 65% and all charging slows by another half.
+
+The first jump starts ready. Later departures wait for 100% charge. Cancel during recall or charging from Nav / Jump. Arrival drains 35 shield points and starts seven debris encounters three seconds apart. Point defence automatically spends 30 weapon points per intercept. A missed fragment costs 40 shield points. If the shields cannot absorb it, the reactor spikes to at least 98°C.
+
+Delegate power to Iqbal to adjust one bar each second for cooling, debris, repairs, flight operations, jump readiness, scanning and transit. He starts cooling at 82°C and holds it until 68°C. His current task appears in Engineering. Changing a bar or priority takes manual control.
+
+The current patrol saves every three seconds and on exit in the browser profile for that local file. Keep the same path and browser to continue. Time stops when closed. Open **?** to reset the patrol. Sound is enabled at startup. If the browser suspends playback, the first click or keypress starts the audio. Use Audio to mute or unmute.
+
+## Bridge and pilot instruments
+
+The [Wing Commander II play guide](https://download.wcnews.com/files/manuals/gametap/ElectronicArts_WingCommander2_Usermanual_b6441.pdf#page=7) informed the radar, speed comparison and damage views. Bridge displays show live data at each station. Fighter silhouettes come from the flight models. The cockpit uses local WC2 frames with live screens, lamps, fuel, and airframe condition. KPS is the displayed speed, calculated from simulation speed × 2.083. Fighter speeds are relative to Concordia. The two sides are provisionally ordered side1 then side2. Only the Ferret confirms the armor bar order. Other ships use the inferred coordinates with a common airframe condition. Unsimulated shield and gun gauges are blank.
+
+## Radio and engine audio
+
+Enable audio and click the game to hear crew actions and traffic control. Radio plays at 1× and 3×; the ALS countdown only plays at 1×, where it matches the touchdown, and 8× is silent. The ALS handover follows landing clearance. The voices are built in and need no connection. Use the flight roster for wing orders. Radio silence quiets the fighters' own chatter for one sortie: deck calls, Angel's orders, emergency and landing traffic carry on, the Audio button reads Silence while it holds, and it lifts once the wing is back aboard or the game reloads. The comm screen shows Edmond, Angel, Tolwyn and the pilots, graded like a green phosphor tube. Sparks speaks in person after a landing and never appears on it.
+
+Wing cam and Director emphasize the tracked fighter. Engine pitch follows speed relative to Concordia. Nearby fighters pan across the stereo field and distant engines lose volume and high frequencies. Launch thrust starts at rail alignment, with separate sounds for recovery and close passes.
+
+## Escort group and bridge radar
+
+Press **J** to cycle through the ships in formation. **More views** offers exterior cameras for **Cruiser**, **Destroyer** and **Station** when present. Select **Destroyer** again to switch ships. From the cruiser or station exterior, press **G** to go inside. **Hangar → Station** cycles through the local station’s deck cameras. William Tell stays with Concordia during the campaign. Agincourt joins for surveys and convoy runs, and Gettysburg reinforces convoy runs. Taking manual command recalls the full formation. Drag to orbit and scroll to zoom. The Director includes formation shots during quiet stretches. In Rooms → Observation Deck, click the view to cycle through the escorts.
+
+Press **L** to inspect the port traffic board and again to return to the bridge. The local displays are heading-up. The tactical chart stays north-up. Gold diamonds identify escorts, squares mark nav points and the bright ring shows sensor reach. Fleet positions remain available beyond that ring. The board lists true bearings and horizontal distances. WT and AG match the destroyers’ bow markings.

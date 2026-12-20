@@ -1,0 +1,188 @@
+{
+ "Hobbes": {
+  "engine": "qwen",
+  "ref": "../references/Hobbes-calm-2.wav",
+  "ref_text": "Concordia, this is Alpha One, requesting landing clearance. All systems green.",
+  "batch": 32
+ },
+ "Stingray": {
+  "engine": "qwen",
+  "ref": "../references/Stingray-calm-0.wav",
+  "ref_text": "Concordia, this is Alpha One, requesting landing clearance. All systems green.",
+  "batch": 32
+ },
+ "Jazz": {
+  "engine": "qwen",
+  "ref": "../references/Jazz-calm-1.wav",
+  "ref_text": "Concordia, this is Alpha One, requesting landing clearance. All systems green.",
+  "batch": 32
+ },
+ "Doomsday": {
+  "engine": "qwen",
+  "ref": "../references/Doomsday-calm-3.wav",
+  "ref_text": "Concordia, this is Alpha One, requesting landing clearance. All systems green.",
+  "batch": 32
+ },
+ "Downtown": {
+  "engine": "qwen",
+  "ref": "../references/Downtown-calm-0.wav",
+  "ref_text": "Concordia, this is Alpha One, requesting landing clearance. All systems green.",
+  "batch": 32
+ },
+ "Shadow": {
+  "engine": "qwen",
+  "ref": "../references/Shadow-calm-0.wav",
+  "ref_text": "Concordia, this is Alpha One, requesting landing clearance. All systems green.",
+  "batch": 32
+ },
+ "Spirit": {
+  "engine": "qwen",
+  "ref": "../references/spiritjp-calm-2.wav",
+  "ref_text": "コンコルディア、こちらアルファ・ワン。着艦許可を願います。全システム異常なし。",
+  "batch": 32
+ },
+ "Maverick": {
+  "engine": "qwen",
+  "ref": "../references/mav-formed-3.wav",
+  "ref_text": "Ready to AutoNav on your mark.",
+  "batch": 32
+ },
+ "Major Edmond": {
+  "engine": "qwen",
+  "ref": "references/EdCalm-5.wav",
+  "ref_text": "You are cleared to land. Keep it steady, the deck team is ready for you.",
+  "batch": 32
+ },
+ "Angel": {
+  "engine": "omni",
+  "ref": "../references/ref_angel_3.wav",
+  "ref_text": "Attention, tous les pilotes! L'ennemi approche, vite, à vos chasseurs! Je ne perdrai personne aujourd'hui!",
+  "batch": 32
+ },
+ "Costa": {
+  "engine": "qwen",
+  "ref": "references/CostaF-1.wav",
+  "ref_text": "Course laid in, Captain. Plotting an intercept with the convoy now.",
+  "batch": 32
+ },
+ "Iqbal": {
+  "engine": "qwen",
+  "ref": "../clean-takes/007.flac",
+  "ref_text": "Power transferred.",
+  "batch": 32
+ },
+ "Tolwyn": {
+  "engine": "qwen",
+  "ref": "references/Tolwyn-1.wav",
+  "ref_text": "Concordia, this is Admiral Tolwyn. Resume relief operations in Pembroke. Their relief allocation takes priority.",
+  "batch": 32
+ },
+ "Shaw": {
+  "engine": "qwen",
+  "ref": "references/Shaw-3.wav",
+  "ref_text": "Priority service pending, Captain. Hold departure. Wait for Sparks to release the deck.",
+  "batch": 32
+ },
+ "Park": {
+  "engine": "qwen",
+  "ref": "references/Park-3.wav",
+  "ref_text": "Rendezvous complete, Captain. Holding station at the assigned nav point.",
+  "batch": 32
+ },
+ "Mistral": {
+  "engine": "qwen",
+  "ref": "references/HaulerA-0.wav",
+  "ref_text": "Transfer complete. Our convoy is jumping out now. Thank you, Concordia.",
+  "batch": 32
+ },
+ "Aster": {
+  "engine": "qwen",
+  "ref": "references/HaulerB-2.wav",
+  "ref_text": "Transfer complete. Our convoy is jumping out now. Thank you, Concordia.",
+  "batch": 32
+ },
+ "Kestrel": {
+  "engine": "qwen",
+  "ref": "references/HaulerC-1.wav",
+  "ref_text": "Transfer complete. Our convoy is jumping out now. Thank you, Concordia.",
+  "batch": 32
+ },
+ "Seabird": {
+  "engine": "qwen",
+  "ref": "references/HaulerA-0.wav",
+  "ref_text": "Transfer complete. Our convoy is jumping out now. Thank you, Concordia.",
+  "batch": 32
+ },
+ "Argo": {
+  "engine": "qwen",
+  "ref": "references/HaulerB-2.wav",
+  "ref_text": "Transfer complete. Our convoy is jumping out now. Thank you, Concordia.",
+  "batch": 32
+ },
+ "Harrier": {
+  "engine": "qwen",
+  "ref": "references/HaulerC-1.wav",
+  "ref_text": "Transfer complete. Our convoy is jumping out now. Thank you, Concordia.",
+  "batch": 32
+ },
+ "Pelican Terminal": {
+  "engine": "qwen",
+  "ref": "references/TermB-1.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "Mirage Terminal": {
+  "engine": "qwen",
+  "ref": "references/TermA-2.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "Halo Terminal": {
+  "engine": "qwen",
+  "ref": "references/TermB-1.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "Keel Terminal": {
+  "engine": "qwen",
+  "ref": "references/TermA-2.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "Aurora Terminal": {
+  "engine": "qwen",
+  "ref": "references/TermB-1.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "Caernarvon Station": {
+  "engine": "qwen",
+  "ref": "../clean-takes/006.flac",
+  "ref_text": "Course laid in.",
+  "batch": 32
+ },
+ "TCS Vigilant": {
+  "engine": "qwen",
+  "ref": "references/TermB-1.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "TCS Dawn": {
+  "engine": "qwen",
+  "ref": "references/TermA-2.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "TCS Beacon": {
+  "engine": "qwen",
+  "ref": "references/TermB-1.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "TCS Gettysburg": {
+  "engine": "qwen",
+  "ref": "references/Gettysburg-2.wav",
+  "ref_text": "Alpha flight, Gettysburg. Both lanes clear. You are cleared to land.",
+  "batch": 32
+ }
+}

@@ -1,0 +1,11 @@
+node_modules/
+/test-pictures/
+*.jpg
+*.zip
+/scoobydoofs2gilgamesh.rar
+/Meridian-canopies.html
+/TCS Concordia.lnk
+voice-kit/phrases/takes/
+voice-kit/phrases/caernarvon-sample.wav
+video/
+/Concordia.html

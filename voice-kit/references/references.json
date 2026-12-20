@@ -1,0 +1,62 @@
+[
+ {
+  "file": "spiritjp-may-2.wav",
+  "text": "コンコルディア、こちらスピリット！推力が落ちています！着艦許可を願います！"
+ },
+ {
+  "file": "edland-relief-1.wav",
+  "text": "You are cleared to land."
+ },
+ {
+  "file": "Hobbes-calm-2.wav",
+  "text": "Concordia, this is Alpha One, requesting landing clearance. All systems green."
+ },
+ {
+  "file": "Stingray-calm-0.wav",
+  "text": "Concordia, this is Alpha One, requesting landing clearance. All systems green."
+ },
+ {
+  "file": "Jazz-calm-1.wav",
+  "text": "Concordia, this is Alpha One, requesting landing clearance. All systems green."
+ },
+ {
+  "file": "Doomsday-calm-3.wav",
+  "text": "Concordia, this is Alpha One, requesting landing clearance. All systems green."
+ },
+ {
+  "file": "Downtown-calm-0.wav",
+  "text": "Concordia, this is Alpha One, requesting landing clearance. All systems green."
+ },
+ {
+  "file": "Shadow-calm-0.wav",
+  "text": "Concordia, this is Alpha One, requesting landing clearance. All systems green."
+ },
+ {
+  "file": "Reserve-calm-2.wav",
+  "text": "Concordia, this is Alpha One, requesting landing clearance. All systems green."
+ },
+ {
+  "file": "spiritjp-calm-2.wav",
+  "text": "コンコルディア、こちらアルファ・ワン。着艦許可を願います。全システム異常なし。"
+ },
+ {
+  "file": "mav-formed-3.wav",
+  "text": "Ready to AutoNav on your mark."
+ },
+ {
+  "file": "edmond-alert-2.wav",
+  "text": "Attention, all hands! Battle stations! This is not a drill!"
+ },
+ {
+  "file": "pilot-mayday-0.wav",
+  "text": "Concordia, this is Maverick! Losing thrust! Requesting approach!"
+ },
+ {
+  "file": "ref_angel_3.wav",
+  "text": "Attention, tous les pilotes! L'ennemi approche, vite, à vos chasseurs! Je ne perdrai personne aujourd'hui!"
+ },
+ {
+  "file": "ref_sparksA_0.wav",
+  "text": "All hands, this is not a drill! Enemy fighters are closing fast! Get those pilots to their ships, now!"
+ }
+]

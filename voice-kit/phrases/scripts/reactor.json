@@ -1,0 +1,117 @@
+[
+ {
+  "who": "Iqbal",
+  "text": "I’ll manage reactor load and reserves.",
+  "say": "I’ll manage reactor load and reserves."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Cooling reactor.",
+  "say": "Cooling reactor."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Restoring shields.",
+  "say": "Restoring shields."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Intercepting debris.",
+  "say": "Intercepting debris."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Powering emergency service.",
+  "say": "Powering emergency service."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Supporting flight deck.",
+  "say": "Supporting flight deck."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Charging jump drive.",
+  "say": "Charging jump drive."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Surveying nav point.",
+  "say": "Surveying nav point."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Powering transit.",
+  "say": "Powering transit."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Balancing reactor.",
+  "say": "Balancing reactor."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Shield breach. Reactor at thermal limit.",
+  "say": "Shield breach. Reactor at thermal limit."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 0 percent.",
+  "say": "Debris impact. Shields at zero percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 10 percent.",
+  "say": "Debris impact. Shields at ten percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 20 percent.",
+  "say": "Debris impact. Shields at twenty percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 30 percent.",
+  "say": "Debris impact. Shields at thirty percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 40 percent.",
+  "say": "Debris impact. Shields at forty percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 50 percent.",
+  "say": "Debris impact. Shields at fifty percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 60 percent.",
+  "say": "Debris impact. Shields at sixty percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 70 percent.",
+  "say": "Debris impact. Shields at seventy percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 80 percent.",
+  "say": "Debris impact. Shields at eighty percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 90 percent.",
+  "say": "Debris impact. Shields at ninety percent."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Debris impact. Shields at 100 percent.",
+  "say": "Debris impact. Shields at one hundred percent."
+ },
+ {
+  "who": "Costa",
+  "text": "Debris inbound. Point defence active.",
+  "say": "Debris inbound. Point defence active."
+ }
+]

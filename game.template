@@ -1,0 +1,434 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><title>TCS Concordia</title><link rel="icon" type="image/svg+xml" href="Concordia.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030811;color:#e3f5ff;font:12px 'Segoe UI',sans-serif;user-select:none;overflow:hidden;--cyan:#73ebff;--muted:#91aabd;--line:#739abb40;--amber:#ffb367}
+canvas{display:block}#canopy[hidden]{display:none}#world{width:100vw;height:100vh;cursor:grab}#world:active{cursor:grabbing}
+header,footer,.row,nav{display:flex;align-items:center;gap:12px}
+header,footer,#info,#log,#map,#help,#track{position:absolute}
+header{left:0;top:0;width:100%;height:76px;padding:0 2.4%;background:linear-gradient(#030913fa,#030913aa,transparent);justify-content:space-between}
+b,.tag,button,small{font-size:11px;letter-spacing:1.75px;font-weight:600;text-transform:uppercase}
+h1{margin:0;font:600 19px 'Segoe UI';letter-spacing:5px}
+small,.tag{font-size:10px;color:var(--muted)}
+nav{gap:0;background:#06101cce;border:1px solid var(--line);padding:3px}
+button{color:#b8d2e2;background:#1323329e;border:1px solid var(--line);padding:9px 13px;cursor:pointer;white-space:nowrap;font-family:inherit}
+nav button{background:none;border-color:transparent;padding:10px 19px}
+button:hover,button.on{color:var(--cyan);border-color:#60dfef88;background:#164357aa}
+button:active{background:#386b88}
+em{font:12px Consolas;color:#81a2b8;margin-right:8px}
+strong,time,.number{font:16px Consolas;color:#e5f7ff}
+#info{top:102px;left:2.5%;text-shadow:0 1px 5px #000;background:linear-gradient(90deg,#030b1799,transparent);padding:5px 35px 7px 12px;border-left:2px solid var(--amber)}
+#info b{color:var(--amber);display:block;margin-bottom:5px}
+#log{bottom:193px;left:2.5%;color:var(--cyan);font:13px Consolas;text-shadow:0 1px 6px black}
+footer{bottom:18px;left:2.5%;width:95%;background:linear-gradient(110deg,#081523f7,#06101bf2);border:1px solid var(--line);padding:17px 0;gap:0;box-shadow:0 0 42px #0007}
+section{padding:0 1.8vw;border-right:1px solid var(--line);height:116px;flex:1}
+section:last-child{border:0}
+section .row{justify-content:space-between;gap:7px;margin:6px 0}
+section button{padding:6px 10px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:2.1px;color:var(--cyan);margin:0 0 11px;font-weight:600}
+h2 span{float:right;color:var(--muted);letter-spacing:1px;font-weight:400}
+.number{font-size:25px}input{width:100%;accent-color:var(--cyan);cursor:pointer;height:10px;margin:7px 0}
+#helm{flex:1.6}#power{flex:1.35}#power button{padding:0 7px;font:14px Consolas}
+#power h2{margin-bottom:5px}#power .row{margin:4px 0}
+#power select,#power output{font:12px Consolas;color:var(--cyan);background:#091822}
+#power select{border:1px solid var(--line);height:20px}#power output{white-space:nowrap}
+#power b{width:61px;font-size:10px} .meter{display:flex;gap:3px;flex:1}.meter i{height:8px;background:#1a3043;flex:1}.meter .lit{background:#72dbec;box-shadow:0 0 7px #40beea44}
+#launch{width:100%;color:var(--amber);background:#ffa85112;border-color:#e6975477;padding:9px}
+#launch:hover{background:#ffa85140}
+#ships{display:flex;gap:6px;margin:8px 0}#ships svg{flex:1;height:24px}
+#plot{padding:0 1.2vw;display:flex;align-items:center;justify-content:center;gap:1vw;flex:.85;cursor:pointer}
+#radar{width:114px;height:114px}
+#map,#help{display:none;left:50%;top:calc(50% - 75px);transform:translate(-50%,-50%);padding:20px;background:#050e1bf5;border:1px solid #5f9bb788;box-shadow:0 20px 70px #000a}
+#chart{width:min(66vw,100vh - 335px);height:min(66vw,100vh - 335px);cursor:crosshair}
+#help{top:50%;max-height:80vh;overflow:auto;width:480px;line-height:1.75;font-size:14px;z-index:5}
+#help b{color:var(--cyan)}
+#ui.hidden{display:none}
+#utilities>div{gap:0;border-right:1px solid #477186;padding-right:12px}
+#utilities #warp{min-width:46px;color:var(--cyan)}
+nav em,#cameras em{display:inline-block;font:12px Consolas;color:#9bc3d4;border:1px solid #52758b88;border-radius:3px;min-width:18px;padding:1px 3px;text-align:center}
+#track{right:2.5%;bottom:184px;background:#061320f5;z-index:4}
+#track button{font-size:10px;padding:7px 10px;letter-spacing:1px}
+#track .on{box-shadow:inset 0 -2px var(--cyan)}
+#track .angles:not([hidden]){display:flex;align-items:center;position:absolute;right:-1px;bottom:calc(100% + 6px);padding:3px;white-space:nowrap;background:#0b2131f2;border:1px solid #477186;box-shadow:0 6px 22px #0008}
+#track .angles::before{content:attr(data-label);align-self:center;padding:0 10px 0 7px;font:600 9px 'Segoe UI';letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+/* Lift the cockpit and camera menus clear of the bridge/hangar angle strip. */
+#ui:has(#track .angles:not([hidden])) :is(#seats,#cameras,#repairs){translate:0 -46px}
+#track .angles button{letter-spacing:.6px;display:inline-flex;align-items:center;align-self:stretch}
+#track .angles em{font-size:10px;line-height:12px;padding:0 3px}
+#track .angles .on{color:#8bf4cf;box-shadow:inset 0 -2px #8bf4cf}
+#track .angles em{margin:0 0 0 4px}
+#cameraToggle,#film{border-left-color:var(--line)}
+#cameraName{color:var(--cyan);display:block;font:10px Consolas;letter-spacing:1px}
+#track #cameraToggle{position:relative;width:105px;padding:2px 18px 2px 6px;height:34px}
+#cameraToggle:after{content:'▴';position:absolute;right:8px;top:8px}
+#track:has(+ #cameras:popover-open) #cameraToggle{color:var(--cyan);background:#164357aa}
+#seats,#cameras,#repairs{position:fixed;inset:auto 2.5% 232px auto;margin:0;padding:14px;width:345px;max-height:calc(100vh - 245px);overflow:auto;background:linear-gradient(125deg,#0b2132,#040e1a);box-shadow:0 12px 42px #000b;border:1px solid #42667d}
+#cameras:popover-open{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#cameras small{grid-column:span 2;color:var(--cyan);margin:9px 0 3px}
+#cameras small:first-child{margin-top:0}
+#cameras button{display:flex;align-items:center;justify-content:space-between;font-size:10px;letter-spacing:1px;padding:6px 9px;min-height:33px}
+#track .angles button[hidden],#cameras button[hidden]{display:none}
+#cameras em{margin:0}
+#log{max-width:calc(95vw - 730px)}
+#ui:has(.angles:not([hidden])) #log{bottom:235px;max-width:48vw}
+@media(max-width:1100px){section{padding:0 1vw}#plot div{display:none}#plot{flex:.5}nav button{padding:8px}h1{font-size:15px}header .row{gap:6px}button{padding:7px}b,small,h2,button{letter-spacing:1px}}
+@media(max-height:680px){footer{bottom:4px;padding:7px 0}#track,#log{bottom:146px}#seats,#cameras,#repairs{bottom:194px;max-height:calc(100vh - 210px)}#info{top:65px}}
+#carrier{display:block;color:#ddf6ff;font:600 16px 'Segoe UI';text-transform:uppercase;letter-spacing:3px;padding-bottom:1px;white-space:nowrap}
+@media(min-width:1241px){header .row:has(#carrier){margin-bottom:5px}header .row:has(#carrier) img{margin-top:4px}}
+#flight{flex:1.7}
+#wingActions{display:flex;gap:6px}
+#wingActions button{flex:1;font-size:10px;letter-spacing:1px;padding:9px 5px}
+#wingActions button:disabled,#flights button:disabled{opacity:.4;cursor:default}
+#recallAll{color:var(--amber)}
+#ships[hidden],#flights[hidden],#ops[hidden]{display:none}
+#flight h2{margin-bottom:5px}
+#flights .flight{display:grid;grid-template-columns:30px 50px 1fr 62px 54px;align-items:center;gap:6px;height:22px}
+#flights i{display:flex;gap:2px}#flights svg{width:13px;height:13px}
+#flights b{font-size:10px;color:#cfe6f3}#flights .up b{color:var(--cyan)}
+#flights span{font:11px Consolas;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flights .up span{color:#b1ccdf}
+#flights button{padding:2px 0;font-size:9px;letter-spacing:1px}
+#flights button.recall{color:var(--amber);border-color:#e6975477}
+#flights+#wingActions{margin-top:4px}#flights+#wingActions button{padding:5px 4px}
+#roster{position:absolute;right:2.5%;top:92px;width:333px;padding:14px 15px 7px;background:linear-gradient(115deg,#061321f2,#071423ba);border-top:2px solid var(--cyan);box-shadow:0 10px 24px #0004}
+#roster article{border-top:1px solid var(--line);padding:7px 0}
+#roster button{padding:3px 6px;font-size:9px;letter-spacing:1px;color:var(--amber)}
+#roster .row{justify-content:space-between;min-height:20px}
+#roster .pilot{font:12px Consolas;color:#b1ccdf;line-height:18px;display:grid;grid-template-columns:162px 1fr auto}
+#roster .pilot span:last-child{color:var(--muted)}
+#roster .station{color:var(--cyan)}
+#roster .pending{color:var(--amber)}
+#ships{cursor:pointer}
+@media(max-height:610px){#roster{top:68px;padding:7px 10px}#roster article{padding:2px 0}#roster h2{margin-bottom:5px}}
+@media(max-width:1100px){#track button{padding:7px 5px}#wingActions button{letter-spacing:0;font-size:9px}#log{bottom:233px}}
+#quarters{width:min(920px,94vw);padding:18px;border:1px solid #477579;background:#07141d;color:#d4ede8;max-height:94vh}
+#quarters::backdrop{background:#010609db}
+#quarters canvas{width:100%;image-rendering:pixelated;margin:12px 0}
+#quarters section{height:auto;padding:0;border:0}
+#quarters section div{display:grid;grid-template-columns:45% 28% 27%;font:15px Consolas;color:#78eeb5;border-bottom:1px solid #203941;padding:5px}
+#quarters section span:last-child{text-align:right;color:#eac383}
+#quarters .close{margin-left:auto}
+#fleetToggle{color:#ffd08c;border-color:#946833}
+#quarters canvas.fleet-map{image-rendering:auto}
+#quarters section.fleet-log{max-height:24vh;overflow:auto}
+#quarters section.fleet-log div{grid-template-columns:12% 18% 70%;font-size:14px}
+#quarters section.fleet-log span:last-child{text-align:left;color:#c6e8ed}
+#quarters section.fleet-log span:first-child{color:#79b2c3}
+#quarters section.fleet-log div.head{position:sticky;top:0;background:#0b1d29;font:bold 12px Consolas,monospace;letter-spacing:1px;color:#82aebd}
+#quarters section.fleet-log div.head span{color:#82aebd}
+#quarters section.brief{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:12px}
+#quarters section.brief article{background:#0a1c28;border:1px solid #203941;padding:12px 14px}
+#quarters section.brief h4{margin:0 0 10px;font:bold 12px Consolas,monospace;letter-spacing:2px;text-transform:uppercase;color:#ffd08a}
+#quarters section.brief h5{margin:14px 0 6px;font:bold 11px Consolas,monospace;letter-spacing:2px;text-transform:uppercase;color:#82aebd;border-top:1px solid #203941;padding-top:10px}
+#quarters section.brief p{margin:0 0 7px;display:grid;grid-template-columns:78px 1fr;gap:8px;font:14px 'Segoe UI',sans-serif;color:#e1f4ff}
+#quarters section.brief p small{color:#82aebd;font-size:12px;padding-top:2px}
+#quarters section.brief p span{text-align:left;color:#e1f4ff}
+#quarters section.brief p.good span{color:#83f7d1}
+#quarters section.brief p.warn span{color:#ffd08a}
+#quarters section.brief p.quiet{display:block;color:#82aebd}
+#quarters section.brief div{display:grid;border:0;padding:0;font:14px 'Segoe UI',sans-serif;color:#e1f4ff}
+#quarters section.brief div.flight{grid-template-columns:50px 1fr;gap:2px 8px;margin-bottom:8px}
+#quarters section.brief div.flight b{color:#83f7d1}
+#quarters section.brief div.flight em{grid-column:2;font-style:normal;color:#ffd08a;font-size:13px;text-align:left}
+#quarters section.brief div.flight .bar{grid-column:2;margin-top:3px}
+#quarters section.brief div.flight .bar em{grid-column:auto;font-size:11px;color:#e1f4ff;text-align:left}
+#quarters section.brief div.nav{grid-template-columns:52px 60px 1fr;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #16303b}
+#quarters section.brief div.nav.head{font:11px Consolas,monospace;letter-spacing:1px;text-transform:uppercase;color:#82aebd;padding-top:0}
+#quarters section.brief div.nav span{text-align:left;color:inherit}
+#quarters section.brief div.nav.target b{color:#ffd08a}
+#quarters section.brief div.nav b{color:#83f7d1}
+#quarters section.brief .bar{position:relative;display:flex;align-items:center;height:18px;background:#16303b;border-radius:2px;overflow:hidden}
+#quarters section.brief .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#24705d,#3fae8c)}
+#quarters section.brief .bar em{position:relative;font:bold 11px/1 Consolas,monospace;font-style:normal;padding:0 7px;color:#f2fbff;text-shadow:0 1px 2px #031016}
+@media(max-width:800px){#quarters section.brief{grid-template-columns:1fr}}
+@media(max-width:1100px){#track{max-width:95vw}#track button{letter-spacing:0}}
+#quarters canvas.crew-view{image-rendering:auto;cursor:grab;touch-action:none}
+#quarters canvas.crew-view:active{cursor:grabbing}
+#quarters .row{flex-wrap:wrap}
+@media(max-width:1300px){header .row{gap:5px}header button,nav button{padding:7px;letter-spacing:1px}#registry{letter-spacing:.6px}}
+@media(max-width:1000px){header time,#registry,header nav em{display:none}header{gap:4px}#track button{font-size:9px;padding:7px 4px}}
+#ui.flying footer,#ui.flying #info,#ui.flying #log,#ui.flying header{display:none}
+#ui.flying #track{bottom:4px;opacity:.5}
+#ui.nopanel footer,#ui.terminal footer,#ui.terminal #track,#ui.terminal #info,#ui.terminal #roster{display:none}
+#ui.flying #track:is(:hover,:focus-within){opacity:1}
+#ui.flying #seats,#ui.flying #cameras,#ui.flying #repairs{bottom:52px;max-height:calc(100vh - 65px)}
+#location{position:absolute;bottom:6%;width:100%;text-align:center;pointer-events:none;color:#fce7ab;font:600 19px Consolas;text-shadow:2px 2px #15111a;letter-spacing:1px}
+#loadout,#wingOrder{width:100%;margin-bottom:6px;color:#99d9dd;background:#0a1c2b;font:13px Consolas;padding:5px;border:1px solid #335569}
+#roster{max-height:calc(100vh - 330px);overflow-y:auto}
+
+#ui:has(#sector:not([hidden])) #info{display:none}
+#sector{height:auto;max-height:calc(100vh - 312px);overflow:auto;position:absolute;z-index:3;top:78px;left:50%;transform:translateX(-50%);width:min(770px,96vw);padding:16px 20px;background:#050e1bfa;border:1px solid #5f9bb788;box-shadow:0 20px 70px #000b}
+#starMap{height:clamp(205px,100vh - 460px,440px);position:relative;border:1px solid var(--line);margin:10px 0 16px;background:linear-gradient(#497ea31c 1px,transparent 1px),linear-gradient(90deg,#497ea31c 1px,transparent 1px),radial-gradient(ellipse at 68% 32%,#193058,transparent 52%),#050e1b;background-size:5% 10%,5% 10%,cover,cover;overflow:hidden}
+#starMap svg{width:100%;height:100%;position:absolute}
+#courseLine{fill:none;stroke:#ffbe72;stroke-width:1.6;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+#starMap button{position:absolute;transform:translate(-50%,-20px);padding:0 6px 6px;background:transparent;border:0;text-shadow:0 1px 3px black}
+#starMap button:before{content:'';display:block;width:40px;height:40px;margin:auto;background:radial-gradient(circle,#fff 9%,var(--star) 15%,transparent 55%);border:1px solid transparent;border-radius:50%}
+#starMap button:not(:disabled):hover:before,#starMap button[aria-pressed=true]:before{border-color:var(--amber)}
+#starMap button[aria-pressed=true]{color:var(--amber)}
+#starMap button:disabled{color:var(--cyan);cursor:default}
+#starMap button:disabled:before{border-color:currentColor;box-shadow:0 0 0 4px #73ebff26}
+#sector .row>div{flex:1}
+#manifest{margin-top:5px;color:#acc3d8}
+#sector button:disabled{opacity:.55;cursor:default}
+#starMap button:disabled{opacity:1}
+#route,#jumpNow,#abort{color:var(--amber)}
+#recallJump{color:var(--cyan)}
+#starMap button.waiting{color:var(--amber)}
+body.transit #ui,body.transit #location{display:none}
+@media(max-width:1440px){nav button{padding:9px 10px}header time{display:none}}
+@media(max-width:1250px){nav button{padding:9px 7px;letter-spacing:1px}header .row{gap:4px}header .row button{padding:9px 7px}}
+
+@media(max-width:740px){#sector .row{flex-wrap:wrap}#sector .row>div{min-width:100%}#starMap button{font-size:9px;letter-spacing:0}}
+#orders{color:#91f5d2;background:#103431;border-color:#408a78}
+#orders.urgent,#diversion{color:#ffd180;border-color:#f6b65c}
+#captain{width:min(1030px,96vw);padding:22px 26px;background:linear-gradient(120deg,#0b2030fa,#04121efc);color:#e1f4ff;border:1px solid #548596;box-shadow:0 12px 70px #000b}
+#captain::backdrop{background:#01081066}
+#captain .row{justify-content:space-between;flex-wrap:wrap}
+#watchTime{color:#89efd0;font:15px Consolas}
+#commandGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+#departments button{width:100%;display:grid;grid-template-columns:39% 61%;white-space:normal;text-align:left;gap:4px 0;margin-top:4px;padding:8px 11px}
+#departments b,#dispatches b{color:#83f7d1}
+#departments span{grid-column:span 2;text-transform:none;font:14px Consolas;letter-spacing:0;color:#d4e6f4}
+#departments .pending span{color:#ffc474}
+#departments small{text-align:right;letter-spacing:1px}
+#dispatches{overflow:auto;height:246px;margin:6px 0 16px;background:#020e16;padding:8px 14px;scrollbar-color:#255567 transparent}
+#dispatches div{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+#dispatches span{display:block;margin-top:4px}
+#dispatches small{margin-right:12px}
+#directives{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+#directives button{letter-spacing:1px;white-space:normal}
+#refusal{color:#ffb367;margin-top:8px}
+#diversion{padding:10px;background:#342516;margin-top:8px}
+#call{display:block;margin-bottom:6px;font-size:15px}
+#signal{position:absolute;top:11%;left:50%;transform:translateX(-50%);padding:10px 18px;font:16px Consolas;max-width:620px;background:#03131cea;border-left:3px solid #77ebc2;pointer-events:none}
+#signal b{display:block;color:#85ffd6;margin-bottom:5px}
+body.transit #signal{display:none}
+#beat{position:absolute;top:27%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;font:15px Consolas;color:#d9f2ff;text-shadow:0 1px 6px #000,0 0 2px #000;transition:opacity .5s;white-space:nowrap}
+#beat b{display:block;font:600 24px Consolas;letter-spacing:3px;text-transform:uppercase;color:#fce7ab;margin-bottom:4px}
+#beat.fade{opacity:0}
+#objective{position:absolute;top:18px;left:2.5%;pointer-events:none;font:13px Consolas;letter-spacing:1px;color:#fce7ab;text-shadow:0 1px 4px #000}
+body.transit #beat,body.transit #objective{display:none}
+@media(max-width:850px){#commandGrid{grid-template-columns:1fr}#departments button{grid-template-columns:1fr 1fr}#signal{top:25%;width:80%}}
+#signal.bridgeCut{top:68px;width:90%;text-align:center}
+#signal.bridgeCut:has(~ #ui.hidden){top:2vh}
+#signal.bridgeCut:not([hidden]) ~ #ui #info{display:none}
+@media(max-height:680px){
+ #signal.bridgeCut{padding:5px 10px;font-size:14px}
+ #signal.bridgeCut:has(~ #ui:not(.hidden)){top:62px;width:54%}
+ #signal.bridgeCut b{display:inline;margin-right:10px}
+}
+@media(max-width:1100px){
+ #track button{padding:7px 5px}
+ #track em{margin-right:4px}
+ #track .angles button{padding:7px 5px}
+ #log{max-width:calc(95vw - 650px)}
+}
+@media(max-height:680px){#roster{max-height:calc(100vh - 260px)}}
+@media(max-width:950px){#helm .number{font-size:20px}#helm strong{font-size:13px}#track #cameraToggle{width:85px}#track .angles em,#track #film em,#track #cameraName{display:none}}
+header nav:has(#orders[hidden]){visibility:hidden}
+body{--glass:#65ddff}body[data-console=green]{--glass:#73ffad}body[data-console=amber]{--glass:#ffc768}
+#consoleTabs{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:stretch;background:#061320e6;border:1px solid var(--glass);z-index:6}
+#consoleTabs[hidden]{display:none}
+#consoleTabs b{color:var(--glass);font-size:11px;letter-spacing:1.5px;padding:9px 14px;border-right:1px solid #477186;white-space:nowrap}
+#consoleTabs button{font-size:10px;padding:8px 14px;letter-spacing:1px;border:0;white-space:nowrap}
+#consoleTabs em{margin:0 0 0 8px}
+#consoleTag{position:fixed;z-index:20;pointer-events:none;font:600 11px Consolas,monospace;letter-spacing:1.5px;text-transform:uppercase;color:#dff7ff;background:#04121dd9;border:1px solid var(--glass);padding:5px 9px;white-space:nowrap}
+body[data-console] #quarters{border:1px solid var(--glass);box-shadow:0 0 0 1px var(--glass),0 0 34px color-mix(in srgb,var(--glass) 28%,transparent)}
+body[data-console] #map{background:#050e1bdb}
+#track #director{color:#88f5cf}
+#track #director.on{border-color:#57dca8;background:#104438;box-shadow:inset 0 -2px #72f2bb}
+#track #cameraToggle{width:116px}
+@media(max-width:1500px){header nav button{padding:9px 7px;letter-spacing:1px}header .row{gap:5px}}
+@media(max-width:1240px){header nav em,#registry{display:none}header button{letter-spacing:.6px}#carrier{font-size:14px}}
+@media(max-width:1000px){header .row img{width:28px;height:28px}#carrier{font-size:12px;letter-spacing:1px}header nav button,header .row button{padding:8px 5px;font-size:10px}}
+#seats small{color:var(--cyan)}
+#seatList{margin:10px 0;display:grid;gap:4px}
+#seatList button{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;text-align:left;padding:9px;letter-spacing:1px}
+#seatList span{font:13px Consolas;color:#b1ccdf;text-transform:none;letter-spacing:0}
+#seatList button:disabled{opacity:.55;cursor:default}
+#seatList span.empty{color:#e0a05a;font-style:italic}
+#repairs small{color:var(--cyan)}
+#repairs p{margin:6px 0 0;font:12px 'Segoe UI';color:var(--muted)}
+#repairList{margin:10px 0 0;display:grid;gap:4px}
+#repairList button{display:grid;grid-template-columns:1fr auto 74px;gap:10px;align-items:center;text-align:left;padding:9px;letter-spacing:1px}
+#repairList span{font:13px Consolas;color:#b1ccdf;letter-spacing:0;text-transform:none}
+#repairList i{font:italic 11px 'Segoe UI';color:#e0a05a;letter-spacing:0;text-transform:none;text-align:right}
+#repairList button:disabled{opacity:.55;cursor:default}
+#ui:has(#repairs:popover-open) #repairToggle{color:var(--cyan);background:#164357aa}
+#repairList .none{padding:9px;color:var(--muted);font:12px 'Segoe UI'}
+#seats .row[hidden]{display:none}
+#seats .row button{flex:1;font-size:10px;padding:8px;letter-spacing:1px}
+#quarters{width:min(980px,95vw);background:linear-gradient(125deg,#0b202e,#06121c 68%);padding:18px 22px}
+#quarters .roomTabs{gap:4px;border-bottom:1px solid var(--line);padding-bottom:12px}
+#quarters .roomTabs button{letter-spacing:1px;padding:9px 12px}
+#quarters .roomTabs .save{margin-left:auto}
+#quarters .roomTabs .close{margin-left:4px}
+#quarters .roomTitle{justify-content:space-between;margin:16px 0 4px}
+.roomTitle h2{margin:0;color:#9bbfce}
+#quarters section:not(.fleet-log) div{grid-template-columns:1.2fr 1fr 1fr;gap:10px;font:14px 'Segoe UI';color:#d2e7ee;padding:8px}
+#files:not([hidden]){display:grid;grid-template-columns:178px 1fr;height:min(570px,94vh - 135px);margin-top:12px;gap:18px}
+#directory,#dossier{overflow:auto;scrollbar-color:#325668 #081422;scrollbar-width:thin}
+#directory{padding-right:8px}
+#directory small,#history small{display:block;color:var(--cyan);padding:5px 0 10px}
+#directory button+small{margin-top:15px}
+#directory button{display:block;width:100%;text-align:left;padding:7px 12px;letter-spacing:1px;background:none;border-color:transparent;border-bottom-color:#203746}
+#directory button:is(:hover,:focus-visible){background:#112e40}
+#directory button.on{background:#12384b;border-left:3px solid var(--cyan);color:#e2fbff}
+#dossier{background:#091a27;border:1px solid #2c495b;border-top:2px solid #7fd9df;padding:18px 20px}
+#identity{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:22px}
+#identity.compare{display:block}
+#identity.compare #bio{display:none}
+#photo canvas.crew-view{margin:0;border:1px solid #365364;background:#102536}
+#bio h3{margin:5px 0 0;color:#e3f7ff;font-size:27px;font-weight:500;letter-spacing:1px}
+#bio p{margin:2px 0 14px;color:#a6bfd1;font:15px Consolas}
+#bio small{color:#81ecc7;line-height:1.6}
+#bio div{display:grid;grid-template-columns:1fr auto;gap:5px;font-size:13px;margin-top:9px}
+#bio progress{width:100%;grid-column:span 2;height:6px;appearance:none;border:0}
+#bio progress::-webkit-progress-bar{background:#203845}
+#bio progress::-webkit-progress-value{background:#77eccd}
+#bio div:last-child progress::-webkit-progress-value{background:var(--cyan)}
+#quarters #photoTools{margin:10px 0 14px;gap:6px}
+#photoTools small{margin-right:auto;letter-spacing:1px;font-size:9px}
+#photoTools button{font-size:10px;padding:6px 9px;letter-spacing:.8px}
+#details{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;padding:14px 0;border-block:1px solid var(--line)}
+#details.officer{grid-template-columns:1fr 1fr}
+#details span{display:block;margin-top:5px;font:15px Consolas;text-transform:capitalize}
+#history{margin-top:12px}
+#history p{margin:0;padding:7px 0;border-bottom:1px solid #203746;font:14px Consolas;color:#bbd4e5}
+@media(max-width:980px){
+ #quarters .roomTabs button{padding:7px;font-size:10px}
+ #files:not([hidden]){grid-template-columns:135px 1fr;gap:10px}
+ #identity{gap:12px}
+ #details{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:700px){#identity{display:block}#bio{margin-top:12px}#dossier{padding:10px}#files:not([hidden]){grid-template-columns:110px 1fr}}
+/* Without the status panel the view buttons sit at the bottom edge. */
+#ui.nopanel #track{bottom:14px}
+#ui.nopanel #log,#ui.nopanel:has(.angles:not([hidden])) #log{bottom:62px}
+#ui.nopanel #seats,#ui.nopanel #cameras,#ui.nopanel #repairs{bottom:62px;max-height:calc(100vh - 80px)}
+#startup:not([hidden]){
+ position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 46%,#0b2134 0%,#040c17 44%,#02050a 85%);
+ text-align:center;overflow:auto;cursor:progress
+}
+#startup img{width:min(55vw,32vh,260px);filter:drop-shadow(0 0 18px #42caff30)}
+#statusTitle{margin:3vh 0 0;font:500 clamp(13px,2.2vmin,21px) 'Segoe UI',sans-serif;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase}
+#loadingBar{margin-top:4vh;width:min(64vw,36vh,300px);height:4px;background:#20384b;border-radius:4px;overflow:hidden}
+#loadingBar::after{content:'';display:block;width:40%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#329cc9,#bafaff,#329cc9);animation:sweep 1.65s ease-in-out infinite alternate}
+@keyframes sweep{to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){#loadingBar::after{animation:none;width:100%}}
+#detail{margin-top:1.6vh;font-size:12px;letter-spacing:.2em;color:#9ebed0;text-transform:uppercase}
+#startup:has(#loadingBar[hidden]){cursor:auto;padding:20px;justify-content:safe center}
+#loadingBar[hidden] + #detail{max-width:520px;font-size:15px;line-height:1.6;letter-spacing:normal;text-transform:none;user-select:text}
+#simulation{display:contents}
+</style>
+<div id="startup" role="status">
+<img src="Concordia.svg" alt="">
+<h2 id="statusTitle">TCS Concordia</h2>
+<div id="loadingBar" aria-hidden="true"></div>
+<div id="detail">Loading…</div>
+<noscript><style>#loadingBar,#detail{display:none}</style>Enable JavaScript and reopen Concordia.html in Chrome.</noscript>
+</div>
+<div id="simulation" inert>
+<canvas id="world"></canvas>
+<dialog id="quarters">
+<div class="row roomTabs"><button data-room="0">Briefing</button><button data-room="3">Crew reports</button><button class="save">Save patrol</button><button class="close">Close</button></div>
+<div class="row roomTitle"><h2></h2><button id="fleetToggle" hidden>Start campaign</button></div>
+<div id="files" hidden><div id="directory" aria-label="Crew directory"></div>
+<article id="dossier">
+<div id="identity"><div id="photo"></div><div id="bio"></div></div>
+<div class="row" id="photoTools"><small>Drag to turn · Scroll to zoom</small><button id="gear">Helmet</button><button id="compare">Compare portraits</button></div>
+<div id="details"></div><div id="history"></div>
+</article></div>
+<canvas width="960" height="384"></canvas><section></section></dialog>
+<div id="signal" hidden><b></b><span></span></div>
+<div id="location" hidden></div>
+<div id="beat" hidden><b></b><span></span></div>
+<div id="objective" hidden></div>
+<div id="ui">
+<header>
+<div class="row"><img src="Concordia.svg" width="40" height="40" alt=""><div><b id="carrier">TCS Concordia</b><small id="registry"></small></div></div>
+<nav aria-label="Ship operations">
+<button id="orders" class="urgent" hidden>Distress call <span>!</span></button>
+</nav>
+<div class="row" id="utilities"><time></time>
+<div class="row" role="group" aria-label="Simulation time"><button id="pause" title="Pause or resume (Space)">Ⅱ</button><button id="warp" title="Cycle time speed (T)">1×</button></div>
+<button id="sound" title="Toggle ambient sound">Audio</button><button id="guide" title="Captain’s reference (?)">Help</button></div>
+</header>
+<div id="info"><b><span id="region"></span> &nbsp; / &nbsp; <span id="missionMode">Patrol route</span></b><div id="mission"></div></div>
+<div id="log"></div>
+<aside id="roster" hidden><h2>Flight roster <span id="watchClock"></span></h2><select id="loadout" aria-label="Air wing assignment" title="Reassign aircraft when all pilots are ready. Each plan uses six stands and six reserve racks."><option value="standard">Standard · Rapier / Sabre / Ferret</option><option value="strike">Strike · Rapier / Broadsword / Epee</option><option value="escort">Escort · Rapier + Broadsword / Epee</option></select><select id="wingOrder" aria-label="Wing orders"><option value="">Wing orders</option></select></aside>
+<nav id="consoleTabs" aria-label="Bridge console" hidden></nav>
+<div id="consoleTag" role="tooltip" hidden></div>
+<nav id="track" aria-label="Views"><div id="bridgeAngles" class="angles" data-label="Bridge" hidden>
+<button id="runway">Runway</button><button id="chair">Captain’s chair</button><button id="board" title="Tactical board (3 or L)">Tactical <em>L</em></button>
+</div><div id="hangarAngles" class="angles" data-label="Hangar" hidden>
+<button id="bayView">Main bay</button><button id="rackView">Fighter storage</button><button id="gettysburg" title="Click again to reverse the view">Cruiser</button><button id="station" title="Select again to cycle station deck views">Station <em>⇧Y</em></button><button id="visitGettysburg" title="Send a pair from Concordia to Gettysburg and back">Send pair <em>Shift+M</em></button><button id="repairToggle" popovertarget="repairs" title="Choose the airframe repair crews take next">Prioritize repair ▴</button>
+</div><button id="director" title="Automatically follow flight operations"><em>D</em>Director</button>
+<button id="v0"><em>1</em>Orbit</button><button id="v1" title="Runway or captain’s chair (2), radar (L)"><em>2</em>Bridge</button>
+<button id="hangar" title="G cycles between hangar and storage"><em>G</em>Hangar</button>
+<button id="pilot" popovertarget="seats" title="C cycles cockpits"><em>C</em>Cockpits ▴</button>
+<button id="cameraToggle" popovertarget="cameras">More views <span id="cameraName"></span></button>
+<button id="statusPane" title="Show or hide the helm, reactor and flight status panel (X)"><em>X</em>Status</button>
+<button id="film" title="Hide interface (H or Escape to restore)"><em>H</em>Hide UI</button></nav>
+<div popover id="cameras" aria-label="Cameras">
+<small>Carrier</small>
+<button id="bow">Bow</button><button id="lounge" title="Select again for the window. Drag to look around, scroll to zoom">Observation deck <em>W</em></button><button id="deck">Flight deck</button>
+<button id="glide">Flyby</button>
+<small>Flight operations</small>
+<button id="follow" title="Select again for the next fighter">Wing cam</button>
+
+<small>Local space</small>
+<button id="cruiser">Cruiser</button><button id="destroyer" title="Select again for the next destroyer">Destroyer</button><button id="stationExterior">Station</button><button id="traffic">Traffic <em>Y</em></button>
+</div>
+<div id="repairs" popover aria-label="Repair priority"><small>Repair priority</small><p>Repair crews take the chosen airframe next. Worst condition first.</p><div id="repairList"></div></div>
+<div id="seats" popover aria-label="Fighter cockpits"><small>Fighter cockpits</small><div id="seatList"></div>
+<div class="row"><button id="look">Look around · V</button><button id="scaleView">Scale · B</button></div></div>
+<footer>
+<section id="helm"><h2>Helm orders <span id="turn"></span></h2>
+<div class="row"><div style="width:47%"><small>Heading</small><div class="row"><span id="hdg" class="number"></span><strong id="course"></strong></div><input id="heading" type="range" min="0" max="359" aria-label="Ordered heading"></div>
+<div style="width:47%"><small>KPS &nbsp; / &nbsp; SET</small><div class="row"><span id="vel" class="number"></span><strong id="spd"></strong></div><input id="speed" type="range" min="0" max="48" aria-label="Ordered speed"></div></div></section>
+<section id="power"><h2>Reactor <span id="temp"></span></h2></section>
+<section id="flight"><h2><label id="wingName">Flight ops</label> <span id="count"></span></h2><div id="ships" title="Toggle flight roster (R)" role="button" tabindex="0" aria-label="Toggle flight roster" hidden></div><div id="flights"></div><div id="wingActions"><button id="launch" title="Launch every flight on deck (F)">Launch wing</button><button id="recallAll" title="Recall every flight (F)">Recall wing</button><button id="watch" title="Angel rotates one pair on station near Concordia (P)">Carrier Defense</button></div><div id="ops" class="tag" style="margin-top:7px" hidden></div></section>
+<section id="plot"><canvas width="270" height="270" id="radar"></canvas><div><h2>Local</h2><strong id="range"></strong><p class="tag">Plot ↗</p></div></section>
+</footer>
+<section id="sector" hidden>
+<h2>Enigma Sector</h2>
+<div id="starMap"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="courseLine"/></svg></div>
+<div class="row"><div><b id="route"></b><div id="manifest"></div></div>
+<button id="recallJump" disabled>Recall first &amp; jump</button><button id="jumpNow" disabled>Jump now</button><button id="abort" hidden>Cancel jump</button></div>
+</section>
+<div id="map"><h2><strong id="localName"></strong> &nbsp; / &nbsp; Navigation <span>North up • 1 km grid</span></h2><canvas width="1100" height="1100" id="chart"></canvas><p style="margin:10px 0 0">Click to order a heading. Select a nav point for automatic approach.</p></div>
+<div id="help"><h2>Captain’s reference <span>Esc to close</span></h2>
+<b>Bridge stations</b> &nbsp; Commands live on the bridge terminals. From the captain’s chair, point at a console to see who mans it and click to move in to its screen, then press the keys on the glass. Park (Conn) steers, sets speed and approaches nav points. Costa (Nav / Jump) has the sector chart, jump controls and fighter recovery status. Edmond (Comm) calls for a situation report or the convoy, and decides distress calls. Angel (Flight Ops) launches and recalls flights, sets the loadout and wing orders. Iqbal (Engineering) moves reactor power or takes it over. Shaw (Command) runs the 14th Fleet campaign, patrol orders, the fleet board and crew reports. The wall board is the tactical chart: click it to steer. Repair priority is set from the hangar. Esc returns to the chair, or to the view a shortcut came from.<p>
+<b>Views</b> &nbsp; Director follows flight operations automatically. Choose a camera at the lower right or open More views. Choose Runway, Captain’s chair or Radar on the bridge. Choose Hangar for the main bay, fighter storage, cruiser or station. Select Cruiser again to face the openings or Station again to cycle deck views. From either exterior, G takes you inside. In More views, select Destroyer again to switch ships. In Flight Ops choose To station or To cruiser beside a ready flight. Tactical sends the next ready pair.<p>
+Visit the three nav points in each system. Press Approach on the tactical board to approach and brake automatically. Stay within the cyan scan radius. Deployed fighters speed up the scan.<p>
+<b>1 / 2 / 3 / 4</b> &nbsp; Orbit, bridge, tactical board, Costa’s jump terminal<br>Choose a star on Costa’s terminal. Recall first ends patrol and waits for docking. Jump now leaves airborne fighters behind. Return to their marked system to recover them.<br>
+<b>Drag / wheel</b> &nbsp; Look around and zoom<br>
+<b>Hangar</b> &nbsp; Shift-drag to move, double-click for auto camera<br>
+<b>H</b> &nbsp; Hide or restore instruments<br><b>X</b> &nbsp; Show or hide the status panel (helm, reactor, flight ops, local plot)<br>
+<b>Space / T</b> &nbsp; Pause or cycle time acceleration<br>
+<b>F</b> &nbsp; Launch every flight on deck, or recall the whole wing<br>
+<b>N</b> &nbsp; Send a pair through Nav 1 → 2 → 3 and home, or recall it early. See the debrief in Briefing (I).<br><b>P</b> &nbsp; Toggle Carrier Defense, rotating pairs near Concordia<br>
+<b>I</b> &nbsp; Angel’s briefing<br><b>W</b> &nbsp; Forward Observation Deck; again for the window (drag to look, scroll to zoom)<br><b>G</b> &nbsp; Hangar / fighter storage<br><b>C / V / B</b> &nbsp; Fighter cockpit / look left, right, aft or forward / integer scale<br><b>O / U</b> &nbsp; Shaw’s command terminal (14th Fleet and patrol orders)<br><b>Y</b> &nbsp; Cycle local traffic<br><b>M</b> &nbsp; Local station round trip<br><b>Shift+M</b> &nbsp; Gettysburg round trip<br><b>Shift+Y</b> &nbsp; Station bay / flight line / approach / departure<br><b>J / L</b> &nbsp; Cycle escorts / tactical board<br><b>D / R</b> &nbsp; Director camera / Angel’s flight ops terminal<br><b>E</b> &nbsp; Emergency recovery with a pair on station</p>
+Watch seven seconds of crew preparation before liftoff. Recall during preparation stands the crew down. Once airborne, a recalled pair returns for 12 seconds of service. Alpha, Bravo and Gold each launch and recall on their own from Flight ops; one flight at a time can fly the nav patrol while the others patrol near Concordia. On Carrier Defense, Angel rotates the pairs and relief launches automatically. End defense recalls everyone.<p>
+Helm sliders send orders to the crew. Each reactor bar supports 16.7 KPS of drive speed. Use + to transfer a bar from the largest available system. Above 85°C thrust falls to 65% and recharge halves. Drive charges jumps, Deck powers repairs and point defence, Sensors extend detection and regenerate shields. S / W / J show shield, weapon and jump reserves. Prioritise one to double its rate and halve the others. Cooling halves all rates and lowers the target by 25°C. After a jump, keep weapons charged to intercept debris.<p>Progress saves locally. Audio is optional.</p>
+<p style="font-size:11px;color:#91aabd">Imperial II exterior by Daniel · CC BY 4.0 · Optimized mesh with adapted materials, lighting and scale. Concordia exterior by Klavs · Custom WC2 paint. WC2 fighters by Klavs · TIE Fighter by Cristianolop (CC BY 4.0). Shuttle via Crank Software. Full credits in README.md.</p>
+<button id="reset">Reset patrol</button> <button id="close">Resume view</button></div></div>
+</div>
+<script>
+function startupError(message){
+ document.getElementById('simulation').inert=true
+ document.getElementById('loadingBar').hidden=true
+ document.getElementById('startup').hidden=false
+ document.getElementById('statusTitle').textContent='TCS Concordia could not render the scene'
+ document.getElementById('detail').textContent=message
+}
+window.addEventListener('error',e=>{
+ if(!document.getElementById('startup').hidden)startupError(e.message+' — Open Concordia.html in Chrome and reload.')
+})
+const worldCanvas=document.getElementById('world')
+worldCanvas.addEventListener('webglcontextcreationerror',()=>{
+ startupError('WebGL 2 is unavailable. In Chrome, open Settings → System, enable graphics acceleration, then relaunch Chrome and reopen Concordia.html.')
+})
+worldCanvas.addEventListener('webglcontextlost',()=>startupError('The graphics connection was lost. Reload the page to resume your saved patrol.'))
+</script>
+<script src="bundle.js"></script></html>

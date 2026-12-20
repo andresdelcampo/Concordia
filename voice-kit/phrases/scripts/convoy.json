@@ -1,0 +1,212 @@
+[
+ {
+  "who": "Mistral",
+  "text": "Transfer complete. Setting course for Nav 2 to Pembroke.",
+  "say": "Transfer complete. Setting course for Nav Two, to Pembroke."
+ },
+ {
+  "who": "Mistral",
+  "text": "Transfer complete. Setting course for Nav 3 to Niven.",
+  "say": "Transfer complete. Setting course for Nav Three, to Niven."
+ },
+ {
+  "who": "Aster",
+  "text": "Transfer complete. Setting course for Nav 2 to Tesla.",
+  "say": "Transfer complete. Setting course for Nav Two, to Tesla."
+ },
+ {
+  "who": "Aster",
+  "text": "Transfer complete. Setting course for Nav 3 to Gwynedd.",
+  "say": "Transfer complete. Setting course for Nav Three, to Gwynedd."
+ },
+ {
+  "who": "Kestrel",
+  "text": "Transfer complete. Setting course for Nav 2 to Pembroke.",
+  "say": "Transfer complete. Setting course for Nav Two, to Pembroke."
+ },
+ {
+  "who": "Kestrel",
+  "text": "Transfer complete. Setting course for Nav 3 to Heaven’s Gate.",
+  "say": "Transfer complete. Setting course for Nav Three, to Heaven’s Gate."
+ },
+ {
+  "who": "Seabird",
+  "text": "Transfer complete. Setting course for Nav 2 to Ghorah Khar.",
+  "say": "Transfer complete. Setting course for Nav Two, to Ghorah Khar."
+ },
+ {
+  "who": "Seabird",
+  "text": "Transfer complete. Setting course for Nav 3 to Tesla.",
+  "say": "Transfer complete. Setting course for Nav Three, to Tesla."
+ },
+ {
+  "who": "Argo",
+  "text": "Transfer complete. Setting course for Nav 2 to Ghorah Khar.",
+  "say": "Transfer complete. Setting course for Nav Two, to Ghorah Khar."
+ },
+ {
+  "who": "Argo",
+  "text": "Transfer complete. Setting course for Nav 3 to Gwynedd.",
+  "say": "Transfer complete. Setting course for Nav Three, to Gwynedd."
+ },
+ {
+  "who": "Harrier",
+  "text": "Transfer complete. Setting course for Nav 2 to Heaven’s Gate.",
+  "say": "Transfer complete. Setting course for Nav Two, to Heaven’s Gate."
+ },
+ {
+  "who": "Harrier",
+  "text": "Transfer complete. Setting course for Nav 3 to Niven.",
+  "say": "Transfer complete. Setting course for Nav Three, to Niven."
+ },
+ {
+  "who": "Aster",
+  "text": "Cargo received at TCS Vigilant. Thank you, Concordia.",
+  "say": "Cargo received at T.C.S. Vigilant. Thank you, Concordia."
+ },
+ {
+  "who": "TCS Vigilant",
+  "text": "Aster convoy secured at TCS Vigilant. Beginning transfer.",
+  "say": "Aster convoy secured at T.C.S. Vigilant. Beginning transfer."
+ },
+ {
+  "who": "Hobbes",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Spirit",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Stingray",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Jazz",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Doomsday",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Downtown",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Shadow",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Maverick",
+  "text": "Bringing the convoy in to TCS Vigilant.",
+  "say": "Bringing the convoy in to T.C.S. Vigilant."
+ },
+ {
+  "who": "Seabird",
+  "text": "Cargo received at TCS Dawn. Thank you, Concordia.",
+  "say": "Cargo received at T.C.S. Dawn. Thank you, Concordia."
+ },
+ {
+  "who": "TCS Dawn",
+  "text": "Seabird convoy secured at TCS Dawn. Beginning transfer.",
+  "say": "Seabird convoy secured at T.C.S. Dawn. Beginning transfer."
+ },
+ {
+  "who": "Hobbes",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Spirit",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Stingray",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Jazz",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Doomsday",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Downtown",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Shadow",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Maverick",
+  "text": "Bringing the convoy in to TCS Dawn.",
+  "say": "Bringing the convoy in to T.C.S. Dawn."
+ },
+ {
+  "who": "Harrier",
+  "text": "Cargo received at TCS Beacon. Thank you, Concordia.",
+  "say": "Cargo received at T.C.S. Beacon. Thank you, Concordia."
+ },
+ {
+  "who": "TCS Beacon",
+  "text": "Harrier convoy secured at TCS Beacon. Beginning transfer.",
+  "say": "Harrier convoy secured at T.C.S. Beacon. Beginning transfer."
+ },
+ {
+  "who": "Hobbes",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ },
+ {
+  "who": "Spirit",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ },
+ {
+  "who": "Stingray",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ },
+ {
+  "who": "Jazz",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ },
+ {
+  "who": "Doomsday",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ },
+ {
+  "who": "Downtown",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ },
+ {
+  "who": "Shadow",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ },
+ {
+  "who": "Maverick",
+  "text": "Bringing the convoy in to TCS Beacon.",
+  "say": "Bringing the convoy in to T.C.S. Beacon."
+ }
+]

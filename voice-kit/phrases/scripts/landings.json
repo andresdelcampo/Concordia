@@ -1,0 +1,920 @@
+[
+ {
+  "who": "Hobbes",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "say": "Gettysburg, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "say": "Gettysburg, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "say": "Gettysburg, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Alpha flight, Gettysburg. Both lanes clear. You are cleared to land.",
+  "say": "Alpha flight, Gettysburg. Both lanes clear. You are cleared to land.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Welcome aboard Gettysburg, Alpha flight.",
+  "say": "Welcome aboard Gettysburg, Alpha flight.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Alpha flight, cleared for launch. Return to Concordia.",
+  "say": "Alpha flight, cleared for launch. Return to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Bravo flight, Gettysburg. Both lanes clear. You are cleared to land.",
+  "say": "Bravo flight, Gettysburg. Both lanes clear. You are cleared to land.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Welcome aboard Gettysburg, Bravo flight.",
+  "say": "Welcome aboard Gettysburg, Bravo flight.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Bravo flight, cleared for launch. Return to Concordia.",
+  "say": "Bravo flight, cleared for launch. Return to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Gold flight, Gettysburg. Both lanes clear. You are cleared to land.",
+  "say": "Gold flight, Gettysburg. Both lanes clear. You are cleared to land.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Welcome aboard Gettysburg, Gold flight.",
+  "say": "Welcome aboard Gettysburg, Gold flight.",
+  "whole": true
+ },
+ {
+  "who": "TCS Gettysburg",
+  "text": "Gold flight, cleared for launch. Return to Concordia.",
+  "say": "Gold flight, cleared for launch. Return to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Mirage Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay One.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Two.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Three.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Four.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Five.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Six.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Seven.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Eight.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Nine.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha One, Mirage Terminal. You are cleared to land in Bay Ten.",
+  "say": "Alpha One, Mirage Terminal. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Welcome aboard Mirage Terminal, Alpha flight.",
+  "say": "Welcome aboard Mirage Terminal, Alpha flight.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay One.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Two.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Three.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Four.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Five.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Six.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Seven.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Eight.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Nine.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo One, Mirage Terminal. You are cleared to land in Bay Ten.",
+  "say": "Bravo One, Mirage Terminal. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Welcome aboard Mirage Terminal, Bravo flight.",
+  "say": "Welcome aboard Mirage Terminal, Bravo flight.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay One.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Two.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Three.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Four.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Five.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Six.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Seven.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Eight.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Nine.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold One, Mirage Terminal. You are cleared to land in Bay Ten.",
+  "say": "Gold One, Mirage Terminal. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Welcome aboard Mirage Terminal, Gold flight.",
+  "say": "Welcome aboard Mirage Terminal, Gold flight.",
+  "whole": true
+ },
+ {
+  "who": "Mirage Terminal",
+  "text": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "say": "Keel Terminal, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay One.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Two.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Three.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Four.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Five.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Six.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Seven.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Eight.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Nine.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha One, Keel Terminal. You are cleared to land in Bay Ten.",
+  "say": "Alpha One, Keel Terminal. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Welcome aboard Keel Terminal, Alpha flight.",
+  "say": "Welcome aboard Keel Terminal, Alpha flight.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay One.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Two.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Three.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Four.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Five.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Six.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Seven.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Eight.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Nine.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo One, Keel Terminal. You are cleared to land in Bay Ten.",
+  "say": "Bravo One, Keel Terminal. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Welcome aboard Keel Terminal, Bravo flight.",
+  "say": "Welcome aboard Keel Terminal, Bravo flight.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay One.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Two.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Three.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Four.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Five.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Six.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Seven.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Eight.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Nine.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold One, Keel Terminal. You are cleared to land in Bay Ten.",
+  "say": "Gold One, Keel Terminal. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Welcome aboard Keel Terminal, Gold flight.",
+  "say": "Welcome aboard Keel Terminal, Gold flight.",
+  "whole": true
+ },
+ {
+  "who": "Keel Terminal",
+  "text": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ }
+]

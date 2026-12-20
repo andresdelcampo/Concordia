@@ -1,0 +1,362 @@
+[
+ {
+  "who": "Hobbes",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "say": "Caernarvon, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "say": "Caernarvon, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "say": "Caernarvon, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay One.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Two.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Three.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Four.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Five.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Six.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Seven.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Eight.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Nine.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha One, Caernarvon. You are cleared to land in Bay Ten.",
+  "say": "Alpha One, Caernarvon. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Welcome aboard Caernarvon, Alpha flight.",
+  "say": "Welcome aboard Caernarvon, Alpha flight.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay One.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Two.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Three.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Four.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Five.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Six.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Seven.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Eight.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Nine.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo One, Caernarvon. You are cleared to land in Bay Ten.",
+  "say": "Bravo One, Caernarvon. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Welcome aboard Caernarvon, Bravo flight.",
+  "say": "Welcome aboard Caernarvon, Bravo flight.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay One.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay one.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Two.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay two.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Three.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay three.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Four.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay four.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Five.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay five.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Six.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay six.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Seven.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay seven.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Eight.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay eight.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Nine.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay nine.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold One, Caernarvon. You are cleared to land in Bay Ten.",
+  "say": "Gold One, Caernarvon. You are cleared to land in Bay ten.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Welcome aboard Caernarvon, Gold flight.",
+  "say": "Welcome aboard Caernarvon, Gold flight.",
+  "whole": true
+ },
+ {
+  "who": "Caernarvon Station",
+  "text": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ }
+]

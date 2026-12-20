@@ -1,0 +1,9 @@
+{
+  "type": "module",
+  "scripts": { "build": "node build.cjs", "test": "node test-power.mjs && node test.cjs && node test-watch.mjs && node test-airwing.mjs && node test-loadout.mjs && node test-jump.mjs && node test-nav.mjs && node test-station.mjs && node test-gettysburg.mjs && node test-crew.mjs && node test-escorts.mjs && node test-flights.mjs && node test-als.mjs && node test-relief.mjs && node test-station-clearance.mjs && node test-command.mjs && node test-greeting.mjs", "headless": "node headless.js" },
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.51.1",
+    "three": "^0.170.0"
+  }
+}

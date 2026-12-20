@@ -1,0 +1,709 @@
+[
+ {
+  "who": "Angel",
+  "text": "Scramble fighters!",
+  "file": "000.flac",
+  "effect": "radio",
+  "source": "scramble_angel_32.wav"
+ },
+ {
+  "who": "Angel",
+  "text": "Report to the Flight Deck for immediate launch!",
+  "file": "001.flac",
+  "effect": "radio",
+  "source": "walkout_angel_31.wav"
+ },
+ {
+  "who": "Angel",
+  "text": "Return to base.",
+  "file": "002.flac",
+  "effect": "radio",
+  "source": "recover_angel_30.wav"
+ },
+ {
+  "who": "Major Edmond",
+  "text": "Attention, all hands! Battle stations! This is not a drill!",
+  "file": "003.flac",
+  "effect": "radio",
+  "source": "edmond-alert-2.wav"
+ },
+ {
+  "who": "Major Edmond",
+  "text": "You are cleared to land.",
+  "file": "004.flac",
+  "effect": "radio",
+  "source": "edland-relief-1.wav"
+ },
+ {
+  "who": "Sparks",
+  "text": "Glad you made it back alive, sir.",
+  "file": "005.flac",
+  "effect": "dry",
+  "source": "sparksA_0-secured-0.wav"
+ },
+ {
+  "who": "Costa",
+  "text": "Course laid in.",
+  "file": "006.flac",
+  "effect": "dry",
+  "source": "Costa-2.wav"
+ },
+ {
+  "who": "Iqbal",
+  "text": "Power transferred.",
+  "file": "007.flac",
+  "effect": "dry",
+  "source": "Iqbal-1.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "008.flac",
+  "effect": "radio",
+  "source": "mav-formed-3.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Form on my wing.",
+  "file": "009.flac",
+  "effect": "radio",
+  "source": "mav-form-3.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, this is Hobbes. Losing thrust. Requesting approach.",
+  "file": "010.flac",
+  "effect": "hobbesmay",
+  "source": "Hobbes-2.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, this is Stingray. Losing thrust. Requesting approach.",
+  "file": "011.flac",
+  "effect": "mayday",
+  "source": "Stingray-0.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, this is Jazz. Losing thrust. Requesting approach.",
+  "file": "012.flac",
+  "effect": "mayday",
+  "source": "Jazz-1.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, this is Doomsday. Losing thrust. Requesting approach.",
+  "file": "013.flac",
+  "effect": "mayday",
+  "source": "Doomsday-2.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, this is Downtown. Losing thrust. Requesting approach.",
+  "file": "014.flac",
+  "effect": "mayday",
+  "source": "Downtown-1.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, this is Shadow. Losing thrust. Requesting approach.",
+  "file": "015.flac",
+  "effect": "mayday",
+  "source": "Shadow-2.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Concordia, this is Reserve. Losing thrust. Requesting approach.",
+  "file": "016.flac",
+  "effect": "mayday",
+  "source": "Reserve-3.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, this is Maverick. Losing thrust. Requesting approach.",
+  "file": "017.flac",
+  "effect": "mayday",
+  "source": "pilot-mayday-0.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, this is Spirit. Losing thrust. Requesting approach.",
+  "file": "018.flac",
+  "effect": "mayday",
+  "source": "Spirit-mayday-0.wav"
+ },
+ {
+  "who": "Major Edmond",
+  "text": "Stay in a parked orbit.",
+  "file": "019.flac",
+  "effect": "radio",
+  "source": "Edmond-park-2.wav"
+ },
+ {
+  "who": "Major Edmond",
+  "text": "ALS linked and engaged. Three, two, one, mark!",
+  "file": "020.flac",
+  "effect": "radio",
+  "source": "Edmond-als-1.wav"
+ },
+ {
+  "who": "Major Edmond",
+  "text": "All stations reporting ready for Jump.",
+  "file": "021.flac",
+  "effect": "radio",
+  "source": "Edmond-jump-2.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Form on my wing.",
+  "file": "022.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-form-0.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "023.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-formed-2.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "All systems green.",
+  "file": "024.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-clear-0.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "025.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-inAlphaOne-0.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "026.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-inAlphaTwo-1.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "027.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-inBravoOne-0.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "028.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-inBravoTwo-0.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "029.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-inGoldOne-2.wav"
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "030.flac",
+  "effect": "hobbes",
+  "source": "Hobbes-inGoldTwo-0.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Form on my wing.",
+  "file": "031.flac",
+  "effect": "radio",
+  "source": "Stingray-form-1.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "032.flac",
+  "effect": "radio",
+  "source": "Stingray-formed-2.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "All systems green.",
+  "file": "033.flac",
+  "effect": "radio",
+  "source": "Stingray-clear-2.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "034.flac",
+  "effect": "radio",
+  "source": "Stingray-inAlphaOne-0.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "035.flac",
+  "effect": "radio",
+  "source": "Stingray-inAlphaTwo-1.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "036.flac",
+  "effect": "radio",
+  "source": "Stingray-inBravoOne-2.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "037.flac",
+  "effect": "radio",
+  "source": "Stingray-inBravoTwo-1.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "038.flac",
+  "effect": "radio",
+  "source": "Stingray-inGoldOne-2.wav"
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "039.flac",
+  "effect": "radio",
+  "source": "Stingray-inGoldTwo-1.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Form on my wing.",
+  "file": "040.flac",
+  "effect": "radio",
+  "source": "Jazz-form-2.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "041.flac",
+  "effect": "radio",
+  "source": "Jazz-formed-2.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "All systems green.",
+  "file": "042.flac",
+  "effect": "radio",
+  "source": "Jazz-clear-0.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "043.flac",
+  "effect": "radio",
+  "source": "Jazz-inAlphaOne-1.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "044.flac",
+  "effect": "radio",
+  "source": "Jazz-inAlphaTwo-1.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "045.flac",
+  "effect": "radio",
+  "source": "Jazz-inBravoOne-0.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "046.flac",
+  "effect": "radio",
+  "source": "Jazz-inBravoTwo-2.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "047.flac",
+  "effect": "radio",
+  "source": "Jazz-inGoldOne-2.wav"
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "048.flac",
+  "effect": "radio",
+  "source": "Jazz-inGoldTwo-0.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Form on my wing.",
+  "file": "049.flac",
+  "effect": "radio",
+  "source": "Doomsday-form-2.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "050.flac",
+  "effect": "radio",
+  "source": "Doomsday-formed-0.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "All systems green.",
+  "file": "051.flac",
+  "effect": "radio",
+  "source": "Doomsday-clear-1.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "052.flac",
+  "effect": "radio",
+  "source": "Doomsday-inAlphaOne-0.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "053.flac",
+  "effect": "radio",
+  "source": "Doomsday-inAlphaTwo-1.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "054.flac",
+  "effect": "radio",
+  "source": "Doomsday-inBravoOne-0.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "055.flac",
+  "effect": "radio",
+  "source": "Doomsday-inBravoTwo-1.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "056.flac",
+  "effect": "radio",
+  "source": "Doomsday-inGoldOne-2.wav"
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "057.flac",
+  "effect": "radio",
+  "source": "Doomsday-inGoldTwo-0.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Form on my wing.",
+  "file": "058.flac",
+  "effect": "radio",
+  "source": "Downtown-form-1.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "059.flac",
+  "effect": "radio",
+  "source": "Downtown-formed-2.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "All systems green.",
+  "file": "060.flac",
+  "effect": "radio",
+  "source": "Downtown-clear-2.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "061.flac",
+  "effect": "radio",
+  "source": "Downtown-inAlphaOne-1.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "062.flac",
+  "effect": "radio",
+  "source": "Downtown-inAlphaTwo-2.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "063.flac",
+  "effect": "radio",
+  "source": "Downtown-inBravoOne-2.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "064.flac",
+  "effect": "radio",
+  "source": "Downtown-inBravoTwo-1.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "065.flac",
+  "effect": "radio",
+  "source": "Downtown-inGoldOne-2.wav"
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "066.flac",
+  "effect": "radio",
+  "source": "Downtown-inGoldTwo-2.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Form on my wing.",
+  "file": "067.flac",
+  "effect": "radio",
+  "source": "Shadow-form-0.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "068.flac",
+  "effect": "radio",
+  "source": "Shadow-formed-2.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "All systems green.",
+  "file": "069.flac",
+  "effect": "radio",
+  "source": "Shadow-clear-0.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "070.flac",
+  "effect": "radio",
+  "source": "Shadow-inAlphaOne-1.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "071.flac",
+  "effect": "radio",
+  "source": "Shadow-inAlphaTwo-2.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "072.flac",
+  "effect": "radio",
+  "source": "Shadow-inBravoOne-1.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "073.flac",
+  "effect": "radio",
+  "source": "Shadow-inBravoTwo-0.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "074.flac",
+  "effect": "radio",
+  "source": "Shadow-inGoldOne-0.wav"
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "075.flac",
+  "effect": "radio",
+  "source": "Shadow-inGoldTwo-2.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Form on my wing.",
+  "file": "076.flac",
+  "effect": "radio",
+  "source": "Reserve-form-2.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "077.flac",
+  "effect": "radio",
+  "source": "Reserve-formed-2.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "All systems green.",
+  "file": "078.flac",
+  "effect": "radio",
+  "source": "Reserve-clear-0.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "079.flac",
+  "effect": "radio",
+  "source": "Reserve-inAlphaOne-1.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "080.flac",
+  "effect": "radio",
+  "source": "Reserve-inAlphaTwo-1.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "081.flac",
+  "effect": "radio",
+  "source": "Reserve-inBravoOne-2.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "082.flac",
+  "effect": "radio",
+  "source": "Reserve-inBravoTwo-1.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "083.flac",
+  "effect": "radio",
+  "source": "Reserve-inGoldOne-2.wav"
+ },
+ {
+  "who": "Reserve",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "084.flac",
+  "effect": "radio",
+  "source": "Reserve-inGoldTwo-1.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Form on my wing.",
+  "file": "085.flac",
+  "effect": "radio",
+  "source": "Spirit-form-2.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Ready to AutoNav on your mark.",
+  "file": "086.flac",
+  "effect": "radio",
+  "source": "Spirit-formed-12.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "All systems green.",
+  "file": "087.flac",
+  "effect": "radio",
+  "source": "Spirit-clear-10.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "088.flac",
+  "effect": "radio",
+  "source": "Spirit-inAlphaOne-0.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "089.flac",
+  "effect": "radio",
+  "source": "Spirit-inAlphaTwo-1.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "090.flac",
+  "effect": "radio",
+  "source": "Spirit-inBravoOne-1.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "091.flac",
+  "effect": "radio",
+  "source": "Spirit-inBravoTwo-1.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "092.flac",
+  "effect": "radio",
+  "source": "Spirit-inGoldOne-0.wav"
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "093.flac",
+  "effect": "radio",
+  "source": "Spirit-inGoldTwo-0.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "All systems green.",
+  "file": "094.flac",
+  "effect": "radio",
+  "source": "Maverick-clear-2.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, this is Alpha One, requesting landing clearance.",
+  "file": "095.flac",
+  "effect": "radio",
+  "source": "Maverick-inAlphaOne-1.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, this is Alpha Two, requesting landing clearance.",
+  "file": "096.flac",
+  "effect": "radio",
+  "source": "Maverick-inAlphaTwo-2.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, this is Bravo One, requesting landing clearance.",
+  "file": "097.flac",
+  "effect": "radio",
+  "source": "Maverick-inBravoOne-1.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, this is Bravo Two, requesting landing clearance.",
+  "file": "098.flac",
+  "effect": "radio",
+  "source": "Maverick-inBravoTwo-1.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, this is Gold One, requesting landing clearance.",
+  "file": "099.flac",
+  "effect": "radio",
+  "source": "Maverick-inGoldOne-0.wav"
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, this is Gold Two, requesting landing clearance.",
+  "file": "100.flac",
+  "effect": "radio",
+  "source": "Maverick-inGoldTwo-1.wav"
+ }
+]

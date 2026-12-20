@@ -1,0 +1,50 @@
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+  const page=await browser.newPage({viewport:{width:1366,height:768}})
+  const errors=[]
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+  await page.context().setOffline(true)
+  await page.goto(pathToFileURL(process.cwd()+'/Concordia.html').href)
+  await page.waitForSelector('#startup',{state:'hidden',timeout:45000})
+  const key=k=>page.keyboard.press(k)
+  const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:'test-pictures/fleet-'+n+'.jpg',quality:90})}
+  for(const name of ['Gettysburg','William Tell','Agincourt']){
+   await key('j')
+   await page.waitForSelector(name==='Gettysburg'?'#cruiser.on':'#destroyer.on',{state:'attached'})
+   await page.waitForFunction(n=>document.querySelector('#location').textContent.includes(n),name)
+   await shot(name.replace(' ','-'))
+   const orbit=async dx=>{
+    await page.mouse.move(480,350)
+    await page.mouse.down()
+    await page.mouse.move(480+dx,350, {steps:4})
+    await page.mouse.up()
+   }
+   await orbit(367)
+   await key('h')
+   await page.mouse.wheel(0,230)
+   await shot(name.replace(' ','-')+'-stern')
+   await orbit(-132)
+   await shot(name.replace(' ','-')+'-quarter')
+   await orbit(132)
+   await page.mouse.wheel(0,-230)
+   await key('h')
+   await orbit(-367)
+  }
+  await key('l');await shot('radar')
+  await key('l');await shot('bridge')
+  await key('3');await shot('tactical')
+  await key('i');await page.getByText('Observation deck',{exact:true}).click()
+  await shot('observation')
+  await page.locator('#quarters canvas').click()
+  await page.locator('#quarters section').getByText('TCS William Tell').waitFor()
+  await page.keyboard.press('Escape')
+  await key('l');await key('f');await key('t');await key('t')
+  await page.waitForTimeout(4500)
+  await shot('radar-flight')
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})()

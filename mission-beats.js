@@ -1,0 +1,67 @@
+import {traffic,convoyStage,jumpRoute} from './traffic.js'
+import {outbound,routeFor,routeLabel} from './missions.js'
+import {bayNumber} from './station-flight.js'
+import {names} from './patrol.js'
+import {systemOf} from './systems.js'
+
+// Title cards for the moments of a sortie, so a flight can be followed from
+// any camera: where the flight is, what it is doing and what happens next.
+const flightOf=r=>names[r.team]+' flight'
+const nav=n=>'Nav '+(n+1)
+export function missionBeat(s,craft,{type,id,relay}){
+ const [station,ship,,contact]=traffic(s),convoy=ship?ship.name+' convoy':''
+ if(type==='convoyDocked')return [station.name,convoy+' docked · unloading relief cargo']
+ if(type==='convoyJumpOut')return ['Jump detected',convoy+' has jumped out of '+systemOf(s).name]
+ if(type==='convoyJumpIn')return ['Jump detected',convoy+' has jumped in on the '+station.name+' lane']
+ const a=craft.find(f=>f.id===id),r=a&&(routeFor(s,a)??(s.debrief?.team===a.i>>1?s.debrief:null))
+ if(!r)return null
+ const who=flightOf(r)
+ if(type==='gettysburgOutbound')return ['TCS Gettysburg',who+' · Approach over the bow']
+ if(type==='gettysburgCleared')return ['Gettysburg · Flight deck',who+' cleared to land']
+ if(type==='gettysburgClear')return ['Clear of Gettysburg',who+' returning to Concordia']
+ if(type==='stationOutbound')return [station.name,who+' · Proceed to the lower ring']
+ if(type==='stationCleared')return ['Bay '+bayNumber(r.visit),who+' cleared to land']
+ // Keep the pilot and launch officer close-ups free of title cards.
+ if(type==='stationClear')return ['Clear of '+r.title,who+' returning to Concordia']
+ if(r.task==='identify'){
+  if(type==='navOutbound')return [nav(0)+' · Contact check',who+' outbound to an unidentified contact']
+  if(type==='navArrival')return [nav(0)+' · Contact check',who+' closing on '+contact.name+' · reading the transponder']
+  if(type==='navClear')return ['Contact identified','Transponder confirmed · '+who+' returning to Concordia']
+ }else if(r.task==='supply'){
+  if(type==='navOutbound')return [nav(0)+' · Rendezvous',who+' outbound to meet the '+convoy]
+  if(type==='navArrival'&&relay===0)return [nav(0)+' · Rendezvous',who+' joining the '+convoy]
+  if(type==='escortJoined')return [nav(1)+' · Convoy escort',who+' escorting the '+convoy+' to '+station.name]
+  if(type==='convoyArrived')return [station.name,who+' covering transfer · '+jumpRoute(r.system,r.jumpNav)]
+  if(type==='navClear'&&relay===2)return ['Escort complete',who+' returning to Concordia']
+ }else{
+  if(type==='navOutbound')return ['Nav patrol',who+' outbound to '+nav(0)]
+  if(type==='navArrival')return [nav(relay),who+' on station · sweeping the area']
+  if(type==='navClear')return [nav(relay)+' clear',relay===2?who+' returning to Concordia':who+' proceeding to '+nav(relay+1)]
+ }
+ if(type==='reserveFuel')return ['Fuel reserve',who+' returning to Concordia']
+ if(type==='debrief'&&s.debrief?.end!=null)return ['Flight recovered',who+' · '+(s.debrief.title??'Nav patrol')+' · '+s.debrief.reason]
+ return null
+}
+
+// One line for the corner of the screen while a flight is out.
+export function objective(s,craft){
+ const r=s.routes?.find(r=>r.visit)??outbound(s)
+ if(!r)return ''
+ const lead=craft[r.team*2],[station,ship,,contact]=traffic(s),who=names[r.team].toUpperCase()
+ const far=(x,z)=>(Math.hypot(lead.x-x,lead.z-z)/1000).toFixed(1)+' km'
+ if(r.phase==='launch')return who+' · Launching'
+ if(r.station)return r.title+' · '+routeLabel(r)
+ if(r.task==='identify')return who+' · Contact check · '+contact.name+' · '+far(contact.x,contact.z)
+ if(r.task==='supply'){
+  if(r.leg===0)return who+' · Rendezvous with '+ship.name+' · '+far(ship.x,ship.z)
+  if(r.leg===1){
+   const c=convoyStage(s)
+   return who+' · Escorting '+ship.name+' to '+station.name+' · '+(c?Math.max(0,Math.ceil(c.transit-c.age))+' s out':'')
+  }
+  const c=convoyStage(s)
+  if(c?.stage==='docked')return who+' · Covering transfer at '+station.name+' · '+Math.ceil(c.docked-c.age)+' s'
+  return who+' · Escorting '+ship.name+' · '+jumpRoute(r.system,r.jumpNav)+' · '+far(...systemOf(s).nav[r.jumpNav??2])
+ }
+ const [x,z]=systemOf(s).nav[r.leg]
+ return who+' · '+nav(r.leg)+' · '+(r.scan?'Sweeping':far(x,z))
+}

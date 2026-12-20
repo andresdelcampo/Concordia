@@ -1,0 +1,9 @@
+# Check out text files with LF everywhere, so a fresh clone builds the same Concordia.html on any machine.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.bin binary
+*.png binary
+*.ico binary
+*.wav binary
+*.flac binary

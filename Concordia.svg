@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240" aria-hidden="true">
+ <defs>
+  <linearGradient id="alloy" x2="0" y2="1">
+   <stop stop-color="#f6fdff"/><stop offset=".5" stop-color="#91ebff"/><stop offset="1" stop-color="#3889ba"/>
+  </linearGradient>
+ </defs>
+ <g fill="url(#alloy)">
+  <path d="M15-99A100 100 0 0 1 99-15L82-20A85 85 0 0 0 20-82Z
+           M99 15A100 100 0 0 1 15 99L20 82A85 85 0 0 0 82 20Z
+           M-15 99A100 100 0 0 1-99 15L-82 20A85 85 0 0 0-20 82Z
+           M-99-15A100 100 0 0 1-15-99L-20-82A85 85 0 0 0-82-20Z"/>
+  <path d="M0-120 18-36 52-52 36-18 120 0 36 18 52 52 18 36 0 120 -18 36 -52 52 -36 18 -120 0 -36-18 -52-52 -18-36Z"/>
+ </g>
+ <path fill="#124b73" opacity=".5" d="M0 0V-120L18-36Z M0 0L52-52 36-18Z M0 0H120L36 18Z M0 0L52 52 18 36Z
+  M0 0V120L-18 36Z M0 0L-52 52 -36 18Z M0 0H-120L-36-18Z M0 0L-52-52 -18-36Z"/>
+</svg>

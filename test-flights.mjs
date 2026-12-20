@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import {advance,command,complement,fresh,restore} from './sim.js'
+import {pair} from './patrol.js'
+
+// Each flight launches and recovers on its own, alongside a nav patrol.
+const w=fresh(),s=w.ships[0],wing=complement(w,s.id)
+const send=(type,value)=>command(w,s.id,{type,value})
+const up=n=>pair(wing,n).every(a=>a.mission==='patrol')
+assert(send('launchPair',0))
+assert(!send('launchPair',0))
+assert(up(0)&&!up(1)&&!up(2))
+advance(w,20)
+assert(send('launchPair',1))
+assert(!send('watch'))
+assert(send('navPatrol',2))
+assert.equal(s.routes[0].team,2)
+assert(!send('navPatrol',0))
+advance(w,45)
+assert(pair(wing,0).every(a=>a.mode==='patrol'))
+assert(send('recallPair',0))
+assert(!send('recallPair',0))
+assert(up(1)&&!up(0)&&s.routes[0].team===2&&!s.routes[0].reason)
+advance(w,70)
+assert(pair(wing,0).every(a=>a.mode==='bay'))
+assert(pair(wing,1).every(a=>a.mission==='patrol'&&a.mode==='patrol'))
+const replay=restore(JSON.stringify(w))
+// A wing launch only sends the flights that are on deck.
+assert(send('patrol'))
+assert(up(0)&&up(1)&&!up(2))
+assert(command(replay,'cv',{type:'patrol'}))
+advance(w,30);advance(replay,30)
+assert.deepEqual(w,replay)
+// Gold finished its sweep, so only Alpha and Bravo answer recall orders.
+assert.equal(s.routes[0].reason,'Complete')
+assert(!send('recallPair',2))
+assert(up(0)&&up(1))
+assert(send('recover'))
+assert(!up(0)&&!up(1))
+advance(w,200)
+assert(wing.every(a=>a.mode==='bay'))
+assert.equal(s.routes?.length??0,0)
+assert(send('watch'))
+assert(!send('launchPair',0))
+// Radio silence holds for the sortie it was ordered for, then lifts.
+{
+ const w=fresh(),s=w.ships[0],wing=complement(w,s.id),send=(type,value)=>command(w,s.id,{type,value})
+ assert(send('wingOrder','Keep radio silence'))
+ advance(w,5)
+ assert.equal(s.ops.silent,true)
+ assert(send('launchPair',0))
+ advance(w,60)
+ assert(s.ops.silent&&pair(wing,0).every(a=>a.mode==='patrol'))
+ assert(send('recallPair',0))
+ advance(w,120)
+ assert(wing.every(a=>a.mode==='bay')&&!s.ops.silent)
+ assert(send('wingOrder','Keep radio silence')&&send('wingOrder','Broadcast freely')&&!s.ops.silent)
+}
+console.log('Independent flight launch, recall, nav patrol, wing orders and radio silence passed')

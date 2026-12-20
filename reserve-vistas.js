@@ -1,0 +1,16 @@
+// Unassigned skies. Keep this catalog outside the game bundle.
+import {sky} from './vistas.js'
+export const reserve=[
+ sky(1,'Sapphire shoals','ocean',0x206acc,0x38efd4,0x77ae85,0x3aaaff),
+ sky(2,'The violet veil','ice',0xa564f8,0x518aff,0xabc4ff,0xa89bff),
+ sky(4,'Ember tide','lava',0xef4929,0xfa912c,0x743c26,0xff5924),
+ sky(5,'Honeycomb','gas',0xd39b57,0xfa7060,0xffc270,0xffcb89,true),
+ sky(6,'Glacier moon','ice',0x2050ed,0x40dbff,0xc0eaff,0x60baff),
+ sky(8,'Nightfall','rock',0x695cd8,0x369bc5,0x9095b8,0x729cff),
+ sky(9,'Ash and fire','lava',0xb42843,0xff7840,0x83382b,0xff5322),
+ sky(11,'Crimson arc','gas',0xef6742,0xb83980,0xe9745d,0xff975e,true),
+ sky(12,'Golden meridian','gas',0xffbf55,0x428eaf,0xffdf99,0xffdb94,true),
+ sky(13,'Harvest moon','rock',0xd78642,0xf5c371,0xc7a878,0xffde9c),
+ sky(15,'Jade archipelago','ocean',0x12d6ae,0x3583b9,0x66cb98,0x34ede3),
+ sky(16,'Polar light','ice',0x16bda2,0x8463ec,0xc9fced,0x72ffd3,true)
+]
