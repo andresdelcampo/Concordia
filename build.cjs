@@ -16,7 +16,8 @@ if(fs.existsSync(layout)){
   cockpits[id]={views,gauges:values(ship.gauges),bars:values(ship.bars)}
  }
 }
-const roomURL=fs.existsSync(path.join(folder,'briefing-0.png'))?pathToFileURL(folder+path.sep).href:null
+// The upscaled briefing room ships in art/ and is embedded.
+const roomURL=Object.fromEntries(['briefing-0','briefing-1'].map(k=>[k,'art/'+k+'.png']).filter(([,f])=>fs.existsSync(f)).map(([k,f])=>[k,'data:image/png;base64,'+fs.readFileSync(f,'base64')]))
 // WC2 canopy pictures stay in the private folder; the 3D cockpits do not need them.
 const canopy=['canopy-twin.png','canopy-split.png'].map(n=>fs.existsSync(path.join(folder,n))?pathToFileURL(path.join(folder,n)).href:null)
 // The comm-window portraits ship in art/; a local rebuild in the private folder still wins.

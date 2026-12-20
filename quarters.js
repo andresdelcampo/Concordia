@@ -80,7 +80,9 @@ export function quarters(s,craft,world,save,setFleet){
  const panel=dialog.querySelector('section'),saveButton=dialog.querySelector('.save')
  const art=rooms.map(name=>[0,1].map(side=>{
   const img=new Image()
-  if(name&&WC2_ROOMS)img.src=WC2_ROOMS+name+'-'+side+'.png'
+  // A folder prefix (checks) or the embedded pictures (build).
+  const src=typeof WC2_ROOMS==='string'?WC2_ROOMS+name+'-'+side+'.png':WC2_ROOMS?.[name+'-'+side]
+  if(name&&src)img.src=src
   return img
  }))
  let selected=0,stamp=-1

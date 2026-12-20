@@ -21,7 +21,7 @@ Once it is running, press **P** to start a patrol, **H** to hide the controls an
 
 ## Wing Commander II art
 
-The animated comm-window portraits come from Wing Commander II and are included. The cockpit frames and ship interiors are not: if you own the game, the build picks them up from your local install. See [Using your own Wing Commander II files](docs/wc2-files.md). Without them the game still runs, with simpler stand-ins.
+The animated comm-window portraits and the upscaled briefing room come from Wing Commander II and are included. The cockpit frames are not: if you own the game, the build picks them up from your local install. See [Using your own Wing Commander II files](docs/wc2-files.md). Without them the game still runs, with simpler stand-ins.
 
 ## Tech
 
