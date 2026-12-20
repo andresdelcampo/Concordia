@@ -53,3 +53,7 @@ Wing Commander is a trademark of Electronic Arts Inc. This project is not affili
 - [Development](docs/development.md): tests and checks
 - [Simulation architecture](docs/architecture.md)
 - [Wing Commander II alignment review](docs/wc2-alignment-review.md): how the game was checked against WC2
+
+---
+
+For more of my projects, visit [Software Workshop](https://andresdelcampo.github.io/software-showcase/).
