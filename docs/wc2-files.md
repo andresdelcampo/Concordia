@@ -1,5 +1,7 @@
 # Using your own Wing Commander II files
 
+**This is completely optional.** The game is fully playable without it, using its own 3D cockpits. If you own Wing Commander II, you can add its original cockpit pictures as an extra view.
+
 The game ships with two pieces of Wing Commander II art, which the build embeds: the animated comm-window portraits in [art/wc2-comms.js](../art/wc2-comms.js) and the upscaled briefing room in [art/](../art/). The cockpit frames are not included. If you own the game, they can be decoded from your own install. The tools only read the game folder and write to a folder outside the repository, which the build then links by file path.
 
 Run these commands from the project directory in PowerShell, replacing GAMEDAT with your game directory.

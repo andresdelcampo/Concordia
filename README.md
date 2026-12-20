@@ -19,10 +19,6 @@ The build writes a single, offline file, `Concordia.html`. Double-click **Launch
 
 Once it is running, press **P** to start a patrol, **H** to hide the controls and **D** to let the Director camera follow the action. [Playing TCS Concordia](docs/playing.md) covers every control and system.
 
-## Wing Commander II art
-
-The animated comm-window portraits and the upscaled briefing room come from Wing Commander II and are included. The cockpit frames are not: if you own the game, the build picks them up from your local install. See [Using your own Wing Commander II files](docs/wc2-files.md). Without them the game still runs, with simpler stand-ins.
-
 ## Tech
 
 TCS Concordia is a browser game written in plain JavaScript.
@@ -52,7 +48,7 @@ Wing Commander is a trademark of Electronic Arts Inc. This project is not affili
 ## Documentation
 
 - [Playing TCS Concordia](docs/playing.md): controls, campaigns, orders and systems
-- [Using your own Wing Commander II files](docs/wc2-files.md)
+- [Using your own Wing Commander II files](docs/wc2-files.md): optional original cockpits
 - [Models, voices and asset pipeline](docs/assets.md)
 - [Development](docs/development.md): tests and checks
 - [Simulation architecture](docs/architecture.md)
