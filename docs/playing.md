@@ -1,6 +1,6 @@
 # Playing TCS Concordia
 
-A guide to the controls and the systems you can watch or command. See the [README](../README.md) for how to build and launch the game.
+A guide to the controls and the systems you can watch or command. See the [README](../README.md) for how to install and launch the game.
 
 ## Getting around
 
