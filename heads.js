@@ -67,6 +67,22 @@ function mouthPoses(geo,{lipHeight,mouthWidth,lift}){
  }
  return [open,round]
 }
+// Small changes of expression, in millimetres on the rest pose: a lift of the
+// brows and a warmth at the corners of the mouth and under the eyes.
+function expressions(geo,{lipHeight,mouthWidth,eyeHeight}){
+ const p=geo.attributes.position,brow=p.clone(),smile=p.clone()
+ const bell=(x,w)=>Math.exp(-((x/w)**2)),smooth=T.MathUtils.smoothstep
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000,side=Math.abs(x)
+  const front=smooth(-z,30,62)
+  const rise=front*bell(side-27,25)*bell(y-eyeHeight-21,13)*(y>eyeHeight+7?smooth(y-eyeHeight,7,14):0)
+  brow.setXYZ(i,p.getX(i),(y+3.1*rise)*.001,p.getZ(i))
+  const corner=front*bell(side-mouthWidth,12)*bell(y-lipHeight-1,13)
+  const cheek=front*bell(side-39,17)*bell(y-(eyeHeight*.55+lipHeight*.45),15)
+  smile.setXYZ(i,(x+Math.sign(x)*(2.3*corner+.5*cheek))*.001,(y+2.5*corner+1.5*cheek)*.001,(z+.9*corner-1.3*cheek)*.001)
+ }
+ return [brow,smile]
+}
 // The packer fits the rest pose, closed lids, eyes and lashes together.
 function geometry(key,name){
  const geo=new T.BufferGeometry()
@@ -89,7 +105,7 @@ function geometry(key,name){
  }
  if(key==='face'||key==='eyelashes01'){
   geo.morphAttributes.position=[shape(key==='face'?'blink':'lashBlink')]
-  if(key==='face')geo.morphAttributes.position.push(...mouthPoses(geo,measurements[name]))
+  if(key==='face')geo.morphAttributes.position.push(...mouthPoses(geo,measurements[name]),...expressions(geo,measurements[name]))
  }
  if(key==='face'||key==='low-poly')return refine(geo,key)
  geo.computeVertexNormals()
@@ -118,7 +134,16 @@ function parts(style,name){
   lipHeight:features.lipHeight,lift:features.lift,mouthWidth:features.mouthWidth
  },textures[atlas(name)])
  add('low-poly',features.key,0xffffff,{roughness:.51})
- cornea(pieces[1].material,{cx:features.cx,eye:features.eye,mm:features.mm,eyeHeight})
+ // Centre of the fitted eyeballs, from the iris of the shared eye texture.
+ const {uv,position}=pieces[1].geometry.attributes
+ let spacing=0,eyeLine=0,found=0
+ for(let i=0;i<uv.count;i++){
+  if(Math.hypot(uv.getX(i)-.298,uv.getY(i)-.284)>.06&&Math.hypot(uv.getX(i)-.702,uv.getY(i)-.684)>.06)continue
+  spacing+=Math.abs(position.getX(i))*1000;eyeLine+=position.getY(i)*1000;found++
+ }
+ pieces.gaze={value:new T.Vector2()}
+ cornea(pieces[1].material,{cx:features.cx,eye:features.eye,mm:features.mm,eyeHeight,
+  spacing:found?spacing/found:31,eyeLine:found?eyeLine/found:eyeHeight},pieces.gaze)
  const cut={side:T.DoubleSide,alphaTest:.08,transparent:true,depthWrite:false}
  add('eyelashes01','eyelashes01',0x39211c,{...cut,opacity:female?.5:.23})
  const hair=groom(name,pieces[0].geometry,features,textures[atlas(name)])
@@ -130,7 +155,7 @@ function parts(style,name){
  cavity.position.set(0,features.lipHeight*.001,skin===6?-.067:-.073)
  pieces[0].add(cavity)
  // Recess the upper teeth behind the inner lip, following each face's depth.
- const teeth=new T.Mesh(new T.SphereGeometry(1,32,12),new T.MeshBasicMaterial({color:0x997d6b}))
+ const teeth=new T.Mesh(new T.SphereGeometry(1,32,12),new T.MeshBasicMaterial({color:0xb29a86}))
  teeth.name='upper teeth'
  teeth.scale.set(features.mouthWidth*.0008,.003,.008)
  teeth.position.set(0,features.lipHeight*.001+.0007,pieces[0].geometry.attributes.position.getZ(701)+.015)
@@ -143,7 +168,7 @@ export function character(parent,name){
  const head=group(parent),style=profile(name)
  head.name=name
  if(name==='Hobbes')return kilrathi(head,textures.wing)
- const models=parts(style,cast[name]?name:'Park').map(m=>m.clone())
+ const pieces=parts(style,cast[name]?name:'Park'),models=pieces.map(m=>m.clone())
  head.add(...models)
  if(name==='Sparks'){
   const cap=group(head,0,.144,0)
@@ -161,10 +186,31 @@ export function character(parent,name){
  const phase=[...name].reduce((s,c)=>s+c.charCodeAt(0),0)
  return {head,hair:models.at(-1),blink(time,mouth){
   const t=(time+phase*.131)%(3.2+phase%13*.12)
-  const amount=T.MathUtils.smoothstep(t,0,.066)*(1-T.MathUtils.smoothstep(t,.078,.18))
-  models[0].morphTargetInfluences[0]=models[2].morphTargetInfluences[0]=amount
-  models[0].morphTargetInfluences[1]=mouth?.jaw??0
-  models[0].morphTargetInfluences[2]=mouth?.round??0
-  teeth.position.y=rest+.004*(1-T.MathUtils.smoothstep(mouth?.jaw??0,0,.4))+.002*(mouth?.round??0)
+  // Lids snap shut and open more slowly, and follow the eyes down a little.
+  const look=glance(time,phase,mouth)
+  pieces.gaze.value.set(look.x,look.y)
+  const amount=Math.max(T.MathUtils.smoothstep(t,0,.066)*(1-T.MathUtils.smoothstep(t,.078,.2)),T.MathUtils.clamp(-look.y*.06,0,.1)+(mouth?.11:.05))
+  const face=models[0].morphTargetInfluences,jaw=mouth?.jaw??0
+  face[0]=models[2].morphTargetInfluences[0]=amount
+  face[1]=jaw
+  face[2]=mouth?.round??0
+  // Brows punctuate speech; otherwise they drift with attention.
+  const drift=Math.sin(time*.31+phase)*Math.sin(time*.47+phase*1.7)
+  face[3]=mouth?.12+.75*Math.max(0,Math.sin(time*2.3+phase)*Math.sin(time*.9+phase))+.2*jaw:.34*Math.max(0,drift)
+  face[4]=mouth?.05+.12*Math.max(0,-drift):.22+.3*Math.max(0,-drift)
+  teeth.position.y=rest+.004*(1-T.MathUtils.smoothstep(jaw,0,.4))-.0018*T.MathUtils.smoothstep(jaw,.2,.7)+.002*(mouth?.round??0)
  }}
+}
+// Eyes hold still, then jump: a new target every half second to two seconds,
+// reached in about 40 ms. Speech keeps them closer to the listener.
+function glance(time,phase,mouth){
+ const noise=n=>{const x=Math.sin(n*91.7+phase*3.3)*43758.5453;return x-Math.floor(x)}
+ const at=n=>{
+  const wide=mouth?.45:1
+  return {x:(noise(n)-.5)*3.9*wide,y:((noise(n+.37)-.5)*2-.3)*wide}
+ }
+ // Uneven holds: warp the clock instead of keeping any state.
+ const s=time*.95+.34*Math.sin(time*1.7+phase)+phase,n=Math.floor(s),a=at(n-1),b=at(n)
+ const k=T.MathUtils.smoothstep(s-n,0,.045)
+ return {x:a.x+(b.x-a.x)*k+.09*Math.sin(time*7+phase),y:a.y+(b.y-a.y)*k}
 }

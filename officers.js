@@ -6,7 +6,10 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {group,box,batch,tube} from './models.js'
 
-import {textile} from './crew-materials.js'
+import {textile,flesh} from './crew-materials.js'
+import {hand as sculpted,reach,thumbPose} from './hands.js'
+import {typing} from './typing.js'
+import {deck,keyAt} from './keyboard.js'
 const cloth=textile(0x214784)
 const braid=0xc89b50,graphite=0x121921,pad=0x202935
 const materials=new Map()
@@ -223,7 +226,7 @@ export function bust(root,name){
  }
 }
 
-export function officer(parent,i){
+export function officer(parent,i,press){
  const name=watch[i],{skin}=profile(name)
  const chair=group(parent,0,0,.65)
  tube(chair,graphite,0,.24,0,.065,.09,.48).rotation.x=0
@@ -236,8 +239,8 @@ export function officer(parent,i){
  for(const d of [-1,1]){
   rounded(back,0x414951,d*.178,-.042,.079,.041,.351,.032,.014)
   rounded(back,pad,d*.209,0,-.044,.076,.404,.131,.037)
-  rounded(chair,graphite,d*.27,.696,-.043,.062,.047,.323,.018)
-  box(chair,pad,d*.264,.575,.013,.038,.203,.07)
+  rounded(chair,graphite,d*.275,.648,.02,.062,.04,.25,.016)
+  box(chair,pad,d*.269,.56,.03,.038,.16,.07)
  }
  rounded(back,pad,0,-.033,.082,.268,.268,.016,.006)
  for(let k=0;k<7;k++)box(back,graphite,0,-.104+k*.022,.093,.198,.011,.008)
@@ -250,12 +253,12 @@ export function officer(parent,i){
  for(const [h,r,c] of [[.094,.12,pad],[.132,.081,0x8392a5],[.36,.083,pad],[.39,.105,graphite]])
   tube(chair,c,0,h,0,r,r,.031,32).rotation.x=0
  batch(back)
- const torso=group(chair,0,.51,0)
+ const torso=group(chair,0,.51,0),seatMatrix=new T.Matrix4().makeTranslation(0,0,.65)
  torso.scale.set([1,.89,.91,.91,1.04,1.02][i],[1,.98,1,.99,1.02,1.05][i],1)
  shape(torso,cloth,[[-.013,.172,.12],[.063,.176,.117],[.102,.159,.112],[.128,.168,.126],
   [.159,.158,.114],[.213,.16,.118],[.318,.181,.126],[.382,.198,.129],[.427,.216,.12],
   [.464,.218,.099],[.485,.199,.085],[.509,.139,.075],[.527,.075,.061]],.039)
- shape(torso,skin,[[.488,.074,.072],[.535,.058,.063],[.598,.054,.061,-.012],[.64,.065,.063,-.021]])
+ shape(torso,flesh(new T.Color(skin).lerp(new T.Color(0xf0b08c),.5),name+' neck',false),[[.488,.068,.066],[.535,.047,.05],[.598,.041,.045,-.012],[.64,.043,.044,-.018]])
  collar(torso,name,.576)
  const badges=group(torso,0,.576,-.018)
  insignia(badges,name);batch(badges)
@@ -264,7 +267,9 @@ export function officer(parent,i){
  const {blink}=portrait(head,name)
  cord(torso,0x122747,.005,[[0,.12,-.125],[0,.3,-.127],[0,.42,-.128],[0,.515,-.083]])
  for(let j=0;j<4;j++)tube(torso,braid,0,.212+j*.065,-.132,.005,.005,.004,10)
- const nails=new T.Color(skin).lerp(new T.Color(0xe4b29a),.32)
+ // Hands in proportion to the narrower frames.
+ const slim=['Costa','Edmond','Angel'].includes(name)
+ const palms=flesh(skin,name)
  const arms=[]
  for(const d of [-1,1]){
   oval(chair,cloth,d*.107,.55,-.179,.092,.091,.264)
@@ -301,37 +306,10 @@ export function officer(parent,i){
   shape(fore,braid,[[-.232,.045,.044],[-.227,.046,.045]])
   // Close the cuff around a wrist that extends back into the sleeve.
   oval(fore,graphite,0,-.257,0,.04,.004,.038)
-  const hand=group(fore,0,-.266,0)
-  // Flatten the back of the hand and taper the heel into the cuff.
-  shape(hand,skin,[[-.092,.024,.004,.005],[-.086,.036,.009,.003],
-   [-.078,.041,.013,.001],[-.068,.043,.015],[-.052,.042,.017],
-   [-.036,.039,.019,.001],[-.019,.034,.019],[-.006,.031,.018],
-   [.009,.03,.019,.005],[.026,.029,.019,.016],[.034,.022,.015,.022]])
-  const digits=[]
-  for(let j=0;j<4;j++){
-   const x=d*(j-1.5)*.019,length=[.072,.079,.074,.061][j]
-   const knuckle=group(hand,x,-[.078,.08,.077,.071][j],.001)
-   knuckle.rotation.z=d*[-.083,-.018,.045,.15][j]
-   knuckle.scale.x=[1,.99,.94,.84][j]
-   shape(knuckle,skin,[[-length,0,0,.024],[-length+.001,.004,.004,.023],
-    [-length+.004,.0065,.007,.022],[-length+.01,.0075,.008,.018],
-    [-length*.75,.0074,.008,.012],[-length*.7,.008,.0085,.01],
-    [-length*.54,.008,.008,.004],[-length*.45,.009,.0095,.001],
-    [-length*.36,.0088,.009,0],[-.012,.0095,.01,-.001],
-    [0,.0105,.012],[.012,.01,.011]])
-   oval(knuckle,nails,0,-length+.006,.0138,.0054,.006,.0014).rotation.x=-.55
-   batch(knuckle);digits.push(knuckle)
-  }
-  const thumb=group(hand,-d*.023,-.026,.006)
-  thumb.rotation.z=-d*.52
-  shape(thumb,skin,[[-.077,0,0,.02],[-.075,.006,.006,.019],
-   [-.07,.009,.01,.017],[-.059,.01,.011,.014],[-.05,.011,.012,.013],
-   [-.043,.01,.011,.012],[-.031,.013,.013,.01],[-.016,.016,.015,.006],
-   [.001,.014,.013],[.016,.007,.009]])
-  oval(thumb,nails,-d*.007,-.065,.009,.0015,.007,.006).rotation.y=-d*.68
-  batch(thumb)
-  batch(hand);batch(fore);batch(arm)
-  arms.push({arm,fore,hand,d,digits})
+  const hand=sculpted(d,palms,slim?.91:1)
+  hand.position.y=-.266;hand.rotation.order='YXZ'
+  batch(fore);batch(arm);fore.add(hand)
+  arms.push({arm,fore,hand,d})
  }
  batch(chair);batch(torso)
  return (time,o,e,speaking)=>{
@@ -347,27 +325,48 @@ export function officer(parent,i){
   head.rotation.x=-.105+.23*glance+.043*Math.sin(t*2.12)+.28*react
   head.rotation.z=.064*Math.sin(.66*t)
   torso.updateMatrix()
-  for(const {arm,fore,hand,d,digits} of arms){
-   digits.forEach((finger,j)=>{
-    finger.rotation.x=.09-.19*Math.max(0,Math.sin(t*9+j*2.1+d))**6
-   })
-   // Solve the shoulder and elbow in the sagittal plane. Anchor the
-   // wrist above the keyboard as the operator breathes and leans.
-   const talk=d===1&&i===2?react:0
-   const reach=.139+.032*Math.sin(t*1.9+d*2)
-   const tap=.006*Math.sin(t*11+d)
-   const wrist=new T.Vector3(d*.215,.936+tap,reach+.118-.65)
-    .applyMatrix4(torso.matrix.clone().invert()).sub(arm.position)
-   const distance=Math.min(.53,Math.hypot(wrist.y,wrist.z))
-   const upper=.279,lower=.252
-   const angle=Math.atan2(-wrist.z,-wrist.y)
-   const shoulder=angle-Math.acos((upper**2+distance**2-lower**2)/(2*upper*distance))
-   const elbow=Math.acos((distance**2-upper**2-lower**2)/(2*upper*lower))
-   arm.rotation.x=shoulder-.19*talk
-   arm.rotation.z=d*.11
-   fore.rotation.x=elbow+.45*talk
-   fore.rotation.z=-d*(.15+.09*Math.sin(t*2+d))
-   hand.rotation.x=1.66-shoulder-elbow+.025*Math.sin(t*10+d)+.47*talk
+  // Shoulder, elbow and wrist are solved in three dimensions from the keys
+  // back, so the hands stay on the keyboard as the body breathes and leans.
+  const root=torso.matrix.clone().premultiply(seatMatrix),inverse=root.clone().invert()
+  const turn=new T.Quaternion().setFromRotationMatrix(root).invert()
+  for(const {arm,fore,hand,d} of arms){
+   const work=typing(t,d,i)
+   // Edmond lifts a hand from the keys and talks with it while on the net.
+   const talk=d===1&&i===2?Math.min(1,Math.max(0,react)):0
+   const size=hand.unit*1000
+   const wrist=keyAt(d,d>0?5.1:4.9,2).add(new T.Vector3(d*.004+work.sway,
+    .0475*size+.0016*Math.sin(t*2.1+d)-.0014*work.depth,.136*size-work.advance))
+   const facing=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2-.115+.025*Math.sin(t*1.3+d)+.02*work.depth,0,0))
+   facing.premultiply(new T.Quaternion().setFromEuler(new T.Euler(0,d*(.055-.5*work.sway),-d*.1,'YXZ')))
+   if(talk){
+    wrist.lerp(new T.Vector3(.17,.985,.36),talk)
+    facing.slerp(new T.Quaternion().setFromEuler(new T.Euler(2.45,.62,.5,'YXZ')),talk)
+   }
+   wrist.applyMatrix4(inverse).sub(arm.position)
+   const upper=.279,lower=.266,span=Math.min(.535,wrist.length())
+   const line=wrist.clone().normalize()
+   const along=(span*span+upper*upper-lower*lower)/(2*span)
+   const pole=new T.Vector3(d*.42,-1,.34)
+   pole.addScaledVector(line,-pole.dot(line)).normalize()
+   const elbow=line.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)))
+   // One hinge axis for both bones keeps the crook of the sleeve closed.
+   const hinge=new T.Vector3().crossVectors(elbow,line).normalize()
+   const orient=(bone,target)=>{
+    const y=bone.clone().normalize().negate(),z=new T.Vector3().crossVectors(hinge,y)
+    return target.setFromRotationMatrix(new T.Matrix4().makeBasis(hinge,y,z))
+   }
+   orient(elbow,arm.quaternion)
+   const forearm=orient(line.multiplyScalar(span).sub(elbow),new T.Quaternion())
+   // The hinge points inward, so undo its sign against the sleeve's own axes.
+   fore.quaternion.copy(arm.quaternion).invert().multiply(forearm)
+   hand.quaternion.copy(forearm).invert().multiply(turn).multiply(facing)
+   arm.updateMatrix();fore.updateMatrix();hand.updateMatrix()
+   const grip=root.clone().multiply(arm.matrix).multiply(fore.matrix).multiply(hand.matrix).invert()
+   work.fingers.forEach((f,j)=>reach(hand,j,d,f.point.applyMatrix4(grip).lerp(new T.Vector3(d*(j-1.4)*.021,-.138,.05),talk)))
+   // The thumbs hover over the near row and tap along with the phrase.
+   thumbPose(hand.fingers[4],d,.5+.05*Math.sin(t*1.9+d),.24+.08*work.depth,.02-.05*work.depth)
+   if(talk<.05)press?.(d,work.id,work.depth)
+   else press?.(d,-1,0)
   }
  }
 }

@@ -43,10 +43,11 @@ function finish(material,id,color,roughness='',lighting='',params={},surface='',
   if(id==='complexion'){
    // The open-eye photo has no closed eyelids. Reveal the underlying
    // skin on the moving lids instead of stretching the lash line over them.
-   shader.vertexShader='attribute vec4 roots; varying vec4 hairline;\n'+shader.vertexShader
+   shader.vertexShader='attribute vec4 roots; varying vec4 hairline; uniform float eyeHeight;\n'+shader.vertexShader
     .replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
      hairline=roots;
-     photoUV.z*=1.-smoothstep(.0005,.003,length(transformed-position));`)
+     vec2 lid=vec2(abs(position.x)*1000.-31.,position.y*1000.-eyeHeight-2.)/vec2(21.,11.);
+     photoUV.z*=1.-smoothstep(.0005,.003,length(transformed-position))*(1.-smoothstep(.6,1.,length(lid)));`)
    shader.fragmentShader='varying vec4 hairline;\n'+shader.fragmentShader
    // Approximate dermal scattering with a wider red terminator on each
    // incident light. Use the already attenuated, shadowed irradiance.
@@ -135,19 +136,74 @@ export function complexion(material,params,atlas){
  normal=normalize(normal-nearDetail*sign(det)*grad/max(abs(det),.08));`,atlas)
 }
 
-// The corneas are independent meshes. Register their irises to the same
-// portrait plane as the lids and preserve a small moving reflection.
-export function cornea(material,params){
- return finish(material,'cornea',`
- vec2 uv=vec2(cx-localMM.x/mm,1254.-eye+(localMM.y-eyeHeight)/mm)/1254.;
- diffuseColor.rgb=texture2D(map,uv).rgb;
+// The corneas are independent meshes. Lift the iris out of the portrait and
+// set it in a modelled eyeball, so it can turn beneath the photographed lids.
+// Its lower half is mirrored upward, since the upper lid covers the top.
+export function cornea(material,params,gaze){
+ finish(material,'cornea',`
+ float eyeSide=sign(localMM.x);
+ vec2 eyeball=vec2(localMM.x-eyeSide*spacing,localMM.y-eyeLine);
+ vec2 around=(eyeball-gaze)*.985;
+ float irisR=length(around);
+ vec2 pick=vec2(eyeSide*spacing+around.x*.95,-min(abs(around.y),5.)*.93);
+ vec2 uv=vec2(cx-pick.x/mm,1254.-eye+(eyeLine-eyeHeight+pick.y)/mm)/1254.;
+ vec3 irisTone=texture2D(map,uv).rgb;
+ // Fibres, the dark limbal ring and a clean round pupil.
+ float spoke=grain(vec2(atan(around.y,around.x)*13.,irisR*.4))-.5;
+ irisTone*=(1.02+.5*spoke*smoothstep(2.1,3.2,irisR))*(1.-.62*smoothstep(4.8,6.1,irisR));
+ irisTone=mix(irisTone,vec3(.006),1.-smoothstep(1.75,2.25,irisR));
+ float corner=smoothstep(5.,13.,abs(eyeball.x));
+ float vein=smoothstep(.66,.95,grain(eyeball*vec2(.55,2.3)+7.*grain(eyeball*.6)))*corner;
+ vec3 white=mix(vec3(.46,.425,.40),vec3(.38,.26,.225),.55*corner)*(1.-.17*vein*vec3(0.,1.,1.));
+ diffuseColor.rgb=mix(irisTone,white,smoothstep(5.9,6.7,irisR));
+ // The lids and lashes shade the top and the corners of the ball.
+ diffuseColor.rgb*=1.-.72*smoothstep(-2.4,5.2,eyeball.y+.013*eyeball.x*eyeball.x);
+ diffuseColor.rgb*=1.-.35*smoothstep(3.2,5.4,-eyeball.y);
  `,'',`
  vec3 viewDir=normalize(vViewPosition);
- vec2 iris=(vMapUv-(vMapUv.x<.5?vec2(.298,.284):vec2(.702,.684)))/.102;
- vec2 q=iris+vec2(viewDir.x,-viewDir.y)*.65;
+ vec2 q=around/5.8+vec2(viewDir.x,-viewDir.y)*.45;
  outgoingLight-=reflectedLight.directSpecular*.96;
- outgoingLight+=vec3(.39,.44,.49)*softSpot(q-vec2(.31,.28),vec2(.11,.082));`,params)
+ outgoingLight+=vec3(.62,.70,.77)*softSpot(q-vec2(.27,.33),vec2(.13,.10));
+ outgoingLight+=vec3(.10,.115,.13)*softSpot(q-vec2(-.22,-.34),vec2(.34,.13));
+ // A thin line of moisture along the lower lid.
+ outgoingLight+=vec3(.10)*softSpot(vec2(eyeball.x*.05,eyeball.y+4.5-.012*eyeball.x*eyeball.x),vec2(.9,.4));`,params)
+ const compile=material.onBeforeCompile
+ material.onBeforeCompile=shader=>{
+  compile(shader)
+  shader.uniforms.gaze=gaze
+  shader.fragmentShader='uniform vec2 gaze;\n'+shader.fragmentShader
+ }
+ return material
 }
+
+// Light scatters along a hair, never around it. Find the direction of the
+// fibre from the groom coordinate that runs down it, then add the two bands
+// of a real head of hair: a pale one near the root and a tinted one below.
+const fibre=coordinate=>`
+${coordinate?` vec3 hx=dFdx(-vViewPosition),hy=dFdy(-vViewPosition);
+ vec3 fibreDir=cross(hy,normal)*dFdx(${coordinate})+cross(normal,hx)*dFdy(${coordinate});
+ fibreDir=length(fibreDir)>1e-9?normalize(fibreDir):vec3(0.,1.,0.);`:
+ // Short hair is combed back over the skull, following its surface.
+ ` vec3 fibreDir=normalize(combed-normal*dot(combed,normal));`}
+ vec3 hairView=normalize(vViewPosition);
+ outgoingLight-=reflectedLight.directSpecular*.86;
+ #if NUM_DIR_LIGHTS > 0
+  for(int k=0;k<min(NUM_DIR_LIGHTS,2);k++){
+   vec3 l=directionalLights[k].direction;
+   outgoingLight+=strandGlint(fibreDir,normal,l,hairView,diffuseColor.rgb,strandShift)*directionalLights[k].color*.16*sunlit;
+  }
+ #endif
+`
+const glint=`
+vec3 strandGlint(vec3 t,vec3 n,vec3 l,vec3 v,vec3 tint,float shift){
+ vec3 h=normalize(l+v);
+ vec3 t1=normalize(t+n*(-.10+shift)),t2=normalize(t+n*(.13+shift));
+ float a=dot(t1,h),b=dot(t2,h);
+ float s1=pow(max(0.,1.-a*a),110.),s2=pow(max(0.,1.-b*b),22.);
+ float facing=smoothstep(-.15,.45,dot(n,l));
+ return facing*(s1*(.10+.5*tint)+s2*1.25*tint);
+}
+`
 
 export function coiffure(material,tint,sweep,coil,grey){
  const base=new T.Color(tint)
@@ -175,16 +231,17 @@ export function coiffure(material,tint,sweep,coil,grey){
  float detail=1.-smoothstep(2.,6.,length(fwidth(p)));
  diffuseColor.rgb=mix(base,photo,flow.x)*(1.+sheen*detail*(1.-.75*flow.x));
  `,`roughnessFactor=clamp(.65-.17*sheen,.43,.84);`,`
+ float strandShift=.16*sheen;`+fibre()+`
  float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
- outgoingLight+=vec3(.88,.81,.76)*(.014*edge+.003)*(1.+sheen);`,
+ outgoingLight+=diffuseColor.rgb*.22*edge;`,
  {sweep,coil:Number(coil),grey:Number(grey)})
  const compile=material.onBeforeCompile
  material.onBeforeCompile=shader=>{
   compile(shader)
   shader.uniforms.hairTone={value:base}
-  shader.vertexShader='attribute vec3 groom;varying vec3 flow;\n'+shader.vertexShader
-   .replace('#include <uv_vertex>','#include <uv_vertex>\nflow=groom;')
-  shader.fragmentShader='uniform vec3 hairTone;varying vec3 flow;\n'+shader.fragmentShader
+  shader.vertexShader='attribute vec3 groom;varying vec3 flow,combed;uniform float sweep;\n'+shader.vertexShader
+   .replace('#include <uv_vertex>','#include <uv_vertex>\nflow=groom;combed=normalize(normalMatrix*vec3(sweep*.55*smoothstep(.0,.1,position.y-.12),-.32,1.));')
+  shader.fragmentShader='uniform vec3 hairTone;varying vec3 flow,combed;const float sunlit=1.;\n'+glint+shader.fragmentShader
  }
  return material
 }
@@ -194,7 +251,7 @@ export function coiffure(material,tint,sweep,coil,grey){
 export function lockMaterial(){
  const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.65})
  mat.defines={USE_UV:''}
- return finish(mat,'locks',`
+ finish(mat,'locks',`
  vec2 strand=vUv;
  strand.x+=.6*sin(.07*strand.y+.13*strand.x)+.31*sin(.14*strand.y);
  float wave=grain(strand*vec2(.19,.012))-.5;
@@ -204,8 +261,33 @@ export function lockMaterial(){
  float lustre=.76*wave+detail*(fine*.94+thread*.62);
  diffuseColor.rgb*=max(.23,1.+lustre);
  `,`roughnessFactor=clamp(.61-.23*lustre,.42,.8);`,`
+ float strandShift=.13*lustre;`+fibre('vUv.y')+`
  float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
- outgoingLight+=vec3(.024,.019,.016)*rim*rim*(1.+lustre);`)
+ outgoingLight+=diffuseColor.rgb*.2*rim*rim*(1.+lustre);`)
+ const compile=mat.onBeforeCompile
+ mat.onBeforeCompile=shader=>{
+  compile(shader)
+  shader.fragmentShader='const float sunlit=1.;\n'+glint+shader.fragmentShader
+ }
+ return mat
+}
+
+// Hands share the skin shading of the face: creases and pores in relief, a
+// soft red terminator and a dry sheen over the knuckles.
+const palms=new Map()
+export function flesh(color,key=color,shaded=true){
+ if(palms.has(key))return palms.get(key)
+ const mat=new T.MeshStandardMaterial({color,vertexColors:shaded,roughness:.62})
+ finish(mat,'flesh',`
+ vec2 weave=localMM.xy*vec2(1.,.72)+localMM.z*vec2(.4,.5);
+ float nearSkin=1.-smoothstep(.9,3.2,length(fwidth(weave)));
+ float mottle=grain(weave*.21)-.5,pore=grain(weave*1.7)-.5;
+ diffuseColor.rgb*=1.+vec3(.05,.10,.10)*mottle+nearSkin*.07*pore;
+ `,'roughnessFactor=clamp(.60+.16*mottle+.1*pore,.42,.8);',`
+ float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+ outgoingLight+=diffuseColor.rgb*vec3(.24,.144,.093)*edge;`)
+ palms.set(key,mat)
+ return mat
 }
 
 // Woven cloth, most visible on the shoulders under raking light.
@@ -241,4 +323,77 @@ export function fur(material,atlas){
  }
  `,'',`
  outgoingLight+=vec3(.15,.115,.087)*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);`,{},'',atlas)
+}
+
+// The bridge has no sun lamps: its people are lit by the glass in front of
+// them and by the soft strips overhead. The ship's exterior sun cannot cast
+// shadows at this scale, so give the crew a small light rig of their own in
+// desk coordinates and let only a trace of the outside light through.
+const rig=`
+uniform mat4 stationFrame;uniform vec3 stationGlow;uniform float stationSide;
+varying vec3 stationP;
+float stationGGX(vec3 n,vec3 l,vec3 v,float rough){
+ vec3 h=normalize(l+v);float a=rough*rough,nh=max(dot(n,h),0.),d=nh*nh*(a*a-1.)+1.;
+ return .032*a*a/(d*d)*max(dot(n,l),0.);
+}
+`
+export function stationLight(root,{side,screen}){
+ const frame=new T.Matrix4(),glow=new T.Color(screen),copies=new Map()
+ const relight=mat=>{
+  if(!mat.isMeshStandardMaterial)return mat
+  if(copies.has(mat))return copies.get(mat)
+  const lit=mat.clone(),key=mat.customProgramCacheKey?.()??''
+  const id=/^(hair|locks)/.test(key)?'hair':/^(complexion|flesh)/.test(key)?'skin':/^cornea/.test(key)?'eye':'plain'
+  lit.defines={...mat.defines}
+  lit.customProgramCacheKey=()=>key+'-station-'+id
+  lit.onBeforeCompile=shader=>{
+   mat.onBeforeCompile(shader)
+   Object.assign(shader.uniforms,{stationFrame:{value:frame},stationGlow:{value:glow},stationSide:{value:side}})
+   shader.vertexShader='uniform mat4 stationFrame;varying vec3 stationP;\n'+shader.vertexShader
+    .replace('#include <project_vertex>','#include <project_vertex>\nstationP=(stationFrame*modelMatrix*vec4(transformed,1.)).xyz;')
+   const wrap=id==='skin'?'.24':id==='hair'?'.3':'.1'
+   shader.fragmentShader=rig+shader.fragmentShader.replace('const float sunlit=1.;','const float sunlit=.05;')
+    .replace('#include <lights_fragment_maps>',`
+     reflectedLight.directDiffuse*=.13;reflectedLight.directSpecular*=.10;
+     {
+      mat3 toDesk=mat3(stationFrame);
+      vec3 sn=normalize(toDesk*inverseTransformDirection(normal,viewMatrix));
+      vec3 sv=normalize((stationFrame*vec4(cameraPosition,1.)).xyz-stationP);
+      vec3 sum=vec3(0.),shine=vec3(0.);
+      // Three patches of the console glass.
+      for(int k=0;k<3;k++){
+       vec3 d=vec3(float(k-1)*.5,1.13,-.17)-stationP;
+       float r2=dot(d,d);vec3 l=d/sqrt(r2);
+       float emit=max(0.,dot(-l,vec3(0.,.453,.891)));
+       float face=max(0.,(dot(sn,l)+${wrap})/(1.+${wrap}));
+       vec3 e=stationGlow*emit/(r2+.12);
+       sum+=e*face*${id==='skin'||id==='eye'?'vec3(.25,.225,.21)':'.32'};shine+=e*stationGGX(sn,l,sv,material.roughness)*.9;
+      }
+      // Overhead strips: a soft key from the aisle, a weaker one behind.
+      vec3 key=normalize(vec3(-stationSide*.62,.70,-.20)),back=normalize(vec3(stationSide*.75,.55,.62));
+      float k1=max(0.,(dot(sn,key)+${wrap})/(1.+${wrap})),k2=max(0.,dot(sn,back)+.05);
+      // Desk, chair and body hide the strips from anything near the floor.
+      float open=.16+.84*smoothstep(.25,1.2,stationP.y);
+      sum+=vec3(1.,.90,.80)*${id==='plain'?'.62':'.95'}*k1*open+vec3(.45,.64,1.)*.42*k2*open+vec3(.11,.14,.20)*(.6+.4*sn.y)*(.4+.6*open);
+      shine+=vec3(1.,.93,.86)*open*1.1*stationGGX(sn,key,sv,material.roughness)+vec3(.45,.5,.6)*stationGGX(sn,back,sv,material.roughness);
+      ${id==='skin'?`// Blood under the skin warms the edge of the shadow.
+      float edge1=max(0.,.30-abs(dot(sn,key)));sum+=vec3(1.4,.34,.17)*edge1*edge1*2.2;`:''}
+      reflectedLight.directDiffuse+=sum*material.diffuseColor;
+      reflectedLight.directSpecular+=${id==='hair'?'vec3(0.)':id==='skin'?'shine*.42':'shine'};
+     }
+     #include <lights_fragment_maps>`)
+   if(id==='hair')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    {
+     mat3 back3=mat3(viewMatrix)*transpose(mat3(stationFrame));
+     vec3 k1=normalize(back3*vec3(-stationSide*.62,.70,-.20)),k2=normalize(back3*vec3(stationSide*.75,.55,.62));
+     outgoingLight+=strandGlint(fibreDir,normal,k1,hairView,diffuseColor.rgb,strandShift)*vec3(1.,.93,.86)*.62;
+     outgoingLight+=strandGlint(fibreDir,normal,k2,hairView,diffuseColor.rgb,strandShift)*vec3(.6,.75,1.)*.42;
+    }
+    #include <opaque_fragment>`)
+  }
+  copies.set(mat,lit)
+  return lit
+ }
+ root.traverse(m=>{if(m.isMesh)m.material=relight(m.material)})
+ return frame
 }

@@ -79,14 +79,17 @@ export function boardingPose(t,h,x=0,z=0,y=0,drop=0,ladderOffset=0){
   // Shift over the rim as each leg crosses, then stand on the seat pan.
   hip.x=lerp(hip.x,-.06,ease(s,9.1,10))
   hip.x=lerp(hip.x,0,ease(s,10,11))
-  hip.y=lerp(hip.y,h+.17,ease(s,9.2,9.9))
+  // Fold down to the sill first, so a hand can carry weight on each rim.
+  hip.y=lerp(hip.y,h+.15,ease(s,8.7,9.6))
   // Never stand up on the seat: crouch over it with the weight on both
   // hands on the rims, then lower on the arms while the boots slide forward.
   hip.y=lerp(hip.y,inside+.15,ease(s,10.2,11.1))
   hip.y=lerp(hip.y,inside-.006,lower)
   hip.z=lerp(hip.z,.035,lower)
  }
- const lean=.012+.014*climb+.05*ease(s,8.8,9.8)*(1-ease(s,11,12.4))+.035*ease(s,10.2,11)*(1-ease(s,11.6,12.7))
+ const lean=.012+.014*climb+.082*ease(s,8.4,9.5)*(1-ease(s,11.2,12.6))+.012*ease(s,10.2,11)*(1-ease(s,11.6,12.7))
+  // Each rise on the steps is pushed from the lower leg: tip in, then stand up.
+  +.011*climb*Math.sin(Math.PI*u)
  const grip=k=>{
   const y=Math.min(h+.143,.05+(k+2.6)*rise)
   if(y>=h+.143)return {y,x:lerp(-.403,-.36,ease(k,5,6))}
@@ -109,6 +112,20 @@ export function boardingPose(t,h,x=0,z=0,y=0,drop=0,ladderOffset=0){
   p0.lerp(v(d*.13,h-.01,.03),ease(s,10.5,11.6))
   return p0.lerp(v(d*.062,h+.106-drop,-.11),ease(s,11.8+d*.12,12.9))
  }
+ // How the glove meets what it holds: fingers around the stiles and top rails,
+ // then a flat palm over each canopy rim, then relaxed on the thighs.
+ const grasp=d=>{
+  const rail=ease(s,-.4+d*.16,.42+d*.16)*(1-ease(s,8.1+d*.1,8.7+d*.1))
+  const over=ease(s,8.4+d*.1,9.1+d*.1)*(1-ease(s,11.7+d*.12,12.5+d*.12))
+  const stick=ease(s,12.2,12.9)
+  const top=ease(s,5.6,7.4)
+  const fingers=v(.86,-.32+.2*top,0),palm=v(.12,-top,-d*(1-.8*top))
+  fingers.lerp(v(d*.72,-.25,-.55),over);palm.lerp(v(-d*.1,-1,.12),over)
+  fingers.lerp(v(-d*.12,-.35,-1),stick);palm.lerp(v(-d*.45,-1,0),stick)
+  // Open the hand between holds.
+  const {k,p}=step(-d),open=k>0&&k<=7?Math.sin(Math.PI*clamp(p/.7,0,1)):0
+  return {fingers,palm,hold:Math.max(rail,over,stick),grip:over>.5?0:open>.55?0:1}
+ }
  const gait=Math.cos(Math.PI*s)*ease(s,-5,-4)*(1-ease(s,0,1))
  // Wider aircraft need the stairs farther out; blend back to the seat as
  // the pilot crosses the sill, keeping the planted boots on the stairs.
@@ -116,6 +133,7 @@ export function boardingPose(t,h,x=0,z=0,y=0,drop=0,ladderOffset=0){
  const origin=v(x,y,z)
  return {hip:hip.clone().add(origin).sub(v(offset,0,0)),lean,yaw,turn,lower,climb,gait,leg:1,helmetTime:t-seated,
   cradle:v(x,y+h+.03,z-.26),restPitch:0,
+  grasp,
   foot(d){const boot=foot(d);boot.point.x-=offset;boot.point.add(origin);return boot},
   hand(d){const point=hand(d);point.x-=offset;return point.add(origin)}}
 }
