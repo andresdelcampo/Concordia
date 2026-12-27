@@ -116,7 +116,7 @@ export function refine(geo,key){
 // Project a coarse depth buffer along a Fibonacci sphere. Count the
 // fraction of each vertex's hemisphere hidden by the head and hair.
 // Baked once per character, shared by every camera and lighting rig.
-export function occlusion(face,hair){
+export function occlusion(face,hair,locks){
  const {position:p,normal:n}=face.attributes
  const h=hair.attributes.position
  const depth=new Float32Array(128*128),blocked=new Float32Array(p.count)
@@ -127,7 +127,7 @@ export function occlusion(face,hair){
   side.set(dir.z,0,-dir.x).normalize()
   up.crossVectors(dir,side)
   depth.fill(-1)
-  for(const src of [p,h]){
+  for(const src of locks?[p,h,locks.attributes.position]:[p,h]){
    for(let j=0;j<src.count;j++){
     const x=src.getX(j),y=src.getY(j)-.08,z=src.getZ(j)
     const u=Math.floor(64+320*(side.x*x+side.z*z))

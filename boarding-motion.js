@@ -38,6 +38,8 @@ export function boardingPose(t,h,x=0,z=0,y=0,drop=0,ladderOffset=0){
  const swingOf=beat=>beat%2===0?1:-1
  const beat=Math.floor(s)+1,u=s-Math.floor(s)
  const swing=swingOf(beat)
+ // The walk to the steps rolls from heel to toe.
+ const walk=ease(s,-5,-4.2)*(1-ease(s,-1,-.2))
  const step=d=>{
   const k=beat-(swing===d?0:1)
   return {k,p:swing===d?u:1}
@@ -59,7 +61,9 @@ export function boardingPose(t,h,x=0,z=0,y=0,drop=0,ladderOffset=0){
    point.y=lerp(a.y,b.y,ease(p,.6,1))+.115*lift
   }else if(k<=0)point.y+=.031*lift
   else point.y+=.012*lift
-  return {point,yaw:-Math.PI/2*(1-ease(k-1+p,8,9.6)),lift,pitch:k>0&&k<=7?-.18*lift:undefined}
+  return {point,yaw:-Math.PI/2*(1-ease(k-1+p,8,9.6)),lift,
+   pitch:k>0&&k<=7?-.18*lift:k<=0?walk*(swing===d?lerp(-.38,.24,ease(p,.1,.85)):.24*(1-ease(u,0,.22))-.38*ease(u,.52,1)):undefined,
+   heel:k<=0?walk*(swing===d?lerp(-.38,0,ease(p,0,.3)):Math.min(0,.24*(1-ease(u,0,.22))-.38*ease(u,.52,1))):0}
  }
  const hip=v(0,0,0)
  if(s<0){

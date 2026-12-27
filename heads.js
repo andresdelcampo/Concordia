@@ -160,7 +160,7 @@ function parts(style,name){
  teeth.scale.set(features.mouthWidth*.0008,.003,.008)
  teeth.position.set(0,features.lipHeight*.001+.0007,pieces[0].geometry.attributes.position.getZ(701)+.015)
  pieces[0].add(teeth)
- occlusion(pieces[0].geometry,hair.geometry)
+ occlusion(pieces[0].geometry,hair.geometry,hair.getObjectByName('locks')?.geometry)
  assets.set(style,pieces)
  return pieces
 }

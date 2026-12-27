@@ -105,6 +105,14 @@ export function complexion(material,params,atlas){
  float stubble=(1.-smoothstep(15.,38.,face.y-.32*face.x))*(1.-lips)*front;
  diffuseColor.rgb*=1.-beard*stubble*vec3(.32,.23,.15);
  // portrait layer
+ // Draw the brows as hair: single strokes, fanning out towards the temple.
+ vec2 browAt=vec2(face.x-29.,face.y-eyeHeight-19.+.006*(face.x-31.)*(face.x-31.));
+ float browTone=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+ float browArea=softSpot(browAt,vec2(22.,8.5))*front*photoUV.z;
+ float lean=.55+.03*browAt.x;
+ float strokes=grain(vec2(browAt.x*cos(lean)*1.5-browAt.y*1.1,browAt.x*.16+browAt.y*.3))-.5;
+ float brow=browArea*(1.-smoothstep(.12,.36,browTone));
+ diffuseColor.rgb*=1.-brow*(.42+.62*strokes*nearDetail);
  float temple=smoothstep(.57,1.08,abs(cheekUV.x)/96.);
  float fuzz=grain(vec2(cheekUV.x*.93,face.y*.18))-.5;
  float rootsMask=smoothstep(-8.,1.,hairline.w+5.*fuzz+2.*pores);
@@ -121,6 +129,8 @@ export function complexion(material,params,atlas){
  float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
  outgoingLight+=diffuseColor.rgb*vec3(.24,.144,.093)*edge;
  outgoingLight+=vec3(.097,.066,.054)*lips*softSpot(face-vec2(5.,creaseY-5.),vec2(7.,1.55))*(.8+lipLines);
+ // Hair in the brows takes no shine from the skin beneath it.
+ outgoingLight-=(reflectedLight.directSpecular+diffuseColor.rgb*vec3(.24,.144,.093)*edge)*min(1.,brow*1.5)*.85;
  // Keep specular from the rim light off the inside of the lips.
  outgoingLight-=reflectedLight.directSpecular*lips*.89;
  `,params,`
@@ -180,7 +190,7 @@ export function cornea(material,params,gaze){
 // fibre from the groom coordinate that runs down it, then add the two bands
 // of a real head of hair: a pale one near the root and a tinted one below.
 const fibre=coordinate=>`
-${coordinate?` vec3 hx=dFdx(-vViewPosition),hy=dFdy(-vViewPosition);
+${coordinate===null?'':coordinate?` vec3 hx=dFdx(-vViewPosition),hy=dFdy(-vViewPosition);
  vec3 fibreDir=cross(hy,normal)*dFdx(${coordinate})+cross(normal,hx)*dFdy(${coordinate});
  fibreDir=length(fibreDir)>1e-9?normalize(fibreDir):vec3(0.,1.,0.);`:
  // Short hair is combed back over the skull, following its surface.
@@ -246,28 +256,40 @@ export function coiffure(material,tint,sweep,coil,grey){
  return material
 }
 
-// Lock coordinates run across and along the fibres, in millimetres.
-// Shade the individual fibres only when the camera can resolve them.
-export function lockMaterial(){
- const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.65})
+// A card carries a few dozen hairs. Cut the gaps between them out of it, thin
+// it towards the edges and let every hair stop at a length of its own.
+export function tressMaterial(rooted=1){
+ const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.7,alphaTest:.5})
+ mat.alphaToCoverage=true
+ // Coverage decides which samples are drawn. Leave the picture itself opaque.
+ Object.assign(mat,{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor})
  mat.defines={USE_UV:''}
- finish(mat,'locks',`
- vec2 strand=vUv;
- strand.x+=.6*sin(.07*strand.y+.13*strand.x)+.31*sin(.14*strand.y);
- float wave=grain(strand*vec2(.19,.012))-.5;
- float fine=grain(strand*vec2(1.38,.043)+wave)-.5;
- float thread=grain(strand*vec2(3.13,.08))-.5;
- float detail=1.-smoothstep(1.2,4.2,length(fwidth(strand)));
- float lustre=.76*wave+detail*(fine*.94+thread*.62);
- diffuseColor.rgb*=max(.23,1.+lustre);
- `,`roughnessFactor=clamp(.61-.23*lustre,.42,.8);`,`
- float strandShift=.13*lustre;`+fibre('vUv.y')+`
+ finish(mat,'tress',`
+ vec2 hairUV=vUv;
+ hairUV.x+=.5*sin(.05*hairUV.y+.7*hairUV.x);
+ // Single hairs fade into locks, and locks into a solid head of hair, as they
+ // shrink below a pixel.
+ float grainSize=length(fwidth(vUv));
+ float nearHair=1.-smoothstep(.16,.6,grainSize),nearLock=1.-smoothstep(.5,2.2,grainSize);
+ float single=grain(hairUV*vec2(2.9,.012)),group=grain(hairUV*vec2(.8,.009)+31.);
+ single=mix(.5,single,nearHair);group=mix(.5,group,nearLock);
+ float gaps=.62*single+.38*group;
+ float cover=1.02-.62*pow(abs(lane.x),2.6)-.9*smoothstep(.52,1.,lane.y+.3*(group-.5))-.75*rooted*(1.-smoothstep(0.,11.,lane.z+7.*(single-.5)));
+ diffuseColor.a=smoothstep(-.09,.09,cover-gaps);
+ float lustre=(single-.5)*.9+(group-.5)*.8;
+ diffuseColor.rgb*=max(.3,1.+.72*lustre);
+ `,'',`
+ float strandShift=.22*lustre;
+ vec3 fibreDir=normalize(combed);`+fibre(null)+`
+ // Light that passes through the outer hairs warms the edge of the head.
  float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
- outgoingLight+=diffuseColor.rgb*.2*rim*rim*(1.+lustre);`)
+ outgoingLight+=diffuseColor.rgb*.16*rim*rim;`,{rooted},'normal=normalize(vNormal);')
  const compile=mat.onBeforeCompile
  mat.onBeforeCompile=shader=>{
   compile(shader)
-  shader.fragmentShader='const float sunlit=1.;\n'+glint+shader.fragmentShader
+  shader.vertexShader='attribute vec3 lane,combing;varying vec3 vLane,combed;\n'+shader.vertexShader
+   .replace('#include <uv_vertex>','#include <uv_vertex>\nvLane=lane;combed=normalMatrix*combing;')
+  shader.fragmentShader='varying vec3 vLane,combed;\n#define lane vLane\nconst float sunlit=1.;\n'+glint+shader.fragmentShader
  }
  return mat
 }
@@ -343,7 +365,7 @@ export function stationLight(root,{side,screen}){
   if(!mat.isMeshStandardMaterial)return mat
   if(copies.has(mat))return copies.get(mat)
   const lit=mat.clone(),key=mat.customProgramCacheKey?.()??''
-  const id=/^(hair|locks)/.test(key)?'hair':/^(complexion|flesh)/.test(key)?'skin':/^cornea/.test(key)?'eye':'plain'
+  const id=/^(hair|locks|tress)/.test(key)?'hair':/^(complexion|flesh)/.test(key)?'skin':/^cornea/.test(key)?'eye':'plain'
   lit.defines={...mat.defines}
   lit.customProgramCacheKey=()=>key+'-station-'+id
   lit.onBeforeCompile=shader=>{
@@ -366,7 +388,7 @@ export function stationLight(root,{side,screen}){
        float r2=dot(d,d);vec3 l=d/sqrt(r2);
        float emit=max(0.,dot(-l,vec3(0.,.453,.891)));
        float face=max(0.,(dot(sn,l)+${wrap})/(1.+${wrap}));
-       vec3 e=stationGlow*emit/(r2+.12);
+       vec3 e=${id==='skin'||id==='eye'?'mix(vec3(dot(stationGlow,vec3(.34))),stationGlow,.3)':'stationGlow'}*emit/(r2+.12);
        sum+=e*face*${id==='skin'||id==='eye'?'vec3(.25,.225,.21)':'.32'};shine+=e*stationGGX(sn,l,sv,material.roughness)*.9;
       }
       // Overhead strips: a soft key from the aisle, a weaker one behind.

@@ -92,7 +92,7 @@ function suits(parent){
   return mesh(geo)
  }
  const sleeve=tailored([[-.5,0],[-.48,.31],[-.35,.35],[-.31,.43],[-.27,.37],[-.16,.41],
-  [.02,.44],[.21,.5],[.36,.476],[.45,.31],[.5,0]])
+  [.02,.44],[.21,.49],[.36,.47],[.45,.31],[.5,0]],.042)
  const round=mesh(new T.SphereGeometry(.5,16,12)),square=mesh(new RoundedBoxGeometry(1,1,1,1,.16))
  const ring=mesh(new T.CylinderGeometry(.5,.5,1,16)),glass=mesh(new T.SphereGeometry(.5,22,12))
  glass.material.metalness=.65;glass.material.roughness=.19
@@ -105,7 +105,7 @@ function suits(parent){
  const launchJacket=mesh(uniform,webbing(0xffb521,false,true),6)
  const trousers=tailored([[-.5,0],[-.44,.24],[-.32,.42],[-.12,.49],[.14,.49],[.4,.43],[.5,.34]],.019)
  const faces=tones.map((skin,i)=>mesh(faceGeometry(i,false),complexion(skin,i),30))
- const thighMesh=tailored([[-.5,0],[-.46,.32],[-.37,.39],[-.31,.35],[-.24,.42],[.09,.47],[.28,.5],[.43,.45],[.5,0]])
+ const thighMesh=tailored([[-.5,0],[-.46,.32],[-.37,.39],[-.31,.35],[-.24,.42],[.09,.47],[.28,.5],[.43,.45],[.5,0]],.04)
  const shin=tailored([[-.5,0],[-.42,.32],[-.25,.36],[-.18,.41],[-.12,.39],[.1,.48],[.18,.46],[.24,.5],[.31,.43],[.37,.46],[.47,.33],[.5,0]])
  // Gloved hands at the scale of the deck crew, one buffer per pose and side.
  const leather=new T.MeshStandardMaterial({roughness:.7,metalness:.03})
@@ -155,15 +155,17 @@ function suits(parent){
  }
  function limbs(pose,d,suit,build,sway,shoulder,role,reach,time,phase,handle,twist){
   const local=p=>p.sub(pose.hip).applyAxisAngle(axis,-pose.yaw).addScaledVector(axis,.255)
-  const {point,yaw,lift,pitch}=pose.foot(d)
+  const {point,yaw,lift,pitch,heel=0}=pose.foot(d)
+  // On its toes or its heel, the boot pivots where it meets the deck.
+  point.y+=heel<0?-.055*Math.sin(heel):.03*Math.sin(heel)
   const ankle=local(point).addScaledVector(axis,.029)
   const hip=new T.Vector3(.028*d*build,.255,0)
   const forward=pose.launch?.hand===d
   const knee=bend(hip,ankle,new T.Vector3(forward?1.58*d:.1*d,forward?.85:.55,-1),.115*pose.leg,.111*pose.leg)
-  segment(thighMesh,suit,hip,knee,.058*build,.044)
-  segment(shin,suit,knee,ankle,.045*build,0,.305,.092*pose.leg)
-  segment(sleeve,suit,knee,ankle,.046*build,0,.03,.055)
-  segment(shin,dark,knee,ankle,.041,0,.81,.072)
+  segment(thighMesh,suit,hip,knee,.053*build,.04)
+  segment(shin,suit,knee,ankle,.041*build,0,.305,.092*pose.leg)
+  segment(sleeve,suit,knee,ankle,.042*build,0,.03,.055)
+  segment(shin,dark,knee,ankle,.039,0,.81,.072)
   for(const at of [.6,.76,.88])segment(ring,0x303940,knee,ankle,.042,0,at,.004)
   const pocket=hip.clone().lerp(knee,.42)
   const angle=Math.atan2(-knee.z,hip.y-knee.y)
@@ -178,14 +180,14 @@ function suits(parent){
   draw(round,dark,0,-.003,-.006,.037,.039,.052)
   for(let j=0;j<3;j++)draw(square,0x394349,0,j*.006,-.031+j*.002,.024,.002,.004)
   joint.updateMatrix()
-  const upper=new T.Vector3(d*.054*build+sway,shoulder+d*.004*pose.gait-.005,-pose.lean-d*.054*twist)
+  const upper=new T.Vector3(d*.049*build+sway,shoulder+d*.004*pose.gait-.008,-pose.lean-d*.054*twist)
   let glove
   if(pose.hand)glove=local(pose.hand(d))
   else if(handle)glove=local(new T.Vector3(handle.x,handle.y-floor,handle.z+d*.074))
   else{
    const work=role===2?reach*(d===1?1:.57):reach
    const arm=-.16+.11*d*Math.sin(phase+1)+d*pose.gait*.41+work*(role===1?2.16:1.04)+.036*Math.sin(time*1.7+phase+d)
-   const wrist=arm+.54+.12*Math.sin(phase+d)+work*(role===2?.48:.24)
+   const wrist=arm+.4+.12*Math.sin(phase+d)+.42*Math.max(0,d*pose.gait)+work*(role===2?.48:.24)
    glove=new T.Vector3(d*(.07*build+.017*work)+sway,
     upper.y-.102*Math.cos(arm)-.094*Math.cos(wrist),
     upper.z-.102*Math.sin(arm)-.094*Math.sin(wrist))
@@ -199,11 +201,11 @@ function suits(parent){
   // Let go rather than stretch when changing grips or stepping into the tub.
   glove.sub(upper).clampLength(0,.201).add(upper)
   const elbow=bend(upper,glove,new T.Vector3((.48+(pose.hold??0))*d,-1,.54-1.3*(pose.hold??0)),.105,.096)
-  segment(sleeve,suit,upper,elbow,.042*build,.036)
-  draw(round,suit,upper.x-d*.009,upper.y+.002,upper.z,.057*build,.038,.047,0,-d*.35)
-  segment(ring,0xbec5b5,upper,elbow,.043*build,0,.34,.005)
-  segment(sleeve,suit,elbow,glove,.036*build,0,.39,.104)
-  segment(ring,dark,elbow,glove,.034,0,.85,.021)
+  segment(sleeve,suit,upper,elbow,.0345*build,.03)
+  draw(round,suit,upper.x-d*.007,upper.y+.001,upper.z,.043*build,.033,.039,0,-d*.42)
+  segment(ring,0xbec5b5,upper,elbow,.0355*build,0,.34,.005)
+  segment(sleeve,suit,elbow,glove,.03*build,0,.39,.1)
+  segment(ring,dark,elbow,glove,.029,0,.85,.021)
   const {x:hx,y:hy,z:hz}=glove
   if(pose.launch&&d===pose.launch.hand){
    const angle=d*(pose.launch.angle-.18*(1-pose.launch.duck))

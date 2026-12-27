@@ -102,13 +102,17 @@ export function deckPose(path,progress,steps,time,id,load=0){
   const swing=(beat%2===0?1:-1)===d
   const k=swing?beat+1:beat
   const b=plant(k,d)
-  if(!swing)return {...b,lift:0,pitch:0}
+  if(!swing){
+   // Roll from the heel over a flat boot and up onto the ball of the foot.
+   const pitch=moving*(.24*(1-ease(u,0,.22))-.38*ease(u,.52,1))
+   return {...b,lift:0,pitch,heel:pitch}
+  }
   const a=plant(k-2,d)
   const swingTime=beat===0?2*u-1:beat===steps-1?2*u:u
   const t=ease(swingTime,0,1),lift=Math.sin(Math.PI*swingTime)
   const point=a.point.lerp(b.point,t)
   point.y=.032*lift*(1+.28*Math.cos(Math.PI*swingTime))
-  return {point,yaw:lerp(a.yaw,b.yaw,t),lift,pitch:-.36*Math.sin(2*Math.PI*swingTime)*lift}
+  return {point,yaw:lerp(a.yaw,b.yaw,t),lift,pitch:moving*lerp(-.38,.24,ease(swingTime,.1,.85)),heel:moving*lerp(-.38,0,ease(swingTime,0,.3))}
  }
  // Shorten the stance at either end without stretching a planted leg.
  for(const d of [-1,1]){

@@ -86,6 +86,7 @@ export function portrait(head,name){
 }
 const gilt=new T.MeshStandardMaterial({color:0xf5bd54,roughness:.31,metalness:.36})
 const silver=new T.MeshStandardMaterial({color:0xb6c5d3,roughness:.34,metalness:.38})
+const smooth01=x=>T.MathUtils.smoothstep(x,0,1)
 function collar(torso,name,y){
  const g=group(torso,0,y,0),admiral=name==='Tolwyn',tech=name==='Sparks'
  const flying=pilots.some(([,call])=>call===name),dress=name==='Edmond'||name==='Angel'
@@ -94,7 +95,7 @@ function collar(torso,name,y){
  const rib=flying?.012:dress?.016:0
  const point=(a,t,trim=false)=>{
   const front=Math.max(0,Math.cos(a))
-  const hem=-.08-(admiral?.078*front**2:.056*front**4)
+  const hem=-.058-.022*smooth01(Math.cos(a)+.6)-(admiral?.078*front**2:.056*front**4)
   const h=hem+(-.022-hem)*t
   const fold=rib?.0023*Math.sin((h+.022)*Math.PI*2/rib):0
   const depth=.069+(-h-.022)*.60+(trim?.002:fold)
@@ -130,8 +131,9 @@ function collar(torso,name,y){
 function insignia(parent,name){
  const flying=pilots.some(p=>p[1]===name),tech=name==='Sparks',admiral=name==='Tolwyn'
  for(const d of [-1,1]){
-  const pad=group(parent,d*.151,-.087,0)
-  pad.rotation.z=-d*.24
+  const pad=group(parent,d*.151,flying?-.087:-.076,0)
+  pad.rotation.z=-d*(flying?.24:.35)
+  if(!flying)pad.scale.set(.76,.8,.76)
   rounded(pad,textile(flying?0x262b35:0x142743),0,0,0,.114,.021,.127,.007)
   for(const z of [-.061,.059])cord(pad,flying?0x777777:braid,.0015,[[-.051,.008,z],[0,.01,z],[.051,.008,z]])
   const count=admiral?4:name==='Angel'||name==='Shaw'?3:2
@@ -199,6 +201,37 @@ export function studio(){
  return scene
 }
 
+// Take a uniform in to a real frame. Shoulders narrow and slope away from the
+// neck, which leans forward, and the ribs lose the bulk of a padded suit. Everything sewn to the
+// cloth goes through the same map, so seams, pockets and boards stay on it.
+const girth=[[-.02,.95,1],[.13,.9,.97],[.24,.88,.94],[.36,.88,.92],[.43,.845,.93],[.49,.86,.97],[.53,.97,1],[.56,1,1]]
+function tailor(root,lift=0,skip=[]){
+ const p=new T.Vector3(),q=new T.Matrix4(),smooth=T.MathUtils.smoothstep
+ root.updateMatrixWorld(true)
+ const home=root.matrixWorld.clone().invert()
+ const fit=g=>{
+  for(const m of g.children){
+   if(skip.includes(m))continue
+   if(m.isMesh){
+    const to=home.clone().multiply(m.matrixWorld),back=q.copy(to).invert(),a=m.geometry.attributes.position
+    for(let i=0;i<a.count;i++){
+     p.fromBufferAttribute(a,i).applyMatrix4(to)
+     const h=p.y+lift
+     let k=1
+     while(k<girth.length-1&&girth[k][0]<h)k++
+     const [y0,w0,d0]=girth[k-1],[y1,w1,d1]=girth[k],t=T.MathUtils.clamp((h-y0)/(y1-y0),0,1)
+     const slope=.021*smooth(Math.abs(p.x),.06,.21)*smooth(h,.38,.45)
+     p.set(p.x*(w0+(w1-w0)*t),p.y-slope,p.z*(d0+(d1-d0)*t)-.021*smooth(h,.47,.55)).applyMatrix4(back)
+     a.setXYZ(i,p.x,p.y,p.z)
+    }
+    m.geometry.computeVertexNormals()
+   }
+   fit(m)
+  }
+ }
+ fit(root)
+}
+
 // Head and shoulders for personnel files and the offline comm fallback.
 export function bust(root,name){
  const flying=pilots.some(([,call])=>call===name)
@@ -212,6 +245,7 @@ export function bust(root,name){
  }
  insignia(jacket,name)
  batch(jacket)
+ tailor(jacket,.576)
  const head=group(root)
  const actor=portrait(head,name)
  const helmet=flying?flightHelmet(head,name):null
@@ -224,6 +258,22 @@ export function bust(root,name){
   if(helmet){helmet.visible=wearing;actor.hair.visible=!wearing}
   actor.blink(time,mouth)
  }
+}
+
+// People hold still and then turn. Mostly the screen, sometimes the keys, a
+// neighbour or the window: each look is held for a few seconds, and the eyes
+// (heads.js) keep moving inside it.
+export function attention(time,seed){
+ const noise=n=>{const x=Math.sin(n*78.23+seed*19.7)*43758.5453;return x-Math.floor(x)}
+ const look=n=>{
+  const pick=noise(n),side=noise(n+.31)-.5
+  if(pick<.5)return {yaw:side*.2,pitch:(noise(n+.7)-.5)*.1}
+  if(pick<.74)return {yaw:side*.16,pitch:-.08-.06*noise(n+.7)}
+  return {yaw:Math.sign(side)*(.24+.55*Math.abs(side)),pitch:.05+.1*noise(n+.7)}
+ }
+ const s=time*.27+.31*Math.sin(time*.23+seed)+seed*5.3,n=Math.floor(s),a=look(n-1),b=look(n)
+ const k=T.MathUtils.smootherstep(s-n,0,.13+.6*Math.abs(b.yaw-a.yaw)*.2)
+ return {yaw:a.yaw+(b.yaw-a.yaw)*k,pitch:a.pitch+(b.pitch-a.pitch)*k}
 }
 
 export function officer(parent,i,press){
@@ -258,7 +308,7 @@ export function officer(parent,i,press){
  shape(torso,cloth,[[-.013,.172,.12],[.063,.176,.117],[.102,.159,.112],[.128,.168,.126],
   [.159,.158,.114],[.213,.16,.118],[.318,.181,.126],[.382,.198,.129],[.427,.216,.12],
   [.464,.218,.099],[.485,.199,.085],[.509,.139,.075],[.527,.075,.061]],.039)
- shape(torso,flesh(new T.Color(skin).lerp(new T.Color(0xf0b08c),.5),name+' neck',false),[[.488,.068,.066],[.535,.047,.05],[.598,.041,.045,-.012],[.64,.043,.044,-.018]])
+ shape(torso,flesh(new T.Color(skin).lerp(new T.Color(0xf0b08c),.5),name+' neck',false),[[.47,.066,.06,.004],[.5,.047,.043,.001],[.525,.04,.037,-.003],[.55,.036,.033,-.003]])
  collar(torso,name,.576)
  const badges=group(torso,0,.576,-.018)
  insignia(badges,name);batch(badges)
@@ -290,40 +340,51 @@ export function officer(parent,i,press){
   if(d===1)for(let k=0;k<4;k++)box(pocket,[0x9c382d,braid,0x4e9c9b,0xbbcac7][k],k*.021-.032,.081,-.009,.02,.012,.007)
   batch(pocket)
   cord(torso,braid,.0025,[[0,.438,-.122],[d*.091,.434,-.111],[d*.154,.451,-.079],[d*.193,.458,-.039]])
-  const arm=group(torso,d*.198,.438,0)
-  shape(arm,cloth,[[-.311,.038,.04],[-.285,.057,.062],[-.259,.053,.058],[-.241,.059,.064],
-   [-.212,.055,.061],[-.121,.064,.071],[-.048,.069,.076],[.004,.065,.07],[.032,.053,.058],[.05,.004,.014]],.06)
-  const patch=group(arm,d*.065,-.091,0)
+  const arm=group(torso,d*.169,.425,0),limb=slim?.9:1
+  // Deltoid, a flatter biceps and a sleeve that gathers at the elbow.
+  shape(arm,cloth,[[-.309,.03,.033],[-.287,.043,.047],[-.262,.041,.046],[-.241,.044,.049],
+   [-.205,.042,.047],[-.135,.046,.053],[-.075,.049,.056],[-.025,.052,.059],[.012,.049,.055],[.033,.036,.042],[.046,.004,.012]]
+   .map(([y,w,h])=>[y,w*limb,h*limb]),.045)
+  const patch=group(arm,d*.0485*limb,-.091,0)
+  patch.scale.setScalar(.86)
   patch.rotation.y=d*Math.PI/2
   rounded(patch,graphite,0,0,0,.079,.073,.008,.004)
   for(const side of [-1,1])box(patch,braid,side*.016,.003,.006,.034,.007,.004).rotation.z=side*.37
   box(patch,0xaec6cb,0,-.011,.006,.012,.028,.004)
   batch(patch)
   const fore=group(arm,0,-.279,0)
-  shape(fore,cloth,[[-.251,.035,.034],[-.206,.045,.045],[-.167,.048,.048],[-.143,.047,.048],
-   [-.073,.057,.055],[-.044,.054,.053],[-.021,.058,.056],[.012,.051,.05],[.043,.014,.015]],.05)
-  shape(fore,graphite,[[-.258,.04,.038],[-.218,.046,.045]])
-  shape(fore,braid,[[-.232,.045,.044],[-.227,.046,.045]])
+  shape(fore,cloth,[[-.251,.033,.031],[-.206,.036,.035],[-.167,.038,.038],[-.13,.041,.041],
+   [-.073,.045,.045],[-.044,.043,.044],[-.021,.045,.046],[.01,.041,.042],[.034,.012,.013]]
+   .map(([y,w,h])=>[y,w*limb,h*limb]),.04)
+  shape(fore,graphite,[[-.258,.036,.034],[-.218,.038,.037]])
+  shape(fore,braid,[[-.232,.0375,.0365],[-.227,.038,.037]])
   // Close the cuff around a wrist that extends back into the sleeve.
-  oval(fore,graphite,0,-.257,0,.04,.004,.038)
+  oval(fore,graphite,0,-.257,0,.036,.004,.034)
   const hand=sculpted(d,palms,slim?.91:1)
   hand.position.y=-.266;hand.rotation.order='YXZ'
   batch(fore);batch(arm);fore.add(hand)
   arms.push({arm,fore,hand,d})
  }
  batch(chair);batch(torso)
+ tailor(torso,0,[head,...arms.map(a=>a.arm)])
  return (time,o,e,speaking)=>{
   const mouth=speechPose(name)
   blink(time,mouth)
   speaking ||= !!mouth
   const t=time+i*2.7,age=time-o.since/60
   const react=speaking?.74+.16*Math.sin(time*7):e&&age>=0?Math.sin(Math.PI*Math.min(1,age/3)):0
-  const glance=Math.max(0,Math.sin(.73*t))**5
-  torso.rotation.x=-.101-.018*Math.sin(t*1.65)-.055*react
-  torso.rotation.y=.059*Math.sin(.82*t)+(i%2?1:-1)*.12*react
-  head.rotation.y=(i%2?1:-1)*(.51*glance+.64*react)+.083*Math.sin(t*1.8)
-  head.rotation.x=-.105+.23*glance+.043*Math.sin(t*2.12)+.28*react
-  head.rotation.z=.064*Math.sin(.66*t)
+  const calm=1-Math.min(1,Math.abs(react)),look=attention(time,i),body=attention(time-.22,i)
+  // A breath every four seconds or so lifts the chest more than the back.
+  const breath=Math.sin(t*1.5+.5*Math.sin(t*1.5))
+  torso.scale.z=1+.014*breath
+  torso.rotation.x=-.101+.006*breath-.055*react+.12*calm*Math.min(0,body.pitch)
+  torso.rotation.y=.2*calm*body.yaw+.012*Math.sin(.41*t)+(i%2?1:-1)*.12*react
+  torso.rotation.z=.01*Math.sin(.27*t+1)
+  const nod=speaking?.035*Math.sin(time*3.7+i)*Math.sin(time*1.3):0
+  head.rotation.y=calm*look.yaw+(i%2?1:-1)*.64*react+.012*Math.sin(t*1.1)
+  head.rotation.x=-.105+calm*look.pitch+.008*Math.sin(t*1.7)-.004*breath+.28*react+nod
+  // Tilt a little into every turn, and while listening.
+  head.rotation.z=-.16*calm*look.yaw+.02*Math.sin(.31*t)
   torso.updateMatrix()
   // Shoulder, elbow and wrist are solved in three dimensions from the keys
   // back, so the hands stay on the keyboard as the body breathes and leans.
