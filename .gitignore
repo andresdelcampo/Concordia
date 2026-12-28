@@ -9,3 +9,4 @@ voice-kit/phrases/takes/
 voice-kit/phrases/caernarvon-sample.wav
 video/
 /Concordia.html
+__pycache__/

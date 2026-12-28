@@ -2,6 +2,7 @@ import {Vector3,MathUtils} from 'three'
 import {screenGroup} from './campaign.js'
 import {signal} from './command-watch.js'
 import {traffic} from './traffic.js'
+import {raiders} from './warband.js'
 import {stationPoint,visitTime,bayNumber,boardingLead,crewStagger,cruiserDeck} from './station-flight.js'
 import {shooterStation} from './crew-motion.js'
 import {stations} from './bridge-stations.js'
@@ -401,7 +402,16 @@ export function direct(s,craft,wing,time,camera,at){
  if(route)return missionShot(s,route,wing,time,camera,shot)
  const beat=time()%36
  if(beat>=28){
-  const group=screenGroup(s),escort=group[Math.floor(time()/36)%group.length]
+  const turn=Math.floor(time()/36),raider=raiders(s)[0]
+  // Every other cutaway looks in on a Kilrathi warband while one is about.
+  if(raider&&turn%2){
+   const h=raider.h*Math.PI/180,L=raider.length,p=beat-28
+   const center=new Vector3(raider.x,raider.y,raider.z)
+   const view=new Vector3(Math.sin(h+.75-p*.05),.2,-Math.cos(h+.75-p*.05))
+   shot(center.clone().addScaledVector(view,L*1.5+34),center,42)
+   return {escort:raider.name+'  ·  '+raider.kind}
+  }
+  const group=screenGroup(s),escort=group[turn%group.length]
   const center=new Vector3(escort.x,escort.y,escort.z)
   const out=center.clone().sub(at(0,0,0)).normalize()
   const across=new Vector3().crossVectors(camera.up,out).normalize()

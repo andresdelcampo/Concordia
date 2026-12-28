@@ -42,6 +42,8 @@ Tolwyn sends Concordia to systems with the fewest deliveries. Angel selects a re
 
 **Y** or **Traffic** cycles through local traffic. Gwynedd, Ghorah Khar and Pembroke have fixed stations. In Niven, Heaven's Gate and Tesla a relief cruiser jumps in to receive each escorted convoy and departs after the transfer. Relayed distress calls bring in a cruiser and its auxiliary. Drag and scroll to inspect them. **3** shows their positions on the tactical chart. **L** shows nearby traffic on the bridge. Crew reports include shared missions, friendships, rest and commendations. The rest clock affects automatic assignments only.
 
+**K** or **More views → Kilrathi** follows the Kilrathi group crossing the system; press it again for the next ship. A capital ship and four fighters jump in and stay for just under six minutes. The next group comes a minute later. The groups are a Kamekh corvette, a Ralatha destroyer, a Dorkathi transport and a Fralthra cruiser, with Sartha, Drakhri, Jalkehi and Grikath fighters. They appear in orange and red on the radar and tactical board when they come within sensor range. They do not fight yet.
+
 ## A living carrier
 
 Open **Concordia.html** in Director mode. Press **P** to start a watch and **H** to hide controls. If a watch is already running, just press **H**. Use the lower right bar to change cameras. **1** selects Orbit and **D** resumes Director. Tactical and Systems are in the top navigation. Sound starts enabled. Give Chrome one click or keypress if it is waiting for permission to play. Leave playback at **1×** to hear the radio.

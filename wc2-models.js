@@ -52,11 +52,11 @@ function read(bytes){
     emissive:glow?tint:lit>=0?new T.Color(1,.72,.4):0x000000,emissiveMap:maps[lit]??null,emissiveIntensity:lit>=0?.45:1,
     roughness:.6,metalness:.36,side:T.DoubleSide})
    if(!plated)return material
-   plate(material,tile,maps[bump],map>=0)
+   plate(material,tile,maps[bump],map>=0,m.livery??true,canopies.has(name))
    material.name=name
    return material
   })
-  const detail=detailMeshes(take(Float32Array,(m.detail??0)*16),tile,m.name)
+  const detail=detailMeshes(take(Float32Array,(m.detail??0)*16),tile,m.name,m.livery)
   return [m.name,{geo,materials,detail,length:scale,size:m.size,quantum:m.quantum,engines:m.engines??[]}]
  }))
 }
@@ -65,7 +65,7 @@ function read(bytes){
 // recessed machinery, ribs, masts and window rows, built as chamfered boxes like
 // Concordia's own detailing (surfaces.js) and baked into two draw calls.
 const PLATE=0,RECESS=1,BOX=2,RIB=3,WINDOW=4,MAST=5,DISC=6
-function detailMeshes(data,tile,model){
+function detailMeshes(data,tile,model,livery){
  const n=data.length/16
  if(!n)return []
  const solid={pos:[],col:[]},lit={pos:[],col:[]}
@@ -84,7 +84,7 @@ function detailMeshes(data,tile,model){
   c.set(d[0],d[1],d[2]);nr.set(d[3],d[4],d[5]);t.set(d[6],d[7],d[8]);b.crossVectors(nr,t)
   const w=d[9],l=d[10],h=d[11]
   let r=lin(d[12]),g=lin(d[13]),bl=lin(d[14])
-  if(kind!==WINDOW){
+  if(kind!==WINDOW&&!livery){
    // The same grade the hull shader gives the 1991 palette.
    const green=Math.min(1,Math.max(0,(g-Math.max(r,bl))*5)),grey=.3*r+.59*g+.11*bl
    const dr=(r*.75+grey*.25)*.82,dg=(g*.75+grey*.25)*.84,db=(bl*.75+grey*.25)*.9
@@ -117,7 +117,7 @@ function detailMeshes(data,tile,model){
    face(mid[k],mid[j],top[j],top[k],1.04)
   }
  }
- const plated=material=>(plate(material,tile,null,false,false),material)
+ const plated=material=>(plate(material,tile,null,false,livery??false),material)
  const mesh=({pos,col},material)=>{
   if(!pos.length)return null
   const geo=new T.BufferGeometry()
@@ -138,8 +138,17 @@ const GRADE=`
  float grey=dot(c,vec3(.3,.59,.11));
  float green=clamp((c.g-max(c.r,c.b))*5.,0.,1.);
  c=mix(mix(c,vec3(grey),.25)*vec3(.82,.84,.9),mix(c,vec3(grey),.45)*vec3(.62,1.,.42)*.85,green);`
-function plate(material,tile,seams,mapped,grade=true){
- material.customProgramCacheKey=()=>`wc2 ${tile} ${!!seams} ${mapped} ${grade}`
+// Kilrathi paint keeps its WC2 colours, burnt down from the flat 1991 palette:
+// ochre hull, blood red markings, slate metal. Canopy glass is dark and glossy.
+const canopies=new Set(['SARCOK','DRKCOCK','JALTOP','GRKFUS'])
+const KILRATHI=`
+ float luma=dot(c,vec3(.3,.59,.11));
+ c=mix(c,vec3(luma),.16);
+ float blood=clamp((c.r-2.6*c.g)*3.,0.,1.);
+ float metal=clamp((c.b-.72*c.r)*6.,0.,1.);
+ c*=mix(mix(vec3(.98,.84,.74),vec3(.8,.76,.7),metal),vec3(.9,.7,.68),blood);`
+function plate(material,tile,seams,mapped,grade=true,canopy=false){
+ material.customProgramCacheKey=()=>`wc2 ${tile} ${!!seams} ${mapped} ${grade} ${canopy}`
  material.onBeforeCompile=shader=>{
   shader.uniforms.seams={value:seams??null}
   shader.vertexShader='varying vec3 hullPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhullPoint=position;')
@@ -150,7 +159,8 @@ function plate(material,tile,seams,mapped,grade=true){
    .replaceAll('vBumpMapUv','plateUv')
    .replace('#include <map_fragment>',mapped?`
     vec3 sharp=texture2D(map,vMapUv).rgb,broad=texture2D(map,vMapUv,3.).rgb;
-    diffuseColor.rgb*=mix(broad,sharp,.4);`:'')
+    diffuseColor.rgb*=mix(broad,sharp,${grade==='kilrathi'?'.85':'.4'});
+${canopy?'\n    float glass=1.-smoothstep(.02,.05,max(sharp.r,sharp.g));':''}`:'')
    .replace('#include <roughnessmap_fragment>',`
     vec3 armor=texture2D(bumpMap,plateUv).rgb;
     diffuseColor.rgb*=mix(vec3(.81),armor,.68);
@@ -158,8 +168,10 @@ function plate(material,tile,seams,mapped,grade=true){
     diffuseColor.rgb*=.81+.45*chips;
     float roughnessFactor=roughness+.2*(1.-armor.r);
     ${seams?'roughnessFactor+=.25*(1.-smoothstep(.35,.6,texture2D(seams,vMapUv).r));':''}
-    vec3 c=diffuseColor.rgb;${grade?GRADE:''}
+    ${canopy?'roughnessFactor=mix(roughnessFactor,.12,glass);':''}
+    vec3 c=diffuseColor.rgb;${grade==='kilrathi'?KILRATHI:grade?GRADE:''}
     diffuseColor.rgb=c;`)
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>'+(canopy?'\nnormal=normalize(mix(normal,nonPerturbedNormal,glass));':''))
  }
 }
 

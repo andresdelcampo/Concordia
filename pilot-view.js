@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {kps,screenGroup} from './campaign.js'
+import {raiders} from './warband.js'
 import {traffic as sectorTraffic} from './traffic.js'
 import {limpSpeed} from './approach.js'
 import {traffic} from './instruments.js'
@@ -186,7 +187,7 @@ export function pilotView(){
   for(const d of [-1,1])line(c,160+d*3,axis,160+d*8,axis,green,.5)
   const [rx,ry]=radar
   c.save();c.translate(rx+.5,ry+.5);circle(c,0,0,19,'#030803',1,true);c.scale(.181,.181)
-  scope(c,0,0,100,a,[s,...craft,...screenGroup(s),...sectorTraffic(s).filter(a=>!a.gone)],1200);c.restore()
+  scope(c,0,0,100,a,[s,...craft,...screenGroup(s),...sectorTraffic(s).filter(a=>!a.gone),...raiders(s)],1200);c.restore()
   const speed=Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz)
   function readout(x,y,w,h,text,color=green){
    rect(x,y,w,h,'#030606')

@@ -119,6 +119,14 @@ export function transportDrive(parent,nozzles){
  return (a,time)=>d.update(Math.min(1,.26+Math.hypot(a.vx,a.vz)/48),0,time)
 }
 
+// Kilrathi drives burn a deep amber from the lit throat of each WC2 nozzle.
+const amber={tint:0xff4a08,hot:0xffb55e,halo:0xff5410}
+export function kilrathiDrive(parent,nozzles,capital){
+ const d=drive(amber,capital?.4:.3)
+ for(const [x,y,z,r] of nozzles)d.add(parent,x,y,z+r*.1,r*.86,r*(capital?3.2:6),r)
+ return (a,time)=>d.update(Math.min(1,.4+Math.hypot(a.vx,a.vz)/60),0,time)
+}
+
 // Mount in the imported models' centered coordinates, before scene scaling.
 export function escortDrive(parent,cruiser,nozzles){
  const d=drive(fusion,cruiser?.58:.48)

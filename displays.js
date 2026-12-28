@@ -2,6 +2,7 @@ import {systemOf} from './systems.js'
 import {kps,types,localTraffic} from './campaign.js'
 import {als,driveLimit,overheated,rad,wrap} from './flight.js'
 import {range,radarScale} from './sim.js'
+import {detectedRaiders} from './warband.js'
 import {deckTask,runway} from './deck.js'
 import {travelTicks,legTicks} from './storage.js'
 import {destinationOf} from './missions.js'
@@ -13,6 +14,7 @@ const green=['#73ffad','#57bd89','#174333','#03140f','#deffeb']
 const cyan=['#65ddff','#61a8c9','#16394e','#03111d','#dff7ff']
 const amber=['#ffc768','#d79d5a','#503720','#160f07','#fff3d4']
 const caution='#ffc05a',alarm='#ff6556'
+const plotted=(s,craft)=>[...localTraffic(s,craft),...detectedRaiders(s)]
 const clock=t=>new Date(t*1000).toISOString().slice(11,19)
 const deg=h=>String(Math.round(wrap(h))%360).padStart(3,'0')+'°'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -110,9 +112,9 @@ function plot(c,p,x,y,r,origin,targets,scale){
    circle(c,u,v,3,col,1,true)
    if(r>140)p.text(u+(u>0?-28:7),v-4,unit(a),15,col,24)
   }else if(a.tag){
-   const color=a.kind==='contact'?caution:'#76e2bc'
-   circle(c,u,v,4,color,2)
-   if(r>140)p.text(u+(u>0?-29:8),v+5,a.tag,14,color,24)
+   const color=a.hostile?a.capital?'#ff8b23':alarm:a.kind==='contact'?caution:'#76e2bc'
+   circle(c,u,v,a.hostile&&!a.capital?2.5:4,color,2,!!a.hostile)
+   if(r>140&&(!a.hostile||a.capital))p.text(u+(u>0?-29:8),v+5,a.tag,14,color,24)
   }else{
    if(a.code){
     const dir=(a.h-origin.h)*rad
@@ -128,7 +130,7 @@ function plot(c,p,x,y,r,origin,targets,scale){
 }
 
 export function localRadar(c,s,craft){
- panel(c,270,270,cyan,p=>plot(c,p,135,135,130,s,localTraffic(s,craft),radarScale(s)))
+ panel(c,270,270,cyan,p=>plot(c,p,135,135,130,s,plotted(s,craft),radarScale(s)))
 }
 
 function wingTable(p,craft,s,x,y,w,compact=false){
@@ -183,7 +185,7 @@ function engineering(p,s,craft){
 }
 function navigation(c,p,s,craft,command){
  const {text,right,box,dim,ink,white}=p
- plot(c,p,382,148,104,s,localTraffic(s,craft),radarScale(s))
+ plot(c,p,382,148,104,s,plotted(s,craft),radarScale(s))
  text(14,60,command?'FLIGHT WATCH':'LOCAL / '+meters(radarScale(s)),16,dim)
  craft.forEach((a,j)=>{
   text(14,89+j*29,callsign(a),17,a.fault?alarm:ink)
@@ -292,7 +294,7 @@ export function repeater(c,port,s,craft,time){
   const {text,right,box,white,dim,ink,meter}=p
   p.heading(port?'01  /  LOCAL TRAFFIC':'02  /  DECK CONTROL','CVS-65   /   '+clock(time),42,22)
   if(port){
-   const radius=radarScale(s),contacts=localTraffic(s,craft)
+   const radius=radarScale(s),contacts=plotted(s,craft)
    plot(c,p,195,247,177,s,contacts,radius)
    wingTable(p,craft,s,395,87,365,true)
    text(395,299,'FORMATION   /   BRG      DIST',16,dim)

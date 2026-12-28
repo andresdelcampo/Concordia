@@ -260,8 +260,10 @@ def _components(fill, line):
             n += 1
     return comp, n
 
-def rebuild(img, S=8, seed=1, seam=.92, lit=(), rings=False):
-    """img: PIL palette image. Returns (albedo RGB, height L, glow L or None)."""
+def rebuild(img, S=8, seed=1, seam=.92, lit=(), rings=False, curves=0):
+    """img: PIL palette image. Returns (albedo RGB, height L, glow L or None).
+    curves: radius in old pixels over which painted areas are rounded, so that
+    pixel staircases become smooth curves. Seams are then drawn on top."""
     pal = np.array(img.getpalette()[:768], np.float32).reshape(-1, 3)
     idx = np.array(img).astype(np.int32)
     h, w = idx.shape
@@ -377,8 +379,30 @@ def rebuild(img, S=8, seed=1, seam=.92, lit=(), rings=False):
     best = np.argmax(cover, axis=0)
     rgb = pal[labels[best]]
     srt = np.sort(cover, axis=0)
-    edge = np.clip((srt[-1]-srt[-2])/.12, 0, 1)
+    edge = np.clip((srt[-1]-srt[-2])/.12, 0, 1) if len(labels) > 1 else 1
     del cover, srt
+    if curves and seamc and len(seamc) < len(np.unique(idx)):
+        under, todo = idx.copy(), line.copy()
+        while todo.any():
+            p, q = np.pad(under, 1, mode='edge'), np.pad(todo, 1, constant_values=True)
+            done = np.zeros_like(todo)
+            for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                view = (slice(1+dy, 1+dy+h), slice(1+dx, 1+dx+w))
+                take = todo & ~done & ~q[view]
+                under[take] = p[view][take]; done |= take
+            todo &= ~done
+        fills = np.unique(under)
+        area = fills[np.argmax(np.stack([_up(under == c, size, S*curves) for c in fills]), axis=0)]
+        ink = np.stack([_up(idx == c, size, S*.72) for c in seamc])
+        drawnseam = ink.sum(0) > .43
+        chosen = np.where(drawnseam, np.array(seamc)[np.argmax(ink, axis=0)], area)
+        rgb, best = pal[chosen], np.searchsorted(labels, chosen)
+        # Panel seams stay a soft shade of the plate; only black outlines are solid.
+        soft = drawnseam & (rgb.max(-1) > 70)
+        rgb = np.where(soft[..., None], .5*rgb + .5*pal[area], rgb)
+    elif curves and len(labels) > 1:
+        best = np.argmax(np.stack([_up(idx == c, size, S*curves) for c in labels]), axis=0)
+        rgb = pal[labels[best]]
     a = np.isin(labels[best], seamc).astype(np.float32)
     a = _blur(a, .6)
     if drawn is not None:
@@ -700,7 +724,7 @@ def planar_regions(P, F, gid, angle=.9995):
             groups.setdefault(find(f), []).append(f)
     return list(groups.values()), un, area
 
-def greebles(P, F, M, UV, gid, materials, albedo, extent, seed):
+def greebles(P, F, M, UV, gid, materials, albedo, extent, seed, style=None):
     """Parts laid over the flat faces of one model, as an (n, 16) float array."""
     rng = random.Random(seed)
     regions, un, area = planar_regions(P, F, gid)
@@ -783,6 +807,10 @@ def greebles(P, F, M, UV, gid, materials, albedo, extent, seed):
             parts.append([*c, *nrm, *t, (i1-i0)*cell, (j1-j0)*cell, h, *np.clip(rgb, 0, 1), kind])
         def leaf(i0, j0, i1, j1):
             w, l = (i1-i0)*cell, (j1-j0)*cell
+            if style:
+                spots = [colour(i, j) for i in np.linspace(i0, i1-1, 5).astype(int) for j in np.linspace(j0, j1-1, 5).astype(int)]
+                quiet_leaf(style, rng, put, i0, j0, i1, j1, cell, L, spots, abs(nrm[1]) < .5)
+                return
             base = colour((i0+i1)//2, (j0+j1)//2)
             r = rng.random()
             side = abs(nrm[1]) < .5
@@ -839,6 +867,74 @@ def greebles(P, F, M, UV, gid, materials, albedo, extent, seed):
         split(0, 0, nu, nv, 12)
     return np.array(parts, np.float32).reshape(-1, 16)
 
+def paint_class(c):
+    """Kilrathi paint under a detail part: red markings, dark glass and outlines, metal or tan."""
+    r, g, b = c
+    if max(c) < .27:
+        return 'dark'
+    return 'red' if r > 1.9 * g else 'metal' if b > .9 * r else 'tan'
+
+def one_paint(spots):
+    """The plate colour when a part lies wholly inside one painted area, else None."""
+    kinds = {paint_class(c) for c in spots}
+    if len(kinds) > 1 or 'dark' in kinds:
+        return None
+    # The brightest samples are the plate itself; darker ones are its seams.
+    spots = sorted(spots, key=sum)
+    return np.array(spots[-3])
+
+def quiet_leaf(style, rng, put, i0, j0, i1, j1, cell, L, spots, side):
+    """Flat detail that respects painted markings: nothing crosses a claw mark,
+    a band or a canopy, and plates and recesses stay close to the hull's tone."""
+    base = one_paint(spots)
+    w, l = i1-i0, j1-j0
+    if base is None or rng.random() > style['fill']:
+        return
+    r = rng.random()
+    if side and style['windows'] and r < .14 and w > 6 and l < 4:
+        put(i0, j0, i1, j1, PLATE, .0012*L, base*.6)
+        n = int(w / 2.2)
+        for k in range(n):
+            a = i0 + (k+.5) * w / n
+            put(a-.35, j0+.3*l, a+.35, j0+.7*l, WINDOW, .0016*L, np.array(style['windows']))
+    elif r < .72 or min(w, l) <= 3:
+        put(i0+.15, j0+.15, i1-.15, j1-.15, PLATE, rng.uniform(.0005, .0012)*L, base*rng.uniform(.93, 1.04))
+        if min(w, l) > 5 and rng.random() < .4:
+            put(i0+1, j0+1, i1-1, j1-1, PLATE, .0018*L, base*rng.uniform(.94, 1.04))
+    elif r < .86:
+        put(i0+.2, j0+.2, i1-.2, j1-.2, RECESS, .0008*L, base*.72)
+        for _ in range(int(min(9, w*l/3))+1):
+            bw, bl = rng.uniform(.5, 2.2), rng.uniform(.5, 2.2)
+            a, c = rng.uniform(i0+.4, max(i0+.5, i1-.4-bw)), rng.uniform(j0+.4, max(j0+.5, j1-.4-bl))
+            put(a, c, min(i1-.3, a+bw), min(j1-.3, c+bl), BOX, rng.uniform(.0012, .003)*L, base*rng.uniform(.62, .95))
+    else:
+        put(i0+.2, j0+.2, i1-.2, j1-.2, RECESS, .0008*L, base*.7)
+        for k in range(int(max(w, l) / .9)):
+            a = (i0 if w >= l else j0) + .4 + k*.9
+            box = (a, j0+.4, a+.45, j1-.4) if w >= l else (i0+.4, a, i1-.4, a+.45)
+            if max(box[2] - i1, 0) == 0 and (w >= l or box[3] <= j1):
+                put(*box, RIB, .0014*L, base*.92)
+
+def quiet_part(style, rng, put, c, nrm, t, bt, size, sag, L, spots, side):
+    """The same for curved hull."""
+    base = one_paint(spots)
+    if base is None or rng.random() > style['fill']:
+        return
+    r = rng.random()
+    if r < .13:
+        d = size * rng.uniform(.3, .55)
+        put(c, nrm, t, d, d, sag + rng.uniform(.0005, .0011)*L, base*rng.uniform(.74, .86), DISC)
+    elif r < .78:
+        put(c, nrm, t, size*.92, size*rng.uniform(1, 1.6), sag + rng.uniform(.0004, .0009)*L, base*rng.uniform(.93, 1.04), PLATE)
+    elif r < .92 or not (side and style['windows']):
+        put(c, nrm, t, size, size*.8, sag + .0007*L, base*.7, RECESS)
+        for k in range(5):
+            put(c + t*(k-2)*size*.17, nrm, t, size*.09, size*.64, sag + .0011*L, base*.92, RIB)
+    else:
+        put(c, nrm, t, size*1.3, size*.45, sag + .001*L, base*.5, PLATE)
+        for k in range(4):
+            put(c + t*(k-1.5)*size*.3, nrm, t, size*.16, size*.22, sag + .0014*L, np.array(style['windows']), WINDOW)
+
 def sample_albedo(materials, albedo, m, uv):
     mat = materials[m]
     if mat['map'] and mat['name'] in albedo:
@@ -847,7 +943,7 @@ def sample_albedo(materials, albedo, m, uv):
         return np.array(px, float) / 255
     return np.array(mat['color'], float) / 255
 
-def curved_greebles(P, N, F, M, UV, materials, albedo, extent, seed):
+def curved_greebles(P, N, F, M, UV, materials, albedo, extent, seed, style=None):
     """Parts over the curved hull (cylinders, domes, pods), following the surface."""
     rng = random.Random(seed)
     L = extent
@@ -929,6 +1025,17 @@ def curved_greebles(P, N, F, M, UV, materials, albedo, extent, seed):
         base = sample_albedo(materials, albedo, M[f], bc @ UV[F[f]])
         r = rng.random()
         lift = -sag
+        if style:
+            # Read the paint under the part from this face's own UV mapping.
+            e1, e2 = P[F[f, 1]] - P[F[f, 0]], P[F[f, 2]] - P[F[f, 0]]
+            solve = np.linalg.pinv(np.array([e1, e2]).T)
+            spots = []
+            for su in (-.5, 0, .5):
+                for sv in (-.8, 0, .8):
+                    y, z = solve @ (c + t*su*size + bt*sv*size - P[F[f, 0]])
+                    spots.append(sample_albedo(materials, albedo, M[f], UV[F[f, 0]]*(1-y-z) + UV[F[f, 1]]*y + UV[F[f, 2]]*z))
+            quiet_part(style, rng, put, c + nrm*lift, nrm, t, bt, size, sag, L, spots, abs(nrm[1]) < .6)
+            continue
         if r < .72:
             if rng.random() < .2:
                 d = size * rng.uniform(.35, .7)
@@ -1009,15 +1116,22 @@ def seated(detail, P, F, extent):
         keep[i] = np.all(np.abs(dist) <= tol)
     return keep
 
-def pack(folder, out, models):
+def archive(folder, stem):
+    """Materials, the single hull object and an image opener from a CIC zip."""
+    z = zipfile.ZipFile(Path(folder) / (stem + '.zip'))
+    files = {Path(n).name.upper(): n for n in z.namelist()}
+    materials, objs = read3ds(z.read(files[stem + '.3DS']))
+    assert len(objs) == 1, (stem, [o['name'] for o in objs])
+    return materials, objs[0], lambda key: Image.open(io.BytesIO(z.read(files[key])))
+
+def pack(folder, out, models, source=archive, styles={}, outlets=None, redraw=rebuild, quality=88):
+    """styles: per-model paint-aware detailing. outlets: finds engine outlets
+    where the model has no FIR2 material."""
     header, raw, images, image_ids = {'version': 2, 'models': []}, bytearray(), [], {}
     albedos = {}
     for name, stem in models:
-        z = zipfile.ZipFile(Path(folder) / (stem + '.zip'))
-        files = {Path(n).name.upper(): n for n in z.namelist()}
-        materials, objs = read3ds(z.read(files[stem + '.3DS']))
-        assert len(objs) == 1, (stem, [o['name'] for o in objs])
-        ob = objs[0]
+        materials, ob, image = source(folder, stem)
+        style = styles.get(name)
         if stem in MIRRORED:
             mirror_decals(ob, materials)
         if stem in GAP_MATERIAL:
@@ -1040,7 +1154,7 @@ def pack(folder, out, models):
         mid = (lo + hi) / 2
         extent = (hi - lo).max()
         fire = [m['name'] for m in materials].index('FIR2') if 'FIR2' in names else -1
-        nozzles = [[*(np.array(e[:3]) - mid).tolist(), e[3]] for e in engines(P, F, M, fire)]
+        nozzles = [[*(np.array(e[:3]) - mid).tolist(), e[3]] for e in (outlets(name, P, F, M, names) if outlets else engines(P, F, M, fire))]
         P, F, src = lift_coplanar(P, F, extent * LIFT)
         UV = UV[src]
         N, gid = corner_normals(P, F, smooth, extent * 1e-5)
@@ -1067,14 +1181,14 @@ def pack(folder, out, models):
             if m['map']:
                 key = m['map'].upper()
                 if key not in image_ids:
-                    img = Image.open(io.BytesIO(z.read(files[key])))
-                    albedo, height, lit = rebuild(img, S=SCALE, seed=len(image_ids)+1, lit=WINDOWS.get(key, ()), rings=key in RINGS)
+                    img = image(key)
+                    albedo, height, lit = redraw(img, S=SCALE, seed=len(image_ids)+1, lit=WINDOWS.get(key, ()), rings=key in RINGS)
                     ids = {}
                     for kind, im in (('map', albedo), ('bump', height), ('lit', lit)):
                         if im is None:
                             continue
                         data = io.BytesIO()
-                        im.save(data, 'JPEG', quality=88 if kind == 'map' else 85, optimize=True)
+                        im.save(data, 'JPEG', quality=quality if kind == 'map' else 85, optimize=True)
                         ids[kind] = len(images)
                         images.append(data.getvalue())
                     image_ids[key] = ids
@@ -1085,14 +1199,15 @@ def pack(folder, out, models):
             mats.append(entry)
         fp, ff, fm, fuv, fg = flat
         detail = np.concatenate([
-            greebles(fp, ff, fm, fuv, fg, materials, albedo_by_name, extent, seed=len(header['models'])+7),
-            curved_greebles(P, N, F, M, UV, materials, albedo_by_name, extent, seed=len(header['models'])+11)])
+            greebles(fp, ff, fm, fuv, fg, materials, albedo_by_name, extent, seed=len(header['models'])+7, style=style),
+            curved_greebles(P, N, F, M, UV, materials, albedo_by_name, extent, seed=len(header['models'])+11, style=style)])
         keep = seated(detail, P, F, extent)
         print(stem, (~keep).sum(), 'detail parts dropped off the hull')
         detail = detail[keep]
         detail[:, :3] -= mid
         raw += detail.astype('<f4').tobytes()
         header['models'].append({'name': name, 'source': stem + '.3DS', 'quantum': q, 'size': (hi - lo).tolist(),
+                                 **({'livery': style['livery']} if style else {}),
                                  'vertices': n, 'parts': parts, 'materials': mats, 'engines': nozzles, 'detail': len(detail)})
         print(stem, len(detail), 'detail parts')
         print(stem, n, 'vertices', len(F), 'triangles')

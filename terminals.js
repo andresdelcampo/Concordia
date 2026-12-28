@@ -283,7 +283,7 @@ export function tactical(c,s,craft,t,ui){
   const contacts=ui?.contacts?.()??[]
   contacts.slice(0,6).forEach((a,j)=>{
    const y=276+j*26
-   text(452,y,a.name,15,a.kind==='contact'?caution:a.kind==='escort'?'#bdcad6':'#76e2bc',190)
+   text(452,y,a.name,15,a.kind==='hostile'?'#ff8b23':a.kind==='contact'?caution:a.kind==='escort'?'#bdcad6':'#76e2bc',190)
    right(754,y,meters(Math.hypot(a.x-s.x,a.z-s.z)),15,white,100)
   })
   if(ui){

@@ -4,6 +4,8 @@ import {asteroidField} from './asteroids.js'
 import {captainOrders} from './captain.js'
 import {signal} from './command-watch.js'
 import {traffic,waypoints} from './traffic.js'
+import {warband,raiders,detectedRaiders} from './warband.js'
+import {warbandModels,raiderSpan} from './warband-view.js'
 import {directive,fleetActive} from './fleet-orders.js'
 import {trafficModels,cameraDistances} from './traffic-view.js'
 import {stationDeck,stationYaw,localCruiser} from './station-flight.js'
@@ -52,6 +54,8 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.28,30000)
 const {sync:syncEscorts,hangar:gettysburg}=escortModels(scene)
 const syncTraffic=trafficModels(scene)
+const kilrathiFleet=warbandModels(scene)
+let raiderIndex=0
 let trafficIndex=0
 let stationView=-1,stationPan=0,stationTilt=0,stationFov=62
 let loungePan=0,loungeTilt=-.04,loungeFov=50,loungeSpot=0
@@ -297,7 +301,7 @@ function chooseView(i){
 }
 for(let i=0;i<2;i++)$('v'+i).onclick=()=>chooseView(i)
 let showRoster=!!s.watch||!!s.routes?.length
-const cameraIds=['v0','deck','follow','glide','hangar','bow','director','pilot',null,'traffic','lounge']
+const cameraIds=['v0','deck','follow','glide','hangar','bow','director','pilot',null,'traffic','lounge',null,'kilrathi']
 // Angel's terminal carries the roster now; the aside only hosts its selects.
 function updateRosterVisibility(){
  $('roster').hidden=true
@@ -414,6 +418,7 @@ const ui={hits:[],hover:null,star:null,version:0,el:$,
  chart(){plot(true);return $('chart')},
  surveys:()=>surveys(world,s),
  contacts:()=>[...detectedTraffic(s).map(a=>({name:a.name,x:a.x,z:a.z,kind:a.kind==='contact'?'contact':'traffic'})),
+  ...detectedRaiders(s).filter(a=>a.capital).map(a=>({name:a.name,x:a.x,z:a.z,kind:'hostile'})),
   ...screenGroup(s).map(a=>({name:a.name,x:a.x,z:a.z,kind:'escort'}))].sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z)),
  do:{
   roundTrip,
@@ -563,6 +568,13 @@ $('traffic').onclick=e=>{
  while(ships[trafficIndex].gone)trafficIndex=(trafficIndex+1)%ships.length
  setView(0);setMode(9)
  announce(ships[trafficIndex].name+' / '+ships[trafficIndex].kind)
+}
+$('kilrathi').onclick=()=>{
+ const ships=raiders(s)
+ if(!ships.length)return announce('No Kilrathi ships in '+systemOf(s).name)
+ raiderIndex=view===0&&mode===12?(raiderIndex+1)%ships.length:0
+ setView(0);setMode(12)
+ announce(ships[raiderIndex].name+' / '+ships[raiderIndex].kind)
 }
 function selectHangar(storage){
  storageView=storage
@@ -807,6 +819,7 @@ window.onkeydown=e=>{
  if(k==='i')interiors.show(0)
  if(k==='o'||k==='u')toggleConsole(5)
  if(k==='y')$('traffic').onclick(e)
+ if(k==='k')$('kilrathi').click()
  if(k==='c')enterCockpit()
  if(k==='g'){
   if(view===0&&mode===8&&escortCode==='GB')$('gettysburg').click()
@@ -878,7 +891,7 @@ canvas.onpointermove=e=>{
  else if(view===1&&consoleView<0){pan=T.MathUtils.clamp(pan-e.movementX*.004,-bridgeTurn(),bridgeTurn());tilt=T.MathUtils.clamp(tilt-e.movementY*.004,-.53,.39)}
  else if(mode===10){loungePan-=e.movementX*.003;loungeTilt=T.MathUtils.clamp(loungeTilt-e.movementY*.003,loungeSpot?-.7:-.42,.3)}
  else if(mode===2){wingAz-=e.movementX*.006;wingEl=T.MathUtils.clamp(wingEl+e.movementY*.005,-1.34,1.34)}
- else if(mode===8||mode===9){escortAz-=e.movementX*.006;escortEl=T.MathUtils.clamp(escortEl+e.movementY*.005,-1.34,1.34)}
+ else if(mode===8||mode===9||mode===12){escortAz-=e.movementX*.006;escortEl=T.MathUtils.clamp(escortEl+e.movementY*.005,-1.34,1.34)}
  else{orbitFromBow();setMode(0);az-=e.movementX*.006;el=T.MathUtils.clamp(el+e.movementY*.005,-1.34,1.34)}
 }
 canvas.onwheel=e=>{
@@ -893,7 +906,7 @@ canvas.onwheel=e=>{
  else if(view===1)zoom=T.MathUtils.clamp(zoom+e.deltaY*.06,36,82)
  else if(mode===10)loungeFov=T.MathUtils.clamp(loungeFov+e.deltaY*.04,30,66)
  else if(mode===2)wingZoom=T.MathUtils.clamp(wingZoom*Math.exp(e.deltaY*.001),.46,3)
- else if(mode===8||mode===9)escortZoom=T.MathUtils.clamp(escortZoom*Math.exp(e.deltaY*.001),.48,3)
+ else if(mode===8||mode===9||mode===12)escortZoom=T.MathUtils.clamp(escortZoom*Math.exp(e.deltaY*.001),.48,3)
  else{orbitFromBow();setMode(0);dist=T.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),265,1600)}
 }
 function bounds(){return Math.max(3600,...[...systemOf(s).nav,...detectedTraffic(s).map(a=>[a.x,a.z])].map(([x,z])=>Math.max(Math.abs(x-s.x),Math.abs(z-s.z))*1.13))}
@@ -981,6 +994,11 @@ function plot(big){
   circle(x,z,9*px,color)
   label(a.name,x,z,color)
  }
+ for(const a of detectedRaiders(s)){
+  const x=a.x-s.x,z=a.z-s.z
+  circle(x,z,(a.capital?8:4)*px,a.capital?'#ff8b23':'#ff6556',true)
+  if(big&&a.capital)label(a.name,x,z,'#ff8b23')
+ }
  for(const escort of screenGroup(s)){
   const x=escort.x-s.x,z=escort.z-s.z
   circle(x,z,7*px,'#afb7c1',true)
@@ -1062,6 +1080,7 @@ async function prepareViews(){
  syncEscorts(screenGroup(s,true),new V(),true,time())
  const visiting=s.routes?.find(r=>r.visit&&!r.cruiser)
  syncTraffic(traffic(s),time(),visiting?.visit,visiting&&pair(craft,visiting.team))
+ kilrathiFleet.warm(true)
  cockpit.g.visible=true
  cockpit.update(s,craft,time(),wing)
  lens.near=.045;lens.fov=zoom
@@ -1072,6 +1091,7 @@ async function prepareViews(){
   await paint()
  }
  cockpit.g.visible=false
+ kilrathiFleet.warm(false)
  $('detail').textContent='Preparing cockpits…'
  await paint()
  const seen=new Set()
@@ -1155,7 +1175,12 @@ function frame(now){
  }
  const visiting=s.routes?.find(r=>r.visit&&!r.cruiser)
  syncTraffic(visitors,time(),visiting?.visit,visiting&&pair(craft,visiting.team))
- const subject=cut?.escort??(inCruiser()?'Flight Deck, TCS Gettysburg':view===0&&mode===8?contacts[escortIndex].name:view===0&&mode===9?visitors[trafficIndex].name:null)
+ const enemies=warband(s)
+ if(view===0&&mode===12&&(!enemies[raiderIndex]||enemies[raiderIndex].gone)){
+  setMode(0);announce('Kilrathi warband has jumped out')
+ }
+ const raider=view===0&&mode===12?enemies[raiderIndex]:null
+ const subject=cut?.escort??raider?.name??(inCruiser()?'Flight Deck, TCS Gettysburg':view===0&&mode===8?contacts[escortIndex].name:view===0&&mode===9?visitors[trafficIndex].name:null)
  const lounging=view===0&&mode===10
  const place=subject??(lounging?'Forward Observation Deck':directing?cut?.bridge?'Bridge':s.ops.move?'Repair Deck':cut?.deck||craft.some(f=>f.mode==='launch'||f.mode==='land'||f.deck.prep)?'Flight Deck':systemOf(s).name:'')
  if(place!==locationName){
@@ -1200,6 +1225,11 @@ function frame(now){
   const d=(mode===9?cameraDistances[trafficIndex]:a.kind==='cruiser'?290:205)*escortZoom*Math.max(1,1.56/camera.aspect)
   camera.position.set(a.x+d*Math.sin(angle)*Math.cos(escortEl),a.y+d*Math.sin(escortEl),a.z+d*Math.cos(angle)*Math.cos(escortEl))
   camera.lookAt(a.x,a.y-(hidden?0:d*.04),a.z)
+ }else if(raider){
+  const angle=escortAz-raider.h*rad
+  const d=raiderSpan(raider)*1.7*escortZoom*Math.max(1,1.56/camera.aspect)
+  camera.position.set(raider.x+d*Math.sin(angle)*Math.cos(escortEl),raider.y+d*Math.sin(escortEl),raider.z+d*Math.cos(angle)*Math.cos(escortEl))
+  camera.lookAt(raider.x,raider.y-(hidden?0:d*.04),raider.z)
  }else if(mode===5){
   const d=bay.scale*Math.max(1,1.56/camera.aspect)
   camera.position.copy(at(245*d,125*d,-345*d))
@@ -1252,6 +1282,7 @@ function frame(now){
  jumpShot(camera,at,s,ship.g,wing,craft,transit,contacts)
  const focused=flyingView?followIndex:cut?.focus??cut?.follow??(view===0&&mode===2&&airborne(craft[followIndex])?followIndex:-1)
  if(audio?.state==='running')updateEngines?.(s,camera,focused,paused,cockpit.g.visible)
+ kilrathiFleet.sync(enemies,time(),camera)
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
  if(now>next){

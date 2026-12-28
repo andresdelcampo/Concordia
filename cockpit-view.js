@@ -5,6 +5,7 @@ import {sabre,broadsword,epee,ferret} from './cockpit-fleet.js'
 import {fighterDisplay} from './displays.js'
 import {scope,profile,green,gold,red} from './instruments.js'
 import {kps,screenGroup} from './campaign.js'
+import {raiders} from './warband.js'
 import {traffic} from './traffic.js'
 import {seatedTick} from './deck.js'
 
@@ -201,7 +202,7 @@ function instruments(c,regions,s,craft,a,model,time,danger){
   if(w<300)return text(w/2,64,value,70,green,'center')
   text(22,61,key.toUpperCase(),54,'#3f9c66');text(w-24,64,value,70,green,'right')
  })
- into('radar','#02110f',(w,h)=>scope(c,w/2,h/2,w*.478,a,[s,...craft,...screenGroup(s),...traffic(s).filter(a=>!a.gone)],1200))
+ into('radar','#02110f',(w,h)=>scope(c,w/2,h/2,w*.478,a,[s,...craft,...screenGroup(s),...traffic(s).filter(a=>!a.gone),...raiders(s)],1200))
  into('shields','#03130d',(w,h)=>{
   const arc=f=>f>.86?red:f>.68?gold:'#4fe07f'
   bar(14,26,w-28,40,shield,26,arc);bar(14,h-62,w-28,40,shield,26,arc)

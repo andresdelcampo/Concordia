@@ -71,6 +71,10 @@ The optional carrier command `{type:'fleet',value:true}` starts or resumes autom
 
 `traffic.js` samples closed routes from simulation time. Each terminal has a separate convoy diversion timestamp. This allows its ships to continue moving during a visit to a different system. The terminals, cargo ships and courier are Origin's WC2 Star Base and Clydesdale (wc2-models.js loads Transports.bin). Convoys berth `berth` units either side of the 610-unit terminal, across the departure track. The relief carriers are Concordia's sister ships, sharing her hull. The traffic follows scripted lanes without collision avoidance. Run `node test-relief.mjs` for replay and campaign progress, and `node check-relief.cjs` for the offline browser run.
 
+## Kilrathi warbands
+
+`warband.js` samples a Kilrathi group from the sector clock, as `traffic.js` does for civilian lanes, so nothing is saved. Every 400 seconds a capital ship and two pairs of fighters jump in, cross the system 430 units above the shipping lanes and jump out 340 seconds later. The four groups rotate. There is no combat: neither side reacts yet. `detectedRaiders` applies Concordia's sensor range for the radar and tactical board. `warband-view.js` holds the models. Run `node test-warband.mjs` and, after a build, `node check-warband.cjs 0` to `3`.
+
 ## Autonomous nav patrol
 
 Send `{type:'navPatrol'}` to Concordia. The controller in `missions.js` chooses a ready pair with at least 80% condition and stores its assignment in `s.routes`. One flight may survey at a time. Other flights can be inbound. Carrier Defense and manual wing deployment resume once all routes close. Use `recallPair` or `recover` to interrupt a sortie.
