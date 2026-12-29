@@ -277,6 +277,53 @@ export function attention(time,seed){
  return {yaw:a.yaw+(b.yaw-a.yaw)*k,pitch:a.pitch+(b.pitch-a.pitch)*k}
 }
 
+// A seated leg: thigh along the pad, bent knee, and a boot to below the calf.
+function leg(chair,cloth,d,size){
+ const fit=rows=>rows.map(([y,w,h,z=0])=>[y,w*size,h*size,z])
+ const thigh=group(chair,d*.105,.548,-.392)
+ thigh.rotation.x=Math.PI/2;thigh.rotation.z=d*.05
+ shape(thigh,cloth,fit([[-.064,.004,.004],[-.058,.03,.031],[-.042,.052,.054],[-.015,.063,.066],[.03,.065,.068],
+  [.1,.07,.073],[.2,.079,.081],[.3,.087,.086],[.4,.091,.088],[.47,.076,.076],[.5,.01,.01]]),.03)
+ const shin=group(chair,d*.107,.09,-.365)
+ shin.rotation.x=-.06
+ shape(shin,cloth,fit([[.27,.05,.052,.008],[.295,.058,.062,.008],[.33,.058,.062,.005],[.38,.057,.061,.001],
+  [.43,.06,.063,-.002],[.47,.058,.06,-.002],[.505,.03,.03]]),.035)
+ shape(shin,graphite,fit([[-.03,.041,.05],[.02,.042,.049],[.07,.043,.048,.002],[.14,.05,.054,.007],
+  [.21,.057,.061,.011],[.27,.059,.063,.01],[.3,.06,.064,.009],[.303,.056,.06,.009]]))
+ // Boot in horizontal slices, from the welt up over the instep to the ankle.
+ const boot=group(chair,d*.109,0,-.365)
+ boot.rotation.y=-d*.09
+ shape(boot,0x10161c,fit([[.01,.001,.001,-.07],[.011,.05,.146,-.07],[.03,.052,.148,-.07],[.032,.046,.14,-.07]]))
+ shape(boot,graphite,fit([[.028,.049,.144,-.07],[.048,.049,.141,-.069],[.066,.046,.127,-.059],[.082,.043,.102,-.038],
+  [.1,.042,.075,-.016],[.125,.042,.056,-.002],[.15,.041,.049]]))
+}
+
+// Seat to crown is about 88 cm for a man sitting upright. The jacket is cut
+// shorter, so lengthen the waist and carry the chest, arms and head up whole.
+function lengthen(torso,rise,moved){
+ const p=new T.Vector3(),n=new T.Vector3(),low=.06,high=.42
+ torso.updateMatrixWorld(true)
+ const home=torso.matrixWorld.clone().invert()
+ torso.traverse(m=>{
+  if(!m.isMesh)return
+  for(let a=m;a!==torso;a=a.parent)if(moved.includes(a))return
+  const to=home.clone().multiply(m.matrixWorld),back=to.clone().invert()
+  const turn=new T.Matrix3().getNormalMatrix(to),unturn=new T.Matrix3().getNormalMatrix(back)
+  const {position,normal}=m.geometry.attributes
+  for(let i=0;i<position.count;i++){
+   p.fromBufferAttribute(position,i).applyMatrix4(to)
+   const within=p.y>low&&p.y<high
+   p.y+=rise*T.MathUtils.clamp((p.y-low)/(high-low),0,1)
+   p.applyMatrix4(back);position.setXYZ(i,p.x,p.y,p.z)
+   if(!within||!normal)continue
+   n.fromBufferAttribute(normal,i).applyMatrix3(turn)
+   n.y/=1+rise/(high-low)
+   n.applyMatrix3(unturn).normalize();normal.setXYZ(i,n.x,n.y,n.z)
+  }
+ })
+ for(const g of moved)g.position.y+=rise
+}
+
 export function officer(parent,i,press){
  const name=watch[i],{skin}=profile(name)
  const chair=group(parent,0,0,.65)
@@ -320,9 +367,7 @@ export function officer(parent,i,press){
  const palms=flesh(skin,name)
  const arms=[]
  for(const d of [-1,1]){
-  oval(chair,cloth,d*.107,.55,-.179,.092,.091,.264)
-  oval(chair,graphite,d*.107,.313,-.387,.077,.243,.081)
-  rounded(chair,graphite,d*.107,.071,-.436,.154,.118,.292,.05)
+  leg(chair,cloth,d,slim?.92:1)
   const arm=group(torso,d*.169,.425,0),limb=slim?.9:1
   // Deltoid, a flatter biceps and a sleeve that gathers at the elbow.
   const sleeve=shape(arm,cloth,[[-.309,.03,.033],[-.287,.043,.047],[-.262,.041,.046],[-.241,.044,.049],
@@ -370,7 +415,7 @@ export function officer(parent,i,press){
   if(p)oval(torso,gilt,p.x,p.y,p.z-.0028,.0045,.0045,.002)
  }
  boards(torso,garment(torso,[body,...limbs.map(a=>a.children[0])]),name,.5)
- batch(chair);batch(torso)
+ batch(torso);lengthen(torso,slim?.05:.072,[head,...limbs]);batch(chair)
  return (time,o,e,speaking)=>{
   const mouth=speechPose(name)
   blink(time,mouth)

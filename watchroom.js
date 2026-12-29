@@ -303,7 +303,7 @@ export function watchroom(ship){
   const forward=camera.getWorldDirection(new T.Vector3()),center=new T.Vector3()
   const radius=.24*g.scale.x
   for(const operator of operators){
-   operator.localToWorld(center.set(0,1.17,.52))
+   operator.localToWorld(center.set(0,1.23,.52))
    operator.visible=center.sub(camera.position).dot(forward)>camera.near+radius
   }
  },

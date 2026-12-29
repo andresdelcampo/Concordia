@@ -112,7 +112,7 @@ function suits(parent){
  const leather=new T.MeshStandardMaterial({roughness:.7,metalness:.03})
  const poses={grip:{base:.95,middle:1.2,across:.95,bend:.55,lift:.1},brace:{base:.16,middle:.24,across:.3,bend:.12,spread:.05},
   ease:{base:.32,middle:.5,across:.45,bend:.25}}
- const gloves=Object.fromEntries(Object.entries(poses).map(([k,p])=>[k,Object.fromEntries([-1,1].map(d=>[d,mesh(gauntlet(d,.000315,p),leather,160)]))]))
+ const gloves=Object.fromEntries(Object.entries(poses).map(([k,p])=>[k,Object.fromEntries([-1,1].map(d=>[d,mesh(gauntlet(d,.000285,p),leather,160)]))]))
  const buffers=[...Object.values(gloves).flatMap(g=>Object.values(g)),round,square,sleeve,ring,glass,helmet,thighMesh,shin,trousers,launchJacket,...faces,...jackets]
  const contacts=new T.InstancedMesh(new T.CircleGeometry(1,16),
   new T.MeshBasicMaterial({transparent:true,opacity:.48,color:0x030916,depthWrite:false}),60)
@@ -164,10 +164,10 @@ function suits(parent){
   const forward=pose.launch?.hand===d
   const knee=bend(hip,ankle,new T.Vector3(forward?1.58*d:.1*d,forward?.85:.55,-1),.115*pose.leg,.111*pose.leg)
   segment(thighMesh,suit,hip,knee,.053*build,.04)
-  segment(shin,suit,knee,ankle,.041*build,0,.305,.092*pose.leg)
-  segment(sleeve,suit,knee,ankle,.042*build,0,.03,.055)
-  segment(shin,dark,knee,ankle,.039,0,.81,.072)
-  for(const at of [.6,.76,.88])segment(ring,0x303940,knee,ankle,.042,0,at,.004)
+  segment(shin,suit,knee,ankle,.038*build,0,.305,.092*pose.leg)
+  segment(sleeve,suit,knee,ankle,.04*build,0,.03,.055)
+  segment(shin,dark,knee,ankle,.035,0,.81,.072)
+  for(const at of [.6,.76,.88])segment(ring,0x303940,knee,ankle,.0365,0,at,.004)
   const pocket=hip.clone().lerp(knee,.42)
   const angle=Math.atan2(-knee.z,hip.y-knee.y)
   draw(square,suit,pocket.x+d*.025,pocket.y,pocket.z,.012,.043,.036,angle)
@@ -176,10 +176,10 @@ function suits(parent){
   skull.rotation.set(pitch??.16*lift,yaw-pose.yaw,0,'YXZ')
   skull.updateMatrix();joint.matrix.multiply(skull.matrix)
   // Rubber sole moulded to the boot rather than a flat plate under it.
-  draw(round,0x10161c,0,-.02,-.017,.037,.013,.077)
-  draw(round,dark,0,-.011,-.017,.038,.029,.074)
-  draw(round,dark,0,-.003,-.006,.037,.039,.052)
-  for(let j=0;j<3;j++)draw(square,0x394349,0,j*.006,-.031+j*.002,.024,.002,.004)
+  draw(round,0x10161c,0,-.02,-.02,.032,.013,.083)
+  draw(round,dark,0,-.011,-.02,.031,.028,.08)
+  draw(round,dark,0,-.003,-.006,.031,.037,.05)
+  for(let j=0;j<3;j++)draw(square,0x394349,0,j*.006,-.031+j*.002,.019,.002,.004)
   joint.updateMatrix()
   const upper=new T.Vector3(d*.049*build+sway,shoulder+d*.004*pose.gait-.008,-pose.lean-d*.054*twist)
   let glove
@@ -217,9 +217,9 @@ function suits(parent){
    const angle=d*(pose.launch.angle-.18*(1-pose.launch.duck))
    const finger=(x,y,z)=>new T.Vector3(hx+x,hy+y,hz+z)
    const tip=(l,z)=>finger(l*Math.sin(angle),l*Math.cos(angle),z)
-   draw(round,dark,hx,hy,hz,.036,.043,.039,0,-angle)
-   for(let j=0;j<4;j++)segment(round,0x263344,tip(.009,j*.008-.012),tip(j<2?.046-j*.004:.024,j*.008-.012),.01,.004)
-   segment(round,dark,glove,finger(.003*d,.036,-.007),.015,.005)
+   draw(round,dark,hx,hy,hz,.028,.034,.031,0,-angle)
+   for(let j=0;j<4;j++)segment(round,0x263344,tip(.007,j*.0062-.0093),tip(j<2?.04-j*.003:.02,j*.0062-.0093),.0078,.004)
+   segment(round,dark,glove,finger(.003*d,.029,-.006),.011,.005)
    return glove
   }
   const along=glove.clone().sub(elbow).normalize()
@@ -308,9 +308,9 @@ function suits(parent){
   }
   draw(ring,dark,0,.27,0,.114*build,.013,.082)
   draw(square,steel,0,.27,-.042,.022,.011,.005)
-  draw(ring,dark,sway,.415+breathe-drop,-lean,.057,.018,.058)
-  draw(ring,pilot?0xdd8538:suit,sway,.422+breathe-drop,-lean,.059,.006,.06)
-  if(pilot)for(let k=0;k<3;k++)draw(ring,0xffb957,sway,.426+k*.003+breathe-drop,-lean,.051,.002,.052)
+  draw(ring,dark,sway,.415+breathe-drop,-lean,.052,.018,.053)
+  draw(ring,pilot?0xdd8538:suit,sway,.422+breathe-drop,-lean,.053,.006,.054)
+  if(pilot)for(let k=0;k<3;k++)draw(ring,0xffb957,sway,.426+k*.003+breathe-drop,-lean,.047,.002,.048)
   // The pressure suit seals under the helmet on both sides of the handoff.
   const suited=pilot&&pose.helmetTime>=1,fitted=pilot||name
   draw(ring,suited?dark:skin,sway,.431+breathe-drop,-lean-.003,fitted?.03:.038,fitted?.024:.033,fitted?.031:.039)
