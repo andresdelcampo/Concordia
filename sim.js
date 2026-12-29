@@ -1,5 +1,4 @@
-import {spawnKilrathi} from './warband.js'
-import {combat,missionCombat} from './combat.js'
+import {combat,missionCombat,spawnKilrathi} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
 import {systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
@@ -57,7 +56,7 @@ function assign(a,type){
 // Commands are synchronous at tick boundaries, including while paused.
 export function command(w,id,c){
  const s=w.ships.find(a=>a.id===id)
- if(c?.type==='spawnKilrathi')return s?.kind==='carrier'&&spawnKilrathi(s,w.tick)
+ if(c?.type==='spawnKilrathi')return s?.kind==='carrier'&&spawnKilrathi(s,w.tick,complement(w,id))
  if(c?.type==='captain')return s?.kind==='carrier'&&captain(s,complement(w,id),w.tick,c,order=>command(w,id,order))
  const ok=execute(w,id,c)
  const visit=c?.type==='gettysburg'||c?.type==='station'||c?.type==='caernarvon'||

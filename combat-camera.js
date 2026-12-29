@@ -1,7 +1,7 @@
 import {Vector3,MathUtils} from 'three'
 import {traffic} from './traffic.js'
 import {names} from './patrol.js'
-import {raidAge} from './warband.js'
+import {raidAge,withdrawing} from './warband.js'
 
 const point=a=>new Vector3(a.x,a.y,a.z)
 const up=new Vector3(0,1,0)
@@ -72,12 +72,12 @@ export function combatShot(s,craft,aspect,shot){
   const live=group.ships.filter(a=>!a.gone)
   if(!live.length&&!blast)continue
   if(!mission){
-   if(raidAge(s,group)>110&&!blast)continue
-   if(elapsed>3&&!blast&&!live.some(a=>distance(a,s)<1250))continue
+   if(withdrawing(group,raidAge(s,group))&&!blast)continue
+   if(group.pilot==null&&elapsed>3&&!blast&&!live.some(a=>distance(a,s)<1250))continue
   }
   const route=mission?s.routes?.find(r=>r.start===group.route):null
   const victim=group.escort?traffic(s):null
-  const selected=group.ships[salvo?.enemy]??(!mission&&live.length?nearest(live,s):group.ships[0])
+  const selected=group.ships[salvo?.enemy]??(!mission&&live.length?nearest(live,craft[group.pilot]??s):group.ships[0])
   const enemy=!selected.gone?selected:nearest(live,selected)
   // If the attack shifts to the other flank, cut to that escort. A pan
   // across both transports would spend the shot looking at empty space.
@@ -87,11 +87,11 @@ export function combatShot(s,craft,aspect,shot){
   const target=changeSide?(enemy??new Vector3().fromArray(blast.to)):aim(group,live,selected,blast)
   const team=route?.team
   const pilots=craft.filter(a=>a.mode==='patrol'&&(mission?team===(a.i>>1):a.intercept))
-  const firing=craft[salvo?.fighter]
+  const firing=craft[salvo?.fighter??group.pilot]
   const pilot=pilots.find(a=>a.i%2===flank)??(firing?.mode==='patrol'?firing:pilots[0])
   const transport=victim?.[(flank??selected.victim??0)+1]
   const friend=pilot??transport??s
-  const start=mission?group.start:group.contactTick??salvo?.tick??t
+  const start=mission?group.start:group.spawnTick??group.contactTick??salvo?.tick??t
   const age=(t-start)/60
   const caption=group.escort?'Convoy defense':mission?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
   const subject=pilot?names[pilot.i>>1]+' flight':transport?.name??'TCS Concordia'
@@ -108,7 +108,12 @@ export function combatShot(s,craft,aspect,shot){
   // Show the actual attacker on approach, before changing to the
   // attack axis. At weapons range a fighter can be just a few pixels.
   const reveal=group.escort?age-1.6:age
-  if(enemy&&!enemy.capital&&reveal>=0&&reveal<2.6){
+  const flagship=group.spawnTick!=null&&live.find(a=>a.capital)
+  if(flagship&&age<1.6){
+   frame(flagship,friend,flagship.length,-1,aspect,shot)
+   cut.escort=caption+'  ·  '+flagship.name.split(' / ')[0]
+   cut.attacker=flagship.type
+  }else if(enemy&&!enemy.capital&&reveal>=0&&reveal<2.6){
    const h=enemy.h*Math.PI/180+.85+.35*reveal
    const center=point(enemy)
    const eye=new Vector3(Math.sin(h),.34,-Math.cos(h))

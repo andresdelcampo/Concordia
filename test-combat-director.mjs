@@ -51,3 +51,26 @@ for(const [type,caption] of [['watch','Carrier defense'],['navPatrol','Nav 1 int
  assert(framed/shots>.95,caption+' framed '+framed+'/'+shots)
  console.log(caption,type??'point defense',shots,'ticks with live fire, aftermath and return')
 }
+for(const type of ['patrol','navPatrol','fleet']){
+ const w=fresh(),s=w.ships[0],wing=complement(w,s.id)
+ assert(command(w,'cv',{type,value:type==='fleet'||undefined}))
+ for(let i=0;i<60*200;i++){
+  step(w)
+  if(type==='fleet'?s.routes.some(r=>r.task==='supply'&&r.leg===1):type==='navPatrol'?s.routes[0].phase==='enroute':w.tick>=32*60)break
+ }
+ s.spawnIndex=1
+ assert(command(w,'cv',{type:'spawnKilrathi'}))
+ const g=type==='patrol'?s.raid:s.skirmish
+ const pilot=wing[g.pilot??s.routes.find(r=>r.fighting).team*2]
+ assert.equal(g.ships[0].type,'fralthra')
+ assert.equal(g.ships.length,6)
+ assert.equal(render(w).attacker,'fralthra')
+ assert.equal(render(restore(JSON.stringify(w))).attacker,'fralthra')
+ assert(!command(w,'cv',{type:'spawnKilrathi'}))
+ assert.equal(s.spawnIndex,2)
+ if(type==='fleet')assert(g.escort&&g.ships.some(a=>a.victim===1))
+ else assert(g.ships.some(a=>Math.hypot(a.x-pilot.x,a.z-pilot.z)<600))
+ for(let i=0;i<600&&!g.exchange;i++)step(w)
+ assert(g.exchange,type)
+ console.log('Shortcut capital group and live engagement passed',type)
+}

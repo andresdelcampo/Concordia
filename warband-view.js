@@ -17,15 +17,22 @@ const model=type=>unpackWC2(kilrathi[type].capital?capships:fighters)[type]
 
 export function warbandModels(scene){
  const pool={},flash=jumpFlash(scene),eye=new Vector3(),draw=weapons(scene)
- for(const [type,{capital,length}] of Object.entries(kilrathi))
-  pool[type]=Array.from({length:(capital?0:4)+Math.max(...warbands.map(group=>group.filter(k=>k===type).length))},()=>{
+ function create(type){
+   const {capital,length}=kilrathi[type]
    const g=new Group(),packed=model(type),hull=wc2Mesh(packed,length)
    g.rotation.order='YXZ'
    g.add(hull);scene.add(g);g.visible=false
    const drive=kilrathiDrive(hull,packed.engines,capital)
    return {g,hull,drive}
-  })
- const all=Object.values(pool).flat()
+ }
+ const all=[]
+ function add(type){
+  const entry=create(type)
+  all.push(entry)
+  return entry
+ }
+ for(const [type,{capital}] of Object.entries(kilrathi))
+  pool[type]=Array.from({length:(capital?0:4)+Math.max(...warbands.map(group=>group.filter(k=>k===type).length))},()=>add(type))
  return {
   // Draw every hull once behind the startup screen, so that none stutters in.
   warm(on){for(const {g} of all){g.visible=on;g.traverse(m=>m.frustumCulled=!on)}},
@@ -38,7 +45,7 @@ export function warbandModels(scene){
     const n=used[a.type]=(used[a.type]??-1)+1
     const wreck=a.destroyed&&effects.find(e=>e.blast&&e.name===a.name&&e.life>e.duration*.72)
     if(a.gone&&!wreck)continue
-    const {g,hull,drive}=pool[a.type][n]
+    const {g,hull,drive}=pool[a.type][n]??=add(a.type)
     g.visible=true
     g.position.set(a.x,a.y,a.z)
     const tumble=wreck?1-wreck.life/wreck.duration:0

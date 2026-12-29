@@ -16,8 +16,22 @@ import {jumpTime} from './traffic.js'
  advance(world,16)
  const scheduled=carrier.raid
  assert(spawn())
- advance(world,16)
+ assert.deepEqual(carrier.raid.ships.map(a=>a.type),warbands[3])
+ assert(carrier.raid.ships.every(a=>Math.hypot(a.x-carrier.x,a.z-carrier.z)<1200))
+ advance(world,39)
  assert.equal(carrier.raid,scheduled)
+}
+{
+ const w=fresh(),s=w.ships[0],remaining=new Set(warbands.map(a=>a.join()))
+ while(remaining.size){
+  assert(command(w,'cv',{type:'spawnKilrathi'}))
+  const {mission,nav,ships}=s.raid
+  const types=ships.map(a=>a.type)
+  assert(remaining.delete(types.join()))
+  assert(encounters.some(([m,n],i)=>m===mission&&n===nav&&warbands[i].join()===types.join()))
+  delete s.raid
+ }
+ assert.equal(s.spawnIndex,0)
 }
 assert.equal(encounters.length,67)
 assert.deepEqual(warbands[0],['sartha','sartha','sartha'])

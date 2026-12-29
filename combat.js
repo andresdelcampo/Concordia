@@ -1,4 +1,4 @@
-import {arrives,cycle,stays,raidAge,spawnRaid,jumpPose,missionGroup} from './warband.js'
+import {arrives,cycle,stays,withdrawing,raidAge,spawnRaid,shortcutGroup,jumpPose,missionGroup} from './warband.js'
 import {specs} from './wc2-data.js'
 import {traffic,convoyStage,transportHulls} from './traffic.js'
 import {systemOf} from './systems.js'
@@ -124,6 +124,45 @@ function resolveShots(group,s,craft,emit,route){
  }
 }
 
+const ready=a=>a.mode==='patrol'&&a.u>1.6&&!a.fault&&!a.battle?.disabled
+export function spawnKilrathi(s,tick,craft){
+ const r=s.raid
+ if(s.jump||s.skirmish||r?.spawnTick!=null||r?.effects.length||
+    r?.ships.some(a=>!a.gone&&range(a,s)<1500))return false
+ const route=s.routes?.find(r=>!r.reason&&!r.station&&r.task!=='identify'&&r.phase!=='launch'&&
+  (r.task!=='supply'||r.leg===1&&convoyStage(s)?.stage==='transit'))
+ if(route){
+  const flight=pair(craft,route.team)
+  if(flight.every(ready)){
+   const group=s.skirmish=shortcutGroup(s,tick,flight[0])
+   const escort=route.task==='supply'
+   if(escort){
+    delete s.fleet.ports[s.system].attack
+    route.engaged=route.leg
+   }
+   for(const a of group.ships){
+    a.local=true
+    a.name+=' / '+(escort?'Convoy':'Nav '+(route.leg+1))
+   }
+   deploy(group,escort?traffic(s).slice(1,3):flight,tick,route,flight)
+   route.fighting=true
+   return true
+  }
+ }
+ const wing=craft.filter(a=>ready(a)&&a.mission==='patrol'&&!routeFor(s,a)&&!craft[a.i^1]?.fault)
+ const origin=wing.length?wing[(s.spawnIndex??0)%wing.length]:s
+ // Park a distant scheduled raid until the shortcut encounter clears.
+ if(r)s.raids.records[s.system]=r
+ const group=s.raid=shortcutGroup(s,tick,origin)
+ group.warned=true
+ if(origin!==s){
+  group.pilot=origin.i
+  group.contactTick=tick
+  for(const a of group.ships)a.local=true
+ }
+ return true
+}
+
 export function combat(s,craft,emit){
  const t=s.sectorTick,seconds=t/60-arrives,n=Math.floor(seconds/cycle)
  for(const a of craft){
@@ -136,7 +175,7 @@ export function combat(s,craft,emit){
  }
  if(s.raid?.spawnTick!=null){
   const r=s.raid
-  if(raidAge(s,r)>=130||r.kills===r.ships.length&&!r.effects.length)delete s.raid
+  if(raidAge(s,r)>=62||r.kills===r.ships.length&&!r.effects.length)delete s.raid
  }
  if(s.raid?.spawnTick==null){
   if(seconds<0||seconds-n*cycle>=stays){delete s.raid;return}
@@ -159,7 +198,7 @@ export function combat(s,craft,emit){
   r.warned=true
   emit('raidWarning',s.id)
  }
- const withdraw=age>110
+ const withdraw=withdrawing(r,age)
  for(const [i,a] of r.ships.entries()){
   if(a.destroyed)continue
   const defender=nearest(a,wing.filter(f=>!f.battle?.disabled))
@@ -186,7 +225,7 @@ export function combat(s,craft,emit){
   if(state.disabled||withdraw)continue
   const targets=live.filter(b=>!jumpPose(b,age).gone&&(!protectedHull(b)||state.torps))
   const b=nearest(a,targets.filter(b=>!b.capital))??nearest(a,targets)
-  if(!b||range(b,s)>1450||range(a,b)>1600)continue
+  if(!b||r.pilot==null&&range(b,s)>1450||range(a,b)>1600)continue
   const d=range(a,b),lead=Math.min(.9,d/480)
   a.intercept=point(b).map((v,i)=>v-point(a)[i]+lead*([b.vx,b.vy,b.vz][i]-[s.vx,0,s.vz][i]))
   if(state.cool>t||d>480||Math.abs(turn(a,b))>22)continue
@@ -214,7 +253,7 @@ function deploy(group,targets,t,route,flight){
  group.escort=route.task==='supply'
  group.ships.forEach((a,i)=>{
   const b=targets[i%2],angle=(flight[i%2].h+(i%2?-1:1)*(group.escort?30+i*16:48+i*7))*rad
-  const reach=group.escort?620:450
+  const reach=a.capital?850:group.escort?620:450
   a.x=b.x+reach*Math.sin(angle)
   a.z=b.z-reach*Math.cos(angle)
   a.y=b.y+45+i*18
@@ -272,16 +311,17 @@ export function missionCombat(s,craft,emit){
   if(a.destroyed)continue
   const b=targets[i%targets.length]
   steer(a,b,t,i,false,age+24)
-  if(a.cool>t||range(a,b)>(group.escort?290:245)||Math.abs(turn(a,b))>24)continue
-  a.cool=t+60
-  if(group.escort)hit(group,a,b,t,24)
+  if(a.cool>t||range(a,b)>(a.capital?740:group.escort?290:245)||!a.capital&&Math.abs(turn(a,b))>24)continue
+  a.cool=t+(a.capital?120:60)
+  if(group.escort)hit(group,a,b,t,a.capital?9:24)
   else if(!b.battle.disabled)hit(group,a,b,t,10)
  }
  for(const a of defenders){
   const home=group.escort?targets[a.i%2]:a
-  const targetsInRange=group.ships.filter(e=>!e.destroyed&&range(a,e)<=540)
+  const available=group.ships.filter(e=>!e.destroyed&&(!protectedHull(e)||a.battle.torps))
+  const targetsInRange=available.filter(e=>range(a,e)<=540)
   const threat=group.escort&&nearest(home,targetsInRange.filter(e=>e.victim===a.i%2))
-  const b=threat||nearest(home,targetsInRange)||nearest(home,group.ships.filter(e=>!e.destroyed))
+  const b=threat||nearest(home,targetsInRange)||nearest(home,available)
   if(!b||a.battle.disabled)continue
   const d=range(a,b)
   const lead=Math.min(.65,d/460)
@@ -293,9 +333,11 @@ export function missionCombat(s,craft,emit){
    const k=Math.min(1,63/Math.max(1,Math.hypot(...chase)))
    a.intercept=chase.map((v,i)=>v*k+[home.vx-s.vx,0,home.vz-s.vz][i])
   }else a.intercept=chase
-  if(t<a.battle.cool||d>(group.escort?360:245)||Math.abs(turn(a,b))>23)continue
-  hit(group,a,b,t,group.escort?40:20)
-  a.battle.cool=t+(group.escort?21:15)
+  const torp=b.capital&&a.battle.torps>0
+  if(t<a.battle.cool||d>(torp?480:group.escort?360:245)||Math.abs(turn(a,b))>23)continue
+  if(torp)a.battle.torps--
+  hit(group,a,b,t,torp?450:group.escort?40:20,torp)
+  a.battle.cool=t+(torp?240:group.escort?21:15)
  }
  if(group.kills===group.ships.length||age>=(group.escort?30:20)){
   group.done=true

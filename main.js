@@ -5,7 +5,7 @@ import {asteroidField} from './asteroids.js'
 import {captainOrders} from './captain.js'
 import {signal} from './command-watch.js'
 import {traffic,waypoints} from './traffic.js'
-import {warband,raiders,detectedRaiders} from './warband.js'
+import {warband,raiders,detectedRaiders,kilrathi} from './warband.js'
 import {warbandModels,raiderSpan} from './warband-view.js'
 import {directive,fleetActive} from './fleet-orders.js'
 import {trafficModels,cameraDistances} from './traffic-view.js'
@@ -849,7 +849,11 @@ window.onkeydown=e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
   if(command(world,s.id,{type:'spawnKilrathi'})){
    $('director').click()
-   announce('Three Sartha inbound'+(paused?' / Resume to engage':''))
+   const group=s.skirmish??s.raid
+   const counts={}
+   for(const a of group.ships)counts[a.type]=(counts[a.type]??0)+1
+   const ships=Object.entries(counts).map(([type,n])=>n+' × '+kilrathi[type].name).join(' + ')
+   announce(ships+' inbound'+(paused?' / Resume to engage':''))
   }else announce(s.jump?'Jump in progress':'Kilrathi encounter already active')
   return
  }

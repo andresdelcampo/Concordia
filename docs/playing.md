@@ -42,7 +42,7 @@ Tolwyn sends Concordia to systems with the fewest deliveries. Angel selects a re
 
 **Y** or **Traffic** cycles through local traffic. Gwynedd, Ghorah Khar and Pembroke have fixed stations. In Niven, Heaven's Gate and Tesla a relief cruiser jumps in to receive each escorted convoy and departs after the transfer. Relayed distress calls bring in a cruiser and its auxiliary. Drag and scroll to inspect them. **3** shows their positions on the tactical chart. **L** shows nearby traffic on the bridge. Crew reports include shared missions, friendships, rest and commendations. The rest clock affects automatic assignments only.
 
-**Shift+K** temporarily spawns three Sartha near Concordia and switches to Director. This is live combat with normal damage. Wait for any current fight or jump to finish before using it again.
+**Shift+K** cycles through distinct WC2 formations, including capital ships with their original escorts. It switches to Director and places the encounter near an active convoy or nav patrol, otherwise near airborne defenders or Concordia. The rotation is saved with the game. This is live combat with normal damage. Wait for any current fight or jump to finish before using it again.
 
 **Kilrathi raids** begin with an inbound warning. Press **P** to start Carrier Defense or **F** to launch the wing from an idle deck. Fighters patrolling near Concordia intercept automatically. Fighters on a mission handle threats along their route. Emergency escorts stay with their wingman. Press **K** repeatedly to follow surviving enemies. On the tactical chart (**3**), red fighters and orange capital ships show remaining shield and armor points in that order.
 

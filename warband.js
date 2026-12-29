@@ -20,19 +20,24 @@ const byId=Object.fromEntries(Object.keys(kilrathi).map(k=>[specs[k].id,k]))
 const series=[[1,12],[2],[3,9],[5],[4,10],[6,11]]
 const pools=series.map(list=>encounters.filter(([m])=>list.includes(m>>2)))
 export const warbands=encounters.map(([, ,ids])=>ids.map(id=>byId[id]))
+export const withdrawing=(r,age)=>r.spawnTick!=null?age>54:age>110
 export const raidAge=(s,r)=>r.spawnTick==null?s.sectorTick/60-arrives-r.n*cycle:24+((s.sectorTick??0)-r.spawnTick)/60
 
-// Temporary Shift+K encounter. Park distant scheduled contacts in the same
-// per-system record used by a departing carrier until the test wave clears.
-export function spawnKilrathi(s,tick){
- const r=s.raid
- if(s.jump||s.skirmish&&!s.skirmish.done||r?.spawnTick!=null||r?.effects.length||
-    r?.ships.some(a=>!a.gone&&Math.hypot(a.x-s.x,a.z-s.z)<1500))return false
- if(r)s.raids.records[s.system]=r
- const [mission,nav,ids]=encounters[0]
- s.raid=formation(s,0,mission,nav,ids,850)
- s.raid.spawnTick=tick
- return true
+// Shift+K samples whole encounter records. Repeated compositions across
+// campaign missions get one turn, with fighter and capital groups interleaved.
+const unique=encounters.filter(([, ,ids],i)=>encounters.findIndex(e=>e[2].join()===ids.join())===i)
+const heavy=record=>record[2].some(id=>kilrathi[byId[id]].capital)
+const fighters=unique.filter(e=>!heavy(e)),capitals=unique.filter(heavy)
+const rotation=Array.from({length:Math.max(fighters.length,capitals.length)},(_,i)=>
+ [fighters[i],capitals[i]]).flat().filter(Boolean)
+
+export function shortcutGroup(s,tick,origin){
+ const index=s.spawnIndex??0
+ const [mission,nav,ids]=rotation[index]
+ s.spawnIndex=(index+1)%rotation.length
+ const group=formation(s,0,mission,nav,ids,origin)
+ group.spawnTick=tick
+ return group
 }
 
 export function warband(s){
@@ -67,18 +72,20 @@ export function missionGroup(s,r){
  return group
 }
 
-function formation(s,n,mission,nav,ids,fighterRange=6300){
- const count={},angle=(s.h+12*(n%2?1:-1))*Math.PI/180
+function formation(s,n,mission,nav,ids,origin){
+ const center=origin??s
+ const capitals=ids.filter(id=>kilrathi[byId[id]].capital).length
+ const count={},angle=(center.h+12*(n%2?1:-1))*Math.PI/180
  const ships=ids.map((id,i)=>{
   const type=byId[id],{name,kind,length,capital=false}=kilrathi[type]
   const num=count[type]=(count[type]??0)+1
-  const side=(i-(ids.length-1)/2)*(capital?190:65)
-  const ahead=capital?3600:fighterRange
+  const side=origin&&capital?(i-(capitals-1)/2)*380:(i-(ids.length-1)/2)*(capital?190:65)
+  const ahead=origin?(capital?1020:origin===s?850:560):capital?3600:6300
   const {shield,armor}=specs[type]
   return {type,kind,length,capital,hostile:true,canJump:capital||type==='grikath',
    name:'Kilrathi '+name+' '+num,tag:name[0]+num,
-   x:s.x+ahead*Math.sin(angle)+side*Math.cos(angle),y:capital?285:120+i*22,
-   z:s.z-ahead*Math.cos(angle)+side*Math.sin(angle),h:(s.h+180)%360,
+   x:center.x+ahead*Math.sin(angle)+side*Math.cos(angle),y:(origin?.y??0)+(capital?285:120+i*22),
+   z:center.z-ahead*Math.cos(angle)+side*Math.sin(angle),h:(center.h+180)%360,
    vx:0,vy:0,vz:0,pitch:0,bank:0,shield,armor,cool:0}
  })
  return {system:s.system,n,mission,nav,ships,effects:[],kills:0}
