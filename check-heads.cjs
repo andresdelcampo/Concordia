@@ -81,7 +81,7 @@ const code=require('esbuild').buildSync({stdin:{resolveDir:process.cwd(),content
    for(const side of [-1,1]){
     let width=0
     for(let i=0;i<p.count;i++)if(p.getY(i)<.07)width=Math.max(width,side*p.getX(i))
-    if(width<(name==='Sparks'?.095:.07))throw Error(name+' missing hair below ear')
+    if(width<(name==='Sparks'?.13:.08))throw Error(name+' missing hair below ear')
    }
   }
   if(!projected)throw Error(name+' missing portrait projection')

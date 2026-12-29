@@ -125,7 +125,7 @@ export function deckPose(path,progress,steps,time,id,load=0){
 }
 
 export function ridingPose(handle,time,id,load){
- const pose=deckPose(()=>({x:handle.x-.161,z:handle.z,yaw:-Math.PI/2}),0,2,time,id,load)
+ const pose=deckPose(()=>({x:handle.x-.147,z:handle.z,yaw:-Math.PI/2}),0,2,time,id,load)
  const foot=pose.foot
  pose.hip.y+=.047-.014*Math.abs(load)
  pose.foot=d=>{

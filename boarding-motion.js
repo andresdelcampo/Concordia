@@ -84,14 +84,14 @@ export function boardingPose(t,h,x=0,z=0,y=0,drop=0,ladderOffset=0){
   hip.x=lerp(hip.x,-.06,ease(s,9.1,10))
   hip.x=lerp(hip.x,0,ease(s,10,11))
   // Fold down to the sill first, so a hand can carry weight on each rim.
-  hip.y=lerp(hip.y,h+.15,ease(s,8.7,9.6))
+  hip.y=lerp(hip.y,h+.12,ease(s,8.7,9.6))
   // Never stand up on the seat: crouch over it with the weight on both
   // hands on the rims, then lower on the arms while the boots slide forward.
   hip.y=lerp(hip.y,inside+.15,ease(s,10.2,11.1))
   hip.y=lerp(hip.y,inside-.006,lower)
   hip.z=lerp(hip.z,.035,lower)
  }
- const lean=.012+.014*climb+.082*ease(s,8.4,9.5)*(1-ease(s,11.2,12.6))+.012*ease(s,10.2,11)*(1-ease(s,11.6,12.7))
+ const lean=.012+.014*climb+.115*ease(s,8.4,9.5)*(1-ease(s,11.2,12.6))+.012*ease(s,10.2,11)*(1-ease(s,11.6,12.7))
   // Each rise on the steps is pushed from the lower leg: tip in, then stand up.
   +.011*climb*Math.sin(Math.PI*u)
  const grip=k=>{
@@ -107,13 +107,15 @@ export function boardingPose(t,h,x=0,z=0,y=0,drop=0,ladderOffset=0){
   const from=grip(Math.max(0,Math.min(k-2,7))),to=grip(at)
   const m=ease(p,.05,.7)
   const ladder=v(lerp(from.x,to.x,m),lerp(from.y,to.y,m)+.02*Math.sin(Math.PI*m),d*.135)
-  const rest=v(hip.x+.044+d*.073*arc,hip.y-.032,d*.084)
+  const rest=v(hip.x+.036+d*.058*arc,hip.y-.017,d*.08)
+  // Hold the stile no higher than a bent arm can reach.
+  ladder.y=Math.min(ladder.y,hip.y+.185)
   const p0=rest.lerp(ladder,ease(s,-1+d*.16,.42+d*.16))
   // Top rails while stepping off, then the canopy rims either side.
   p0.lerp(v(-.37,h+.143,d*.135),ease(s,7.1+d*.2,8+d*.2))
-  p0.lerp(v(-.13,h+.014,d<0?.05:-.09),ease(s,8.2+d*.1,9.2+d*.1))
-  if(d>0)p0.lerp(v(.128,h+.014,-.02),ease(s,9.7,10.4))
-  p0.lerp(v(d*.13,h-.01,.03),ease(s,10.5,11.6))
+  p0.lerp(v(-.13,h+.014,d<0?-.045:-.13),ease(s,8.2+d*.1,9.2+d*.1))
+  if(d>0)p0.lerp(v(.128,h+.014,-.1),ease(s,9.7,10.4))
+  p0.lerp(v(d*.13,h-.01,-.055),ease(s,10.5,11.6))
   return p0.lerp(v(d*.062,h+.106-drop,-.11),ease(s,11.8+d*.12,12.9))
  }
  // How the glove meets what it holds: fingers around the stiles and top rails,

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {coiffure} from './crew-materials.js'
+import {styleLocks} from './hair-locks.js'
 import {tresses,grown} from './tresses.js'
 
 // Distance from eye line to the roots in the reference image (pixels),
@@ -20,7 +21,7 @@ const styles={
  Park:[208,13,9,.56,0x231a16,'wave'],
  Costa:[219,15,11,-.37,0x34211c,'bob'],
  Iqbal:[191,10,7,0,0x241d1c,'coil'],
- Shaw:[196,13,9,.65,0x7d756f,'wave']
+ Shaw:[196,13,9,.65,0x655b55,'wave']
 }
 const {sin,cos,PI}=Math
 const smooth=T.MathUtils.smoothstep
@@ -61,6 +62,7 @@ export function groom(name,geo,photo,atlas){
  const [rise,volume,temple,sweep,tint,cut]=styles[name]
  const tied=cut==='tied',coil=cut==='coil',radius=scalp(geo)
  const {cx,eye,eyeHeight,mm}=photo
+ const full=grown(name)
  const vertices=[],uv=[],indices=[],weights=[]
  const cols=160,rows=42
  // Vary where the roots begin around the temples, under the ear and
@@ -93,13 +95,13 @@ export function groom(name,geo,photo,atlas){
   const r=radius(a,phi)
   const crown=smooth(t,.06,.65),hairline=smooth(t,0,.29)
   // Strands bring their own volume, so the base under them stays low.
-  const height=grown(name)?1.6:T.MathUtils.lerp(temple,volume,crown)
-  const wave=grown(name)?0:coil?1.8*sin(79*a+23*t)*cos(90*t):
+  const height=full?1.6:T.MathUtils.lerp(temple,volume,crown)
+  const wave=full?0:coil?1.8*sin(79*a+23*t)*cos(90*t):
    1.65*sin(17*a+9*t)+1.2*sin(29*a-19*t)+.62*cos(51*a+25*t)
-  const quiff=cut==='wave'&&!grown(name)?5.7*smooth(t,.12,.32)*(1-smooth(t,.35,.8))*(1-smooth(Math.abs(a-sweep*.5),0,1.3)):0
+  const quiff=cut==='wave'&&!full?5.7*smooth(t,.12,.32)*(1-smooth(t,.35,.8))*(1-smooth(Math.abs(a-sweep*.5),0,1.3)):0
   const lift=hairline*(height+wave*(1-crown)+quiff)-.48+extra
   const d=r+lift,radial=sin(phi)*d
-  const x=radial*sin(a)+(grown(name)?0:sweep*8*crown),y=center+d*cos(phi),z=-radial*cos(a)
+  const x=radial*sin(a)+(full?0:sweep*8*crown),y=center+d*cos(phi),z=-radial*cos(a)
   // Sample the original hairline and temples before the crown leaves
   // the source frame. Fade into combed fibres over the unobserved back.
   const U=cx-x/mm*(1-.062*smooth(b,.66,1.19)),V=eye-(y-eyeHeight)/mm
@@ -113,7 +115,7 @@ export function groom(name,geo,photo,atlas){
    const t=j/rows,[x,y,z,u,v,w]=point(a,t)
    vertices.push(x*.001,y*.001,z*.001)
    uv.push(u/1254,1-v/1254)
-   weights.push(grown(name)?0:w,a,t)
+   weights.push(full?0:w,a,t)
    const k=vertices.length/3-1,q=k-rows-1
    if(i&&j)indices.push(q-1,q,k,k,k-1,q-1)
   }
@@ -123,21 +125,22 @@ export function groom(name,geo,photo,atlas){
  shell.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  shell.setAttribute('groom',new T.Float32BufferAttribute(weights,3))
  shell.setIndex(indices);shell.computeVertexNormals()
- // Grown hair needs only a shaded base to show between the strands.
- const long=['loose','tied'].includes(grown(name))
- const under=long?new T.Color(tint).multiplyScalar(.3):tint
  const material=coiffure(new T.MeshStandardMaterial({map:atlas,roughness:.7,side:T.DoubleSide}),
-  under,sweep,coil,name==='Shaw')
+  full?new T.Color(tint).multiplyScalar(.55):tint,sweep,coil,name==='Shaw')
  const hair=new T.Mesh(shell,material)
  hair.name='hair'
+ let seed=name.charCodeAt(0)*7159
+ if(full){
+  tresses(hair,name,base,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),{radius,root})
+  return hair
+ }
  // Taper individual locks over the contour, with a second layer of
  // shorter flyaways. Their roots are below the surface of the scalp.
  const v=[],colors=[],idx=[]
- let seed=name.charCodeAt(0)*7159
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- const kind=grown(name)
- if(kind)tresses(hair,name,base,random,{radius,root})
- for(let i=0;i<(kind?0:1740);i++){
+ if(cut==='bob'||name==='Tolwyn')
+  styleLocks(hair,name,base,random,{v,colors,idx})
+ for(let i=0;i<1740;i++){
   const templeLock=i>=1270
   const a=templeLock?(i%2?1:-1)*(.73+random()*.66):(random()-.5)*(i<870?2.7:2*PI)
   const side=smooth(Math.abs(a),.68,1.23)
@@ -173,10 +176,26 @@ export function groom(name,geo,photo,atlas){
  strands.setAttribute('position',new T.Float32BufferAttribute(v,3))
  strands.setAttribute('color',new T.Float32BufferAttribute(colors,4))
  strands.setIndex(idx);strands.computeVertexNormals()
- if(!idx.length)return hair
  const fiber=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72,
   transparent:true,opacity:.68,depthWrite:false})
  fiber.forceSinglePass=true
  hair.add(new T.Mesh(strands,fiber))
+ if(tied){
+  // Wind the gathered hair toward the centre of the knot behind the head.
+  const knot=new T.SphereGeometry(1,112,68)
+  const p=knot.attributes.position,tones=[]
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(y,x)+z*1.7
+   const r=1+(.062*sin(a*8)+.027*sin(a*15))*(1-z*z)-.22*Math.max(z,0)**15
+   p.setXYZ(i,x*r*.045,y*r*.037,z*r*.036)
+   const tone=.81+.18*sin(a*8)+.13*cos(a*15)+.25*random()
+   tones.push(tone,tone,tone)
+  }
+  knot.computeVertexNormals()
+  knot.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+  const bun=new T.Mesh(knot,new T.MeshStandardMaterial({color:tint,vertexColors:true,roughness:.68}))
+  bun.position.set(0,.067,.098)
+  hair.add(bun)
+ }
  return hair
 }

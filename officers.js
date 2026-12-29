@@ -10,6 +10,7 @@ import {textile,flesh} from './crew-materials.js'
 import {hand as sculpted,reach,thumbPose} from './hands.js'
 import {typing} from './typing.js'
 import {deck,keyAt} from './keyboard.js'
+import {garment,board,emblem,pocket} from './sewing.js'
 const cloth=textile(0x214784)
 const braid=0xc89b50,graphite=0x121921,pad=0x202935
 const materials=new Map()
@@ -127,23 +128,22 @@ function collar(torso,name,y){
  batch(g)
 }
 
+// Soft boards from the collar to the point of the shoulder, five centimetres
+// wide, with the rank woven across the outer end.
+function boards(root,cloth,name,y=0){
+ const flying=pilots.some(p=>p[1]===name),tech=name==='Sparks',admiral=name==='Tolwyn'
+ const count=admiral?4:name==='Angel'||name==='Shaw'?3:2
+ const mat=board(flying?'#262b35':'#142743',tech?'#91d5e5':flying?'#79818f':'#d0a04c',count)
+ for(const d of [-1,1])cloth.patch(root,mat,(u,v)=>{
+  const x=d*(.084+.08*u),z=-.011+(v-.5)*(.05-.006*u)
+  return [new T.Vector3(x+d*.05,y+.4,z),new T.Vector3(x,y-.1,z)]
+ },{nu:18,nv:8,lift:.0032})
+}
+
 // Fitted shoulder webbing, shirt hardware and embroidered wings.
 function insignia(parent,name){
  const flying=pilots.some(p=>p[1]===name),tech=name==='Sparks',admiral=name==='Tolwyn'
  for(const d of [-1,1]){
-  const pad=group(parent,d*.151,flying?-.087:-.076,0)
-  pad.rotation.z=-d*(flying?.24:.35)
-  if(!flying)pad.scale.set(.76,.8,.76)
-  rounded(pad,textile(flying?0x262b35:0x142743),0,0,0,.114,.021,.127,.007)
-  for(const z of [-.061,.059])cord(pad,flying?0x777777:braid,.0015,[[-.051,.008,z],[0,.01,z],[.051,.008,z]])
-  const count=admiral?4:name==='Angel'||name==='Shaw'?3:2
-  for(let i=0;i<count;i++){
-   const x=(.039-i*.016)*d
-   box(pad,tech?0x91e5f5:flying?0x6a7280:gilt,x,.011,0,.01,.003,.119)
-   box(pad,tech?0x91e5f5:flying?0x6a7280:gilt,x,.003,-.064,.01,.015,.003)
-  }
-  oval(pad,gilt,-.035*d,.013,-.033,.008,.005,.008)
-  batch(pad)
   if(flying){
    const path=[[.145*d,-.067,.006],[.132*d,-.075,-.057],[.114*d,-.114,-.099],[.1*d,-.21,-.125]]
    cord(parent,textile(0x1d2534),.021,path)
@@ -246,6 +246,7 @@ export function bust(root,name){
  insignia(jacket,name)
  batch(jacket)
  tailor(jacket,.576)
+ boards(jacket,garment(jacket,jacket.children.filter(m=>m.material===clothColor)),name,-.076)
  const head=group(root)
  const actor=portrait(head,name)
  const helmet=flying?flightHelmet(head,name):null
@@ -305,18 +306,15 @@ export function officer(parent,i,press){
  batch(back)
  const torso=group(chair,0,.51,0),seatMatrix=new T.Matrix4().makeTranslation(0,0,.65)
  torso.scale.set([1,.89,.91,.91,1.04,1.02][i],[1,.98,1,.99,1.02,1.05][i],1)
- shape(torso,cloth,[[-.013,.172,.12],[.063,.176,.117],[.102,.159,.112],[.128,.168,.126],
+ const body=shape(torso,cloth,[[-.013,.172,.12],[.063,.176,.117],[.102,.159,.112],[.128,.168,.126],
   [.159,.158,.114],[.213,.16,.118],[.318,.181,.126],[.382,.198,.129],[.427,.216,.12],
   [.464,.218,.099],[.485,.199,.085],[.509,.139,.075],[.527,.075,.061]],.039)
  shape(torso,flesh(new T.Color(skin).lerp(new T.Color(0xf0b08c),.5),name+' neck',false),[[.47,.066,.06,.004],[.5,.047,.043,.001],[.525,.04,.037,-.003],[.55,.036,.033,-.003]])
  collar(torso,name,.576)
  const badges=group(torso,0,.576,-.018)
  insignia(badges,name);batch(badges)
- cord(torso,0x0d203d,.003,[[0,.133,.125],[0,.276,.123],[0,.414,.129],[0,.5,.082]])
  const head=group(torso,0,.576,-.033)
  const {blink}=portrait(head,name)
- cord(torso,0x122747,.005,[[0,.12,-.125],[0,.3,-.127],[0,.42,-.128],[0,.515,-.083]])
- for(let j=0;j<4;j++)tube(torso,braid,0,.212+j*.065,-.132,.005,.005,.004,10)
  // Hands in proportion to the narrower frames.
  const slim=['Costa','Edmond','Angel'].includes(name)
  const palms=flesh(skin,name)
@@ -325,33 +323,16 @@ export function officer(parent,i,press){
   oval(chair,cloth,d*.107,.55,-.179,.092,.091,.264)
   oval(chair,graphite,d*.107,.313,-.387,.077,.243,.081)
   rounded(chair,graphite,d*.107,.071,-.436,.154,.118,.292,.05)
-  cord(torso,0x49658b,.003,[[0,.416,.129],[d*.09,.419,.115],[d*.168,.447,.072],[d*.211,.448,.03]])
-  // Double-stitched shoulder yoke, gold piping and the curved side seam.
-  cord(torso,braid,.002,[[0,.427,.126],[d*.087,.431,.113],[d*.159,.453,.076],[d*.207,.452,.031]])
-  cord(torso,0x162e59,.003,[[d*.115,.159,.079],[d*.124,.29,.089],[d*.128,.374,.102],[d*.139,.437,.086]])
-  for(let j=0;j<3;j++)cord(torso,0x1b3970,.003,[
-   [d*.176,.324-j*.028,.024],[d*.145,.315-j*.03,.074],[d*.104,.309-j*.038,.103]])
-  // Chest pockets, stitched flaps and collar tabs.
-  const pocket=group(torso,d*.089,.354,-.112)
-  pocket.rotation.y=-d*.35
-  rounded(pocket,0x1d407a,0,0,0,.112,.115,.014,.006)
-  rounded(pocket,cloth,0,.046,-.009,.115,.032,.012,.005)
-  tube(pocket,braid,0,.04,-.017,.006,.006,.004)
-  if(d===1)for(let k=0;k<4;k++)box(pocket,[0x9c382d,braid,0x4e9c9b,0xbbcac7][k],k*.021-.032,.081,-.009,.02,.012,.007)
-  batch(pocket)
-  cord(torso,braid,.0025,[[0,.438,-.122],[d*.091,.434,-.111],[d*.154,.451,-.079],[d*.193,.458,-.039]])
   const arm=group(torso,d*.169,.425,0),limb=slim?.9:1
   // Deltoid, a flatter biceps and a sleeve that gathers at the elbow.
-  shape(arm,cloth,[[-.309,.03,.033],[-.287,.043,.047],[-.262,.041,.046],[-.241,.044,.049],
+  const sleeve=shape(arm,cloth,[[-.309,.03,.033],[-.287,.043,.047],[-.262,.041,.046],[-.241,.044,.049],
    [-.205,.042,.047],[-.135,.046,.053],[-.075,.049,.056],[-.025,.052,.059],[.012,.049,.055],[.033,.036,.042],[.046,.004,.012]]
    .map(([y,w,h])=>[y,w*limb,h*limb]),.045)
-  const patch=group(arm,d*.0485*limb,-.091,0)
-  patch.scale.setScalar(.86)
-  patch.rotation.y=d*Math.PI/2
-  rounded(patch,graphite,0,0,0,.079,.073,.008,.004)
-  for(const side of [-1,1])box(patch,braid,side*.016,.003,.006,.034,.007,.004).rotation.z=side*.37
-  box(patch,0xaec6cb,0,-.011,.006,.012,.028,.004)
-  batch(patch)
+  // The emblem sits a hand's breadth below the shoulder seam.
+  garment(arm,[sleeve]).patch(arm,emblem(),(u,v)=>{
+   const h=-.112+.056*v,z=(d*(.5-u))*.048
+   return [new T.Vector3(d*.2,h,z),new T.Vector3(0,h,z)]
+  },{lift:.0014})
   const fore=group(arm,0,-.279,0)
   shape(fore,cloth,[[-.251,.033,.031],[-.206,.036,.035],[-.167,.038,.038],[-.13,.041,.041],
    [-.073,.045,.045],[-.044,.043,.044],[-.021,.045,.046],[.01,.041,.042],[.034,.012,.013]]
@@ -365,8 +346,31 @@ export function officer(parent,i,press){
   batch(fore);batch(arm);fore.add(hand)
   arms.push({arm,fore,hand,d})
  }
+ const limbs=arms.map(a=>a.arm)
+ tailor(torso,0,[head,...limbs])
+ // Sew the trim on once the jacket has its final shape.
+ const cut=garment(torso,[body]),thread=0x1b376a
+ const stitch=(color,radius,points)=>{part(torso,new T.BufferGeometry(),color);const m=torso.children.pop();m.parent=null;cut.seam(torso,m.material,radius,points)}
+ stitch(thread,.0011,[[0,.13,.12],[0,.27,.12],[0,.4,.12],[0,.47,.09]])
+ stitch(thread,.0016,[[.012,.12,-.12],[.012,.3,-.12],[.012,.41,-.12]])
+ for(let j=0;j<4;j++){
+  const p=cut.touch(new T.Vector3(0,.2+j*.058,-1),new T.Vector3(0,.2+j*.058,0))
+  if(p)oval(torso,gilt,0,p.y,p.z-.0008,.0052,.0052,.002)
+ }
+ for(const d of [-1,1]){
+  // Yoke piping front and back, and the long curved panel seams.
+  stitch(braid,.0011,[[0,.4,.12],[d*.08,.404,.1],[d*.13,.418,.06],[d*.15,.425,.02]])
+  stitch(thread,.0011,[[d*.09,.15,.08],[d*.085,.27,.09],[d*.098,.36,.09],[d*.115,.41,.08]])
+  stitch(thread,.0011,[[d*.11,.14,-.06],[d*.105,.24,-.08],[d*.112,.32,-.08]])
+  cut.patch(torso,pocket(0x214784),(u,v)=>{
+   const x=d*.074+(u-.5)*.078,h=.282+.09*v
+   return [new T.Vector3(x*1.25,h,-.6),new T.Vector3(x,h,0)]
+  },{lift:.0024})
+  const p=cut.touch(new T.Vector3(d*.0925,.347,-.6),new T.Vector3(d*.074,.347,0))
+  if(p)oval(torso,gilt,p.x,p.y,p.z-.0028,.0045,.0045,.002)
+ }
+ boards(torso,garment(torso,[body,...limbs.map(a=>a.children[0])]),name,.5)
  batch(chair);batch(torso)
- tailor(torso,0,[head,...arms.map(a=>a.arm)])
  return (time,o,e,speaking)=>{
   const mouth=speechPose(name)
   blink(time,mouth)
