@@ -1,5 +1,6 @@
 import {faceGeometry,complexion,flightSuit,webbing} from './anatomy.js'
 import {character,profile} from './heads.js'
+import {glove as gauntlet} from './hands.js'
 import {flightHelmet} from './flight-helmet.js'
 import {glazing,boardingSteps} from './boarding.js'
 import {deckPose,departing,route,builds,ridingPose,shooterStation,shooterPose} from './crew-motion.js'
@@ -91,7 +92,7 @@ function suits(parent){
   return mesh(geo)
  }
  const sleeve=tailored([[-.5,0],[-.48,.31],[-.35,.35],[-.31,.43],[-.27,.37],[-.16,.41],
-  [.02,.44],[.21,.5],[.36,.476],[.45,.31],[.5,0]])
+  [.02,.44],[.21,.49],[.36,.47],[.45,.31],[.5,0]],.042)
  const round=mesh(new T.SphereGeometry(.5,16,12)),square=mesh(new RoundedBoxGeometry(1,1,1,1,.16))
  const ring=mesh(new T.CylinderGeometry(.5,.5,1,16)),glass=mesh(new T.SphereGeometry(.5,22,12))
  glass.material.metalness=.65;glass.material.roughness=.19
@@ -104,9 +105,14 @@ function suits(parent){
  const launchJacket=mesh(uniform,webbing(0xffb521,false,true),6)
  const trousers=tailored([[-.5,0],[-.44,.24],[-.32,.42],[-.12,.49],[.14,.49],[.4,.43],[.5,.34]],.019)
  const faces=tones.map((skin,i)=>mesh(faceGeometry(i,false),complexion(skin,i),30))
- const thighMesh=tailored([[-.5,0],[-.46,.32],[-.37,.39],[-.31,.35],[-.24,.42],[.09,.47],[.28,.5],[.43,.45],[.5,0]])
+ const thighMesh=tailored([[-.5,0],[-.46,.32],[-.37,.39],[-.31,.35],[-.24,.42],[.09,.47],[.28,.5],[.43,.45],[.5,0]],.04)
  const shin=tailored([[-.5,0],[-.42,.32],[-.25,.36],[-.18,.41],[-.12,.39],[.1,.48],[.18,.46],[.24,.5],[.31,.43],[.37,.46],[.47,.33],[.5,0]])
- const buffers=[round,square,sleeve,ring,glass,helmet,thighMesh,shin,trousers,launchJacket,...faces,...jackets]
+ // Gloved hands at the scale of the deck crew, one buffer per pose and side.
+ const leather=new T.MeshStandardMaterial({roughness:.7,metalness:.03})
+ const poses={grip:{base:.95,middle:1.2,across:.95,bend:.55,lift:.1},brace:{base:.16,middle:.24,across:.3,bend:.12,spread:.05},
+  ease:{base:.32,middle:.5,across:.45,bend:.25}}
+ const gloves=Object.fromEntries(Object.entries(poses).map(([k,p])=>[k,Object.fromEntries([-1,1].map(d=>[d,mesh(gauntlet(d,.000315,p),leather,160)]))]))
+ const buffers=[...Object.values(gloves).flatMap(g=>Object.values(g)),round,square,sleeve,ring,glass,helmet,thighMesh,shin,trousers,launchJacket,...faces,...jackets]
  const contacts=new T.InstancedMesh(new T.CircleGeometry(1,16),
   new T.MeshBasicMaterial({transparent:true,opacity:.48,color:0x030916,depthWrite:false}),60)
  contacts.frustumCulled=false;parent.add(contacts)
@@ -136,17 +142,30 @@ function suits(parent){
   m.setMatrixAt(m.count,part.matrix.premultiply(joint.matrix))
   m.setColorAt(m.count++,color.set(c))
  }
+ // Place a glove with its fingers along one direction and the palm facing another.
+ const across=new T.Vector3(),wristward=new T.Vector3(),palmward=new T.Vector3()
+ function holdGlove(kind,d,at,fingers,palm,tint=0x2a333b){
+  wristward.copy(fingers).normalize().negate()
+  palmward.copy(palm).addScaledVector(wristward,-palm.dot(wristward)).normalize()
+  across.crossVectors(wristward,palmward)
+  const m=gloves[kind][d]
+  part.matrix.makeBasis(across,wristward,palmward).setPosition(at)
+  m.setMatrixAt(m.count,part.matrix.premultiply(joint.matrix))
+  m.setColorAt(m.count++,color.set(tint))
+ }
  function limbs(pose,d,suit,build,sway,shoulder,role,reach,time,phase,handle,twist){
   const local=p=>p.sub(pose.hip).applyAxisAngle(axis,-pose.yaw).addScaledVector(axis,.255)
-  const {point,yaw,lift,pitch}=pose.foot(d)
+  const {point,yaw,lift,pitch,heel=0}=pose.foot(d)
+  // On its toes or its heel, the boot pivots where it meets the deck.
+  point.y+=heel<0?-.055*Math.sin(heel):.03*Math.sin(heel)
   const ankle=local(point).addScaledVector(axis,.029)
   const hip=new T.Vector3(.028*d*build,.255,0)
   const forward=pose.launch?.hand===d
   const knee=bend(hip,ankle,new T.Vector3(forward?1.58*d:.1*d,forward?.85:.55,-1),.115*pose.leg,.111*pose.leg)
-  segment(thighMesh,suit,hip,knee,.058*build,.044)
-  segment(shin,suit,knee,ankle,.045*build,0,.305,.092*pose.leg)
-  segment(sleeve,suit,knee,ankle,.046*build,0,.03,.055)
-  segment(shin,dark,knee,ankle,.041,0,.81,.072)
+  segment(thighMesh,suit,hip,knee,.053*build,.04)
+  segment(shin,suit,knee,ankle,.041*build,0,.305,.092*pose.leg)
+  segment(sleeve,suit,knee,ankle,.042*build,0,.03,.055)
+  segment(shin,dark,knee,ankle,.039,0,.81,.072)
   for(const at of [.6,.76,.88])segment(ring,0x303940,knee,ankle,.042,0,at,.004)
   const pocket=hip.clone().lerp(knee,.42)
   const angle=Math.atan2(-knee.z,hip.y-knee.y)
@@ -161,14 +180,14 @@ function suits(parent){
   draw(round,dark,0,-.003,-.006,.037,.039,.052)
   for(let j=0;j<3;j++)draw(square,0x394349,0,j*.006,-.031+j*.002,.024,.002,.004)
   joint.updateMatrix()
-  const upper=new T.Vector3(d*.054*build+sway,shoulder+d*.004*pose.gait-.005,-pose.lean-d*.054*twist)
+  const upper=new T.Vector3(d*.049*build+sway,shoulder+d*.004*pose.gait-.008,-pose.lean-d*.054*twist)
   let glove
   if(pose.hand)glove=local(pose.hand(d))
   else if(handle)glove=local(new T.Vector3(handle.x,handle.y-floor,handle.z+d*.074))
   else{
    const work=role===2?reach*(d===1?1:.57):reach
    const arm=-.16+.11*d*Math.sin(phase+1)+d*pose.gait*.41+work*(role===1?2.16:1.04)+.036*Math.sin(time*1.7+phase+d)
-   const wrist=arm+.54+.12*Math.sin(phase+d)+work*(role===2?.48:.24)
+   const wrist=arm+.4+.12*Math.sin(phase+d)+.42*Math.max(0,d*pose.gait)+work*(role===2?.48:.24)
    glove=new T.Vector3(d*(.07*build+.017*work)+sway,
     upper.y-.102*Math.cos(arm)-.094*Math.cos(wrist),
     upper.z-.102*Math.sin(arm)-.094*Math.sin(wrist))
@@ -182,14 +201,12 @@ function suits(parent){
   // Let go rather than stretch when changing grips or stepping into the tub.
   glove.sub(upper).clampLength(0,.201).add(upper)
   const elbow=bend(upper,glove,new T.Vector3((.48+(pose.hold??0))*d,-1,.54-1.3*(pose.hold??0)),.105,.096)
-  segment(sleeve,suit,upper,elbow,.042*build,.036)
-  draw(round,suit,upper.x-d*.009,upper.y+.002,upper.z,.057*build,.038,.047,0,-d*.35)
-  segment(ring,0xbec5b5,upper,elbow,.043*build,0,.34,.005)
-  segment(sleeve,suit,elbow,glove,.036*build,0,.39,.104)
-  segment(ring,dark,elbow,glove,.034,0,.85,.021)
+  segment(sleeve,suit,upper,elbow,.0345*build,.03)
+  draw(round,suit,upper.x-d*.007,upper.y+.001,upper.z,.043*build,.033,.039,0,-d*.42)
+  segment(ring,0xbec5b5,upper,elbow,.0355*build,0,.34,.005)
+  segment(sleeve,suit,elbow,glove,.03*build,0,.39,.1)
+  segment(ring,dark,elbow,glove,.029,0,.85,.021)
   const {x:hx,y:hy,z:hz}=glove
-  const curl=pose.hand||handle
-  const wrist=Math.atan2(elbow.z-hz,elbow.y-hy)
   if(pose.launch&&d===pose.launch.hand){
    const angle=d*(pose.launch.angle-.18*(1-pose.launch.duck))
    const finger=(x,y,z)=>new T.Vector3(hx+x,hy+y,hz+z)
@@ -199,21 +216,31 @@ function suits(parent){
    segment(round,dark,glove,finger(.003*d,.036,-.007),.015,.005)
    return glove
   }
-  draw(round,dark,hx,hy,hz,.026,.037,.03,wrist)
+  const along=glove.clone().sub(elbow).normalize()
   if(role===1||role===2&&d===1){
+   // Fist around the baton or the tool: the shaft runs across the palm.
    const tilt=role===1?batonTilt(d,reach,phase,time):-.32-ramp(reach,.3,.85)*.65
-   for(let j=0;j<4;j++){
-    const offset=(j-1.5)*.0064
-    draw(round,0x222e37,hx,hy+offset*Math.cos(tilt),hz+offset*Math.sin(tilt)-.009,.028,.007,.013,tilt)
-   }
-   draw(round,dark,hx-d*.011,hy+.006,hz-.006,.012,.022,.015,tilt+.55)
+   const shaft=new T.Vector3(0,Math.cos(tilt),Math.sin(tilt))
+   const fingers=along.clone().addScaledVector(shaft,-along.dot(shaft))
+   if(fingers.lengthSq()<.04)fingers.set(0,-shaft.z,shaft.y)
+   holdGlove('grip',d,glove,fingers,new T.Vector3(-d,0,0))
    return glove
   }
-  for(let j=0;j<4;j++){
-   const l=(curl?.012:.021)-Math.abs(j-1)*.0015
-   draw(round,0x252e34,hx+d*(j-1.5)*.0057,hy-l*Math.cos(wrist),hz-l*Math.sin(wrist),.006,l+.005,.011,wrist+(curl?1.1:.25))
+  // Hanging hands turn their palms to the thigh and keep a loose curl.
+  let kind='ease'
+  const fingers=along.clone(),palm=new T.Vector3(-d,0,.12)
+  if(pose.grasp||handle){
+   const g=handle?{grip:1,fingers:new T.Vector3(0,-.25,-1),palm:new T.Vector3(0,-1,0),hold:1}:pose.grasp(d)
+   const turned=v=>handle?v:v.clone().applyAxisAngle(axis,-pose.yaw)
+   fingers.lerp(turned(g.fingers),g.hold);palm.lerp(turned(g.palm),g.hold)
+   if(g.hold>.45)kind=g.grip>.5?'grip':'brace'
   }
-  draw(round,0x313942,hx-d*.011,hy,hz-.009,.011,.021,.013,wrist)
+  if(pose.hold>0){
+   // Both palms on the ear cups while the helmet is lifted and seated.
+   fingers.lerp(new T.Vector3(-d*.1,.8,-.6),pose.hold);palm.lerp(new T.Vector3(-d,0,0),pose.hold)
+   if(pose.hold>.4)kind='brace'
+  }
+  holdGlove(kind,d,glove,fingers,palm)
   return glove
  }
  function batonTilt(d,signal,phase,time){

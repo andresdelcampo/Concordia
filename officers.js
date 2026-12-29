@@ -6,7 +6,10 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {group,box,batch,tube} from './models.js'
 
-import {textile} from './crew-materials.js'
+import {textile,flesh} from './crew-materials.js'
+import {hand as sculpted,reach,thumbPose} from './hands.js'
+import {typing} from './typing.js'
+import {deck,keyAt} from './keyboard.js'
 const cloth=textile(0x214784)
 const braid=0xc89b50,graphite=0x121921,pad=0x202935
 const materials=new Map()
@@ -83,6 +86,7 @@ export function portrait(head,name){
 }
 const gilt=new T.MeshStandardMaterial({color:0xf5bd54,roughness:.31,metalness:.36})
 const silver=new T.MeshStandardMaterial({color:0xb6c5d3,roughness:.34,metalness:.38})
+const smooth01=x=>T.MathUtils.smoothstep(x,0,1)
 function collar(torso,name,y){
  const g=group(torso,0,y,0),admiral=name==='Tolwyn',tech=name==='Sparks'
  const flying=pilots.some(([,call])=>call===name),dress=name==='Edmond'||name==='Angel'
@@ -91,7 +95,7 @@ function collar(torso,name,y){
  const rib=flying?.012:dress?.016:0
  const point=(a,t,trim=false)=>{
   const front=Math.max(0,Math.cos(a))
-  const hem=-.08-(admiral?.078*front**2:.056*front**4)
+  const hem=-.058-.022*smooth01(Math.cos(a)+.6)-(admiral?.078*front**2:.056*front**4)
   const h=hem+(-.022-hem)*t
   const fold=rib?.0023*Math.sin((h+.022)*Math.PI*2/rib):0
   const depth=.069+(-h-.022)*.60+(trim?.002:fold)
@@ -127,8 +131,9 @@ function collar(torso,name,y){
 function insignia(parent,name){
  const flying=pilots.some(p=>p[1]===name),tech=name==='Sparks',admiral=name==='Tolwyn'
  for(const d of [-1,1]){
-  const pad=group(parent,d*.151,-.087,0)
-  pad.rotation.z=-d*.24
+  const pad=group(parent,d*.151,flying?-.087:-.076,0)
+  pad.rotation.z=-d*(flying?.24:.35)
+  if(!flying)pad.scale.set(.76,.8,.76)
   rounded(pad,textile(flying?0x262b35:0x142743),0,0,0,.114,.021,.127,.007)
   for(const z of [-.061,.059])cord(pad,flying?0x777777:braid,.0015,[[-.051,.008,z],[0,.01,z],[.051,.008,z]])
   const count=admiral?4:name==='Angel'||name==='Shaw'?3:2
@@ -196,6 +201,37 @@ export function studio(){
  return scene
 }
 
+// Take a uniform in to a real frame. Shoulders narrow and slope away from the
+// neck, which leans forward, and the ribs lose the bulk of a padded suit. Everything sewn to the
+// cloth goes through the same map, so seams, pockets and boards stay on it.
+const girth=[[-.02,.95,1],[.13,.9,.97],[.24,.88,.94],[.36,.88,.92],[.43,.845,.93],[.49,.86,.97],[.53,.97,1],[.56,1,1]]
+function tailor(root,lift=0,skip=[]){
+ const p=new T.Vector3(),q=new T.Matrix4(),smooth=T.MathUtils.smoothstep
+ root.updateMatrixWorld(true)
+ const home=root.matrixWorld.clone().invert()
+ const fit=g=>{
+  for(const m of g.children){
+   if(skip.includes(m))continue
+   if(m.isMesh){
+    const to=home.clone().multiply(m.matrixWorld),back=q.copy(to).invert(),a=m.geometry.attributes.position
+    for(let i=0;i<a.count;i++){
+     p.fromBufferAttribute(a,i).applyMatrix4(to)
+     const h=p.y+lift
+     let k=1
+     while(k<girth.length-1&&girth[k][0]<h)k++
+     const [y0,w0,d0]=girth[k-1],[y1,w1,d1]=girth[k],t=T.MathUtils.clamp((h-y0)/(y1-y0),0,1)
+     const slope=.021*smooth(Math.abs(p.x),.06,.21)*smooth(h,.38,.45)
+     p.set(p.x*(w0+(w1-w0)*t),p.y-slope,p.z*(d0+(d1-d0)*t)-.021*smooth(h,.47,.55)).applyMatrix4(back)
+     a.setXYZ(i,p.x,p.y,p.z)
+    }
+    m.geometry.computeVertexNormals()
+   }
+   fit(m)
+  }
+ }
+ fit(root)
+}
+
 // Head and shoulders for personnel files and the offline comm fallback.
 export function bust(root,name){
  const flying=pilots.some(([,call])=>call===name)
@@ -209,6 +245,7 @@ export function bust(root,name){
  }
  insignia(jacket,name)
  batch(jacket)
+ tailor(jacket,.576)
  const head=group(root)
  const actor=portrait(head,name)
  const helmet=flying?flightHelmet(head,name):null
@@ -223,7 +260,23 @@ export function bust(root,name){
  }
 }
 
-export function officer(parent,i){
+// People hold still and then turn. Mostly the screen, sometimes the keys, a
+// neighbour or the window: each look is held for a few seconds, and the eyes
+// (heads.js) keep moving inside it.
+export function attention(time,seed){
+ const noise=n=>{const x=Math.sin(n*78.23+seed*19.7)*43758.5453;return x-Math.floor(x)}
+ const look=n=>{
+  const pick=noise(n),side=noise(n+.31)-.5
+  if(pick<.5)return {yaw:side*.2,pitch:(noise(n+.7)-.5)*.1}
+  if(pick<.74)return {yaw:side*.16,pitch:-.08-.06*noise(n+.7)}
+  return {yaw:Math.sign(side)*(.24+.55*Math.abs(side)),pitch:.05+.1*noise(n+.7)}
+ }
+ const s=time*.27+.31*Math.sin(time*.23+seed)+seed*5.3,n=Math.floor(s),a=look(n-1),b=look(n)
+ const k=T.MathUtils.smootherstep(s-n,0,.13+.6*Math.abs(b.yaw-a.yaw)*.2)
+ return {yaw:a.yaw+(b.yaw-a.yaw)*k,pitch:a.pitch+(b.pitch-a.pitch)*k}
+}
+
+export function officer(parent,i,press){
  const name=watch[i],{skin}=profile(name)
  const chair=group(parent,0,0,.65)
  tube(chair,graphite,0,.24,0,.065,.09,.48).rotation.x=0
@@ -236,8 +289,8 @@ export function officer(parent,i){
  for(const d of [-1,1]){
   rounded(back,0x414951,d*.178,-.042,.079,.041,.351,.032,.014)
   rounded(back,pad,d*.209,0,-.044,.076,.404,.131,.037)
-  rounded(chair,graphite,d*.27,.696,-.043,.062,.047,.323,.018)
-  box(chair,pad,d*.264,.575,.013,.038,.203,.07)
+  rounded(chair,graphite,d*.275,.648,.02,.062,.04,.25,.016)
+  box(chair,pad,d*.269,.56,.03,.038,.16,.07)
  }
  rounded(back,pad,0,-.033,.082,.268,.268,.016,.006)
  for(let k=0;k<7;k++)box(back,graphite,0,-.104+k*.022,.093,.198,.011,.008)
@@ -250,12 +303,12 @@ export function officer(parent,i){
  for(const [h,r,c] of [[.094,.12,pad],[.132,.081,0x8392a5],[.36,.083,pad],[.39,.105,graphite]])
   tube(chair,c,0,h,0,r,r,.031,32).rotation.x=0
  batch(back)
- const torso=group(chair,0,.51,0)
+ const torso=group(chair,0,.51,0),seatMatrix=new T.Matrix4().makeTranslation(0,0,.65)
  torso.scale.set([1,.89,.91,.91,1.04,1.02][i],[1,.98,1,.99,1.02,1.05][i],1)
  shape(torso,cloth,[[-.013,.172,.12],[.063,.176,.117],[.102,.159,.112],[.128,.168,.126],
   [.159,.158,.114],[.213,.16,.118],[.318,.181,.126],[.382,.198,.129],[.427,.216,.12],
   [.464,.218,.099],[.485,.199,.085],[.509,.139,.075],[.527,.075,.061]],.039)
- shape(torso,skin,[[.488,.074,.072],[.535,.058,.063],[.598,.054,.061,-.012],[.64,.065,.063,-.021]])
+ shape(torso,flesh(new T.Color(skin).lerp(new T.Color(0xf0b08c),.5),name+' neck',false),[[.47,.066,.06,.004],[.5,.047,.043,.001],[.525,.04,.037,-.003],[.55,.036,.033,-.003]])
  collar(torso,name,.576)
  const badges=group(torso,0,.576,-.018)
  insignia(badges,name);batch(badges)
@@ -264,7 +317,9 @@ export function officer(parent,i){
  const {blink}=portrait(head,name)
  cord(torso,0x122747,.005,[[0,.12,-.125],[0,.3,-.127],[0,.42,-.128],[0,.515,-.083]])
  for(let j=0;j<4;j++)tube(torso,braid,0,.212+j*.065,-.132,.005,.005,.004,10)
- const nails=new T.Color(skin).lerp(new T.Color(0xe4b29a),.32)
+ // Hands in proportion to the narrower frames.
+ const slim=['Costa','Edmond','Angel'].includes(name)
+ const palms=flesh(skin,name)
  const arms=[]
  for(const d of [-1,1]){
   oval(chair,cloth,d*.107,.55,-.179,.092,.091,.264)
@@ -285,89 +340,94 @@ export function officer(parent,i){
   if(d===1)for(let k=0;k<4;k++)box(pocket,[0x9c382d,braid,0x4e9c9b,0xbbcac7][k],k*.021-.032,.081,-.009,.02,.012,.007)
   batch(pocket)
   cord(torso,braid,.0025,[[0,.438,-.122],[d*.091,.434,-.111],[d*.154,.451,-.079],[d*.193,.458,-.039]])
-  const arm=group(torso,d*.198,.438,0)
-  shape(arm,cloth,[[-.311,.038,.04],[-.285,.057,.062],[-.259,.053,.058],[-.241,.059,.064],
-   [-.212,.055,.061],[-.121,.064,.071],[-.048,.069,.076],[.004,.065,.07],[.032,.053,.058],[.05,.004,.014]],.06)
-  const patch=group(arm,d*.065,-.091,0)
+  const arm=group(torso,d*.169,.425,0),limb=slim?.9:1
+  // Deltoid, a flatter biceps and a sleeve that gathers at the elbow.
+  shape(arm,cloth,[[-.309,.03,.033],[-.287,.043,.047],[-.262,.041,.046],[-.241,.044,.049],
+   [-.205,.042,.047],[-.135,.046,.053],[-.075,.049,.056],[-.025,.052,.059],[.012,.049,.055],[.033,.036,.042],[.046,.004,.012]]
+   .map(([y,w,h])=>[y,w*limb,h*limb]),.045)
+  const patch=group(arm,d*.0485*limb,-.091,0)
+  patch.scale.setScalar(.86)
   patch.rotation.y=d*Math.PI/2
   rounded(patch,graphite,0,0,0,.079,.073,.008,.004)
   for(const side of [-1,1])box(patch,braid,side*.016,.003,.006,.034,.007,.004).rotation.z=side*.37
   box(patch,0xaec6cb,0,-.011,.006,.012,.028,.004)
   batch(patch)
   const fore=group(arm,0,-.279,0)
-  shape(fore,cloth,[[-.251,.035,.034],[-.206,.045,.045],[-.167,.048,.048],[-.143,.047,.048],
-   [-.073,.057,.055],[-.044,.054,.053],[-.021,.058,.056],[.012,.051,.05],[.043,.014,.015]],.05)
-  shape(fore,graphite,[[-.258,.04,.038],[-.218,.046,.045]])
-  shape(fore,braid,[[-.232,.045,.044],[-.227,.046,.045]])
+  shape(fore,cloth,[[-.251,.033,.031],[-.206,.036,.035],[-.167,.038,.038],[-.13,.041,.041],
+   [-.073,.045,.045],[-.044,.043,.044],[-.021,.045,.046],[.01,.041,.042],[.034,.012,.013]]
+   .map(([y,w,h])=>[y,w*limb,h*limb]),.04)
+  shape(fore,graphite,[[-.258,.036,.034],[-.218,.038,.037]])
+  shape(fore,braid,[[-.232,.0375,.0365],[-.227,.038,.037]])
   // Close the cuff around a wrist that extends back into the sleeve.
-  oval(fore,graphite,0,-.257,0,.04,.004,.038)
-  const hand=group(fore,0,-.266,0)
-  // Flatten the back of the hand and taper the heel into the cuff.
-  shape(hand,skin,[[-.092,.024,.004,.005],[-.086,.036,.009,.003],
-   [-.078,.041,.013,.001],[-.068,.043,.015],[-.052,.042,.017],
-   [-.036,.039,.019,.001],[-.019,.034,.019],[-.006,.031,.018],
-   [.009,.03,.019,.005],[.026,.029,.019,.016],[.034,.022,.015,.022]])
-  const digits=[]
-  for(let j=0;j<4;j++){
-   const x=d*(j-1.5)*.019,length=[.072,.079,.074,.061][j]
-   const knuckle=group(hand,x,-[.078,.08,.077,.071][j],.001)
-   knuckle.rotation.z=d*[-.083,-.018,.045,.15][j]
-   knuckle.scale.x=[1,.99,.94,.84][j]
-   shape(knuckle,skin,[[-length,0,0,.024],[-length+.001,.004,.004,.023],
-    [-length+.004,.0065,.007,.022],[-length+.01,.0075,.008,.018],
-    [-length*.75,.0074,.008,.012],[-length*.7,.008,.0085,.01],
-    [-length*.54,.008,.008,.004],[-length*.45,.009,.0095,.001],
-    [-length*.36,.0088,.009,0],[-.012,.0095,.01,-.001],
-    [0,.0105,.012],[.012,.01,.011]])
-   oval(knuckle,nails,0,-length+.006,.0138,.0054,.006,.0014).rotation.x=-.55
-   batch(knuckle);digits.push(knuckle)
-  }
-  const thumb=group(hand,-d*.023,-.026,.006)
-  thumb.rotation.z=-d*.52
-  shape(thumb,skin,[[-.077,0,0,.02],[-.075,.006,.006,.019],
-   [-.07,.009,.01,.017],[-.059,.01,.011,.014],[-.05,.011,.012,.013],
-   [-.043,.01,.011,.012],[-.031,.013,.013,.01],[-.016,.016,.015,.006],
-   [.001,.014,.013],[.016,.007,.009]])
-  oval(thumb,nails,-d*.007,-.065,.009,.0015,.007,.006).rotation.y=-d*.68
-  batch(thumb)
-  batch(hand);batch(fore);batch(arm)
-  arms.push({arm,fore,hand,d,digits})
+  oval(fore,graphite,0,-.257,0,.036,.004,.034)
+  const hand=sculpted(d,palms,slim?.91:1)
+  hand.position.y=-.266;hand.rotation.order='YXZ'
+  batch(fore);batch(arm);fore.add(hand)
+  arms.push({arm,fore,hand,d})
  }
  batch(chair);batch(torso)
+ tailor(torso,0,[head,...arms.map(a=>a.arm)])
  return (time,o,e,speaking)=>{
   const mouth=speechPose(name)
   blink(time,mouth)
   speaking ||= !!mouth
   const t=time+i*2.7,age=time-o.since/60
   const react=speaking?.74+.16*Math.sin(time*7):e&&age>=0?Math.sin(Math.PI*Math.min(1,age/3)):0
-  const glance=Math.max(0,Math.sin(.73*t))**5
-  torso.rotation.x=-.101-.018*Math.sin(t*1.65)-.055*react
-  torso.rotation.y=.059*Math.sin(.82*t)+(i%2?1:-1)*.12*react
-  head.rotation.y=(i%2?1:-1)*(.51*glance+.64*react)+.083*Math.sin(t*1.8)
-  head.rotation.x=-.105+.23*glance+.043*Math.sin(t*2.12)+.28*react
-  head.rotation.z=.064*Math.sin(.66*t)
+  const calm=1-Math.min(1,Math.abs(react)),look=attention(time,i),body=attention(time-.22,i)
+  // A breath every four seconds or so lifts the chest more than the back.
+  const breath=Math.sin(t*1.5+.5*Math.sin(t*1.5))
+  torso.scale.z=1+.014*breath
+  torso.rotation.x=-.101+.006*breath-.055*react+.12*calm*Math.min(0,body.pitch)
+  torso.rotation.y=.2*calm*body.yaw+.012*Math.sin(.41*t)+(i%2?1:-1)*.12*react
+  torso.rotation.z=.01*Math.sin(.27*t+1)
+  const nod=speaking?.035*Math.sin(time*3.7+i)*Math.sin(time*1.3):0
+  head.rotation.y=calm*look.yaw+(i%2?1:-1)*.64*react+.012*Math.sin(t*1.1)
+  head.rotation.x=-.105+calm*look.pitch+.008*Math.sin(t*1.7)-.004*breath+.28*react+nod
+  // Tilt a little into every turn, and while listening.
+  head.rotation.z=-.16*calm*look.yaw+.02*Math.sin(.31*t)
   torso.updateMatrix()
-  for(const {arm,fore,hand,d,digits} of arms){
-   digits.forEach((finger,j)=>{
-    finger.rotation.x=.09-.19*Math.max(0,Math.sin(t*9+j*2.1+d))**6
-   })
-   // Solve the shoulder and elbow in the sagittal plane. Anchor the
-   // wrist above the keyboard as the operator breathes and leans.
-   const talk=d===1&&i===2?react:0
-   const reach=.139+.032*Math.sin(t*1.9+d*2)
-   const tap=.006*Math.sin(t*11+d)
-   const wrist=new T.Vector3(d*.215,.936+tap,reach+.118-.65)
-    .applyMatrix4(torso.matrix.clone().invert()).sub(arm.position)
-   const distance=Math.min(.53,Math.hypot(wrist.y,wrist.z))
-   const upper=.279,lower=.252
-   const angle=Math.atan2(-wrist.z,-wrist.y)
-   const shoulder=angle-Math.acos((upper**2+distance**2-lower**2)/(2*upper*distance))
-   const elbow=Math.acos((distance**2-upper**2-lower**2)/(2*upper*lower))
-   arm.rotation.x=shoulder-.19*talk
-   arm.rotation.z=d*.11
-   fore.rotation.x=elbow+.45*talk
-   fore.rotation.z=-d*(.15+.09*Math.sin(t*2+d))
-   hand.rotation.x=1.66-shoulder-elbow+.025*Math.sin(t*10+d)+.47*talk
+  // Shoulder, elbow and wrist are solved in three dimensions from the keys
+  // back, so the hands stay on the keyboard as the body breathes and leans.
+  const root=torso.matrix.clone().premultiply(seatMatrix),inverse=root.clone().invert()
+  const turn=new T.Quaternion().setFromRotationMatrix(root).invert()
+  for(const {arm,fore,hand,d} of arms){
+   const work=typing(t,d,i)
+   // Edmond lifts a hand from the keys and talks with it while on the net.
+   const talk=d===1&&i===2?Math.min(1,Math.max(0,react)):0
+   const size=hand.unit*1000
+   const wrist=keyAt(d,d>0?5.1:4.9,2).add(new T.Vector3(d*.004+work.sway,
+    .0475*size+.0016*Math.sin(t*2.1+d)-.0014*work.depth,.136*size-work.advance))
+   const facing=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2-.115+.025*Math.sin(t*1.3+d)+.02*work.depth,0,0))
+   facing.premultiply(new T.Quaternion().setFromEuler(new T.Euler(0,d*(.055-.5*work.sway),-d*.1,'YXZ')))
+   if(talk){
+    wrist.lerp(new T.Vector3(.17,.985,.36),talk)
+    facing.slerp(new T.Quaternion().setFromEuler(new T.Euler(2.45,.62,.5,'YXZ')),talk)
+   }
+   wrist.applyMatrix4(inverse).sub(arm.position)
+   const upper=.279,lower=.266,span=Math.min(.535,wrist.length())
+   const line=wrist.clone().normalize()
+   const along=(span*span+upper*upper-lower*lower)/(2*span)
+   const pole=new T.Vector3(d*.42,-1,.34)
+   pole.addScaledVector(line,-pole.dot(line)).normalize()
+   const elbow=line.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along)))
+   // One hinge axis for both bones keeps the crook of the sleeve closed.
+   const hinge=new T.Vector3().crossVectors(elbow,line).normalize()
+   const orient=(bone,target)=>{
+    const y=bone.clone().normalize().negate(),z=new T.Vector3().crossVectors(hinge,y)
+    return target.setFromRotationMatrix(new T.Matrix4().makeBasis(hinge,y,z))
+   }
+   orient(elbow,arm.quaternion)
+   const forearm=orient(line.multiplyScalar(span).sub(elbow),new T.Quaternion())
+   // The hinge points inward, so undo its sign against the sleeve's own axes.
+   fore.quaternion.copy(arm.quaternion).invert().multiply(forearm)
+   hand.quaternion.copy(forearm).invert().multiply(turn).multiply(facing)
+   arm.updateMatrix();fore.updateMatrix();hand.updateMatrix()
+   const grip=root.clone().multiply(arm.matrix).multiply(fore.matrix).multiply(hand.matrix).invert()
+   work.fingers.forEach((f,j)=>reach(hand,j,d,f.point.applyMatrix4(grip).lerp(new T.Vector3(d*(j-1.4)*.021,-.138,.05),talk)))
+   // The thumbs hover over the near row and tap along with the phrase.
+   thumbPose(hand.fingers[4],d,.5+.05*Math.sin(t*1.9+d),.24+.08*work.depth,.02-.05*work.depth)
+   if(talk<.05)press?.(d,work.id,work.depth)
+   else press?.(d,-1,0)
   }
  }
 }

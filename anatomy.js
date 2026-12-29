@@ -104,11 +104,11 @@ export function complexion(skin,id,closed=false){
 // surface and flexes with the folds instead of bridging across the body.
 export function flightSuit(){
  const rows=[
-  [.214,.017,.014],[.224,.043,.033],[.236,.053,.038],[.25,.055,.039],[.263,.055,.039],
-  [.274,.052,.037],[.281,.055,.039],[.291,.051,.035],[.298,.052,.036],
-  [.314,.048,.034],[.33,.05,.036],[.346,.054,.039],[.361,.059,.042],
-  [.377,.061,.041],[.389,.067,.037],[.396,.062,.034],[.402,.052,.032],
-  [.409,.039,.028],[.417,.027,.024],[.421,.022,.021]
+  [.214,.017,.014],[.224,.041,.032],[.236,.05,.036],[.25,.0525,.037],[.263,.052,.0365],
+  [.274,.0485,.035],[.281,.0495,.0355],[.291,.0475,.0335],[.298,.047,.0335],
+  [.314,.0465,.033],[.33,.0475,.0345],[.346,.05,.036],[.361,.053,.0375],
+  [.375,.0545,.0365],[.384,.055,.034],[.391,.051,.0315],[.398,.0435,.029],
+  [.406,.034,.0265],[.415,.0255,.0235],[.421,.022,.021]
  ]
  const pos=[],uv=[],indices=[],n=64
  for(let j=0;j<rows.length;j++){
@@ -117,9 +117,9 @@ export function flightSuit(){
    const u=i/n,a=(u-.5)*Math.PI*2
    const crease=Math.sin(6*a+23*y)*Math.sin(105*y+a*2)
    const pleat=.0019*crease+.0014*Math.sin(10*a+9*y)
-   const z=.002*bell(y-.251,.024)-.005*bell(y-.369,.027)+.004*bell(y-.396,.019)
+   const z=.002*bell(y-.251,.024)-.003*bell(y-.365,.027)+.003*bell(y-.396,.019)
    // Rounded seat: extra depth at the back only, spread over the height of the hips.
-   const seat=.002*bell(y-.238,.022)*Math.max(0,-Math.cos(a))**1.6*(1-.35*Math.cos(2*a)**2)
+   const seat=.0008*bell(y-.238,.022)*Math.max(0,-Math.cos(a))**1.6*(1-.35*Math.cos(2*a)**2)
    pos.push((w+pleat)*Math.sin(a),y-.338+.0016*crease,z+seat-(h+pleat)*Math.cos(a))
    uv.push(u,Math.max(0,(y-.239)/.185))
    if(i&&j){

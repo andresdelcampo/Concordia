@@ -2,11 +2,13 @@ import {panelize} from './surfaces.js'
 import * as T from 'three'
 import {group,box,batch,tube,hull} from './models.js'
 
-const navy=0x152334,black=0x090f17,trim=0x435369,ice='#92e5ff',amber='#ffba65'
+const navy=0x152334,black=0x090f17,pad=0x202935,trim=0x435369,ice='#92e5ff',amber='#ffba65'
 import {signal} from './command-watch.js'
 import {officer,rounded} from './officers.js'
+import {stationLight} from './crew-materials.js'
 import {terminal,tactical} from './terminals.js'
 import {stations} from './bridge-stations.js'
+import {keyboard,deck as tray} from './keyboard.js'
 export function watchroom(ship){
  const g=group(ship),shell=group(g,0,-1.7,0)
  g.scale.setScalar(.31)
@@ -96,7 +98,7 @@ export function watchroom(ship){
  // Continuous console apron, raised aft gallery and access ladder.
  for(let j=-20;j<=20;j++){
   const t=j*.065
-  box(shell,trim,4.35*Math.sin(t),.73,.63-4.35*Math.cos(t),.34,.16,.55).rotation.y=-t
+  box(shell,trim,4.51*Math.sin(t),.73,.63-4.51*Math.cos(t),.35,.16,.3).rotation.y=-t
  }
  box(shell,trim,0,1.4,4.28,10,.18,2.4)
  for(let j=-5;j<=5;j++)box(shell,trim,j,1.93,3.14,.043,.95,.043)
@@ -156,25 +158,30 @@ export function watchroom(ship){
   desk.rotation.y=yaw
   const operator=group(desk)
   operators.push(operator)
-  const animate=officer(operator,i)
+  const press=keyboard(operator),animate=officer(operator,i,press)
+  const frame=stationLight(operator,{side:Math.sign(x),screen:[0xa5dcec,0xa5dcec,0x8fe8b0,0xa5dcec,0xf0c088,0xa5dcec][i]})
   // Soft contact under the seat pedestal and the desk.
   const shadows=group(desk)
   for(const [offset,w,h] of [[.65,.53,.44],[.02,1.18,.52]]){
    const shade=new T.Mesh(new T.PlaneGeometry(w*2,h*2),contact)
    shade.position.set(0,.016,offset);shade.rotation.x=-Math.PI/2;shadows.add(shade)
   }
-  hull(desk,navy,0,.43,[[-.48,.61,.41],[-.26,.79,.43],[.06,.73,.4]])
-  rounded(desk,trim,0,.825,0,1.59,.065,.63,.027)
-  rounded(desk,black,0,.864,.06,1.495,.034,.45,.012)
+  // The worktop is notched for a keyboard tray at elbow height, just above
+  // the lap. The side wings keep the switch banks at the height of the glass.
+  hull(desk,navy,0,.43,[[-.48,.61,.41],[-.26,.79,.43],[-.02,.76,.4]])
+  rounded(desk,trim,0,.825,-.155,1.59,.065,.32,.027)
+  rounded(desk,black,0,.864,-.09,1.495,.034,.17,.012)
   for(const d of [-1,1]){
-   const keys=group(desk,d*.226,.884,.105)
-   keys.rotation.y=-d*.19
-   for(let j=0;j<10;j++)for(let k=0;k<5;k++){
-    const x=(j-4.5)*.035,z=.073-k*.037
-    box(keys,k===4?0x65727a:0x323d46,x,0,z,.032,.016,.032)
-    box(keys,k===4?amber:ice,x,.0086,z,.009,.001,.0035)
-   }
-   batch(keys)
+   rounded(desk,trim,d*.605,.825,.1,.38,.065,.43,.027)
+   rounded(desk,black,d*.593,.864,.1,.31,.034,.37,.012)
+   // Wing cheeks down to the tray and the runners that carry it.
+   rounded(desk,navy,d*.424,.755,.13,.026,.17,.35,.01)
+   box(desk,black,d*.408,.7,.14,.012,.026,.3)
+   box(desk,ice,d*.4095,.775,.14,.002,.005,.2)
+  }
+  rounded(desk,black,0,.752,-.012,.83,.16,.03,.01)
+  box(desk,ice,0,.79,.004,.62,.004,.003)
+  for(const d of [-1,1]){
    for(let j=0;j<3;j++){
     const x=d*(.49+j*.093)
     tube(desk,trim,x,.899,.177,.034,.036,.038).rotation.x=0
@@ -187,22 +194,34 @@ export function watchroom(ship){
   }
   // Footwell, ventilation and cable glands below each station.
   for(const d of [-1,1]){
-   rounded(desk,black,d*.535,.427,.08,.374,.627,.083,.035)
-   rounded(desk,trim,d*.535,.432,.126,.336,.576,.031,.015)
-   rounded(desk,navy,d*.535,.432,.146,.302,.546,.024,.012)
+   rounded(desk,black,d*.535,.385,.08,.374,.51,.083,.035)
+   rounded(desk,trim,d*.535,.385,.126,.336,.465,.031,.015)
+   rounded(desk,navy,d*.535,.385,.146,.302,.435,.024,.012)
    for(let j=0;j<9;j++)box(desk,black,d*.535,.24+j*.023,.161,.247,.012,.013)
-   for(const side of [-1,1])for(const y of [.186,.668])
+   for(const side of [-1,1])for(const y of [.19,.58])
     tube(desk,trim,d*.535+side*.124,y,.162,.009,.009,.01,8)
    for(let k=0;k<3;k++){
     const x=d*(.253+k*.032)
-    tube(desk,k===1?trim:black,x,.43,.088,.013,.013,.73,10).rotation.x=0
+    tube(desk,k===1?trim:black,x,.35,.088,.013,.013,.57,10).rotation.x=0
     for(const y of [.19,.61])box(desk,trim,x,y,.086,.034,.023,.042)
    }
-   rounded(desk,black,d*.48,.81,.328,.557,.074,.053,.024)
-   box(desk,ice,d*.48,.774,.314,.28,.005,.009)
+   rounded(desk,black,d*.605,.81,.322,.36,.074,.045,.02)
+   box(desk,ice,d*.605,.774,.314,.24,.005,.009)
   }
   rounded(desk,black,0,.058,0,1.44,.093,.379,.034)
   batch(desk);panelize(desk,2.7)
+  const shelf=group(desk)
+  // Tray: a thin shelf with a raised lip and a padded edge for the palms.
+  rounded(shelf,trim,0,tray.top-.012,.142,.815,.018,.29,.007)
+  rounded(shelf,black,0,tray.top-.003,.142,.785,.012,.262,.005)
+  for(const d of [-1,1]){
+   const plate=group(shelf,d*tray.x,tray.top+.002,tray.z)
+   plate.rotation.y=-d*tray.yaw
+   rounded(plate,0x10161d,0,0,0,.243,.009,.121,.004);batch(plate)
+  }
+  rounded(shelf,pad,0,tray.top+.001,.272,.79,.013,.03,.006)
+  for(let k=0;k<3;k++)box(shelf,k===1?amber:0x4d9a96,(k-1)*.021,tray.top+.004,.055,.012,.003,.005)
+  batch(shelf)
   const panel=group(desk,0,1.127,-.22)
   panel.rotation.x=-.47
   rounded(panel,trim,0,0,-.015,1.635,.712,.118,.043)
@@ -228,6 +247,7 @@ export function watchroom(ship){
   return (s,craft,time,wing)=>{
    const o=s.ops.officers[i],e=s.ops.incident
    animate(time,o,e,signal(s,time*60)?.role===o.role)
+   desk.updateWorldMatrix(true,false);frame.copy(desk.matrixWorld).invert()
    // The console being worked refreshes faster and on every click or hover.
    const stamp=Math.floor(time*(focused===i?20:10))+'/'+(focused===i?ui?.version:0)
    if(previous===stamp)return

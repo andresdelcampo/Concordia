@@ -269,7 +269,7 @@ export function direct(s,craft,wing,time,camera,at){
    // The aft chairs swing toward the lens. Allow room for the speaker
    // to lean forward without dipping into the location caption.
    const aft=Math.abs(yaw)>.8
-   shot(view(x-side*((aft?1.30:1.12)-push),1.46,z-.22),view(x,aft?1.08:1.14,z+.52),37)
+   shot(view(x-side*((aft?1.30:1.12)-push),1.46,z-.22),view(x-side*(aft?0:.1),aft?1.03:1.06,z+(aft?.52:.47)),aft?38:40)
    return {bridge:true}
   }
  }
