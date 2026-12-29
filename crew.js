@@ -17,6 +17,7 @@ import {serviceCart} from './hangar-detail.js'
 // Cockpit centres and sill heights relative to each centred fighter mesh.
 import {seats,sink,well} from './seats.js'
 const floor=6.156,steel=0x516174,dark=0x121c28,gold=0xf5ae31
+const armLength=.168
 const ramp=(t,a,b)=>T.MathUtils.smoothstep(t,a,b)
 
 function cockpit(f,id){
@@ -189,8 +190,8 @@ function suits(parent){
    const arm=-.16+.11*d*Math.sin(phase+1)+d*pose.gait*.41+work*(role===1?2.16:1.04)+.036*Math.sin(time*1.7+phase+d)
    const wrist=arm+.4+.12*Math.sin(phase+d)+.42*Math.max(0,d*pose.gait)+work*(role===2?.48:.24)
    glove=new T.Vector3(d*(.07*build+.017*work)+sway,
-    upper.y-.102*Math.cos(arm)-.094*Math.cos(wrist),
-    upper.z-.102*Math.sin(arm)-.094*Math.sin(wrist))
+    upper.y-.085*Math.cos(arm)-.079*Math.cos(wrist),
+    upper.z-.085*Math.sin(arm)-.079*Math.sin(wrist))
   }
   if(pose.grips)glove.lerp(pose.grips[d],pose.hold)
   if(pose.launch){
@@ -198,13 +199,18 @@ function suits(parent){
    const offset=d===hand?arm:new T.Vector3(hand*.012,-.11,.007+.075*pose.launch.duck)
    glove.lerp(upper.clone().add(offset),weight)
   }
-  // Let go rather than stretch when changing grips or stepping into the tub.
-  glove.sub(upper).clampLength(0,.201).add(upper)
-  const elbow=bend(upper,glove,new T.Vector3((.48+(pose.hold??0))*d,-1,.54-1.3*(pose.hold??0)),.105,.096)
+  // Shoulder to wrist is a third of the standing height. The shoulder gives a
+  // little towards a far hold; beyond that the arm lets go instead of stretching.
+  const far=glove.distanceTo(upper),give=ramp(far,.135,.185)
+  upper.lerp(glove,.013*give/Math.max(far,.02))
+  const slack=pose.hand?ramp(far,.195,.26):0
+  if(slack)glove.lerp(upper.clone().add(new T.Vector3(d*.045,-.125,-.07)),slack)
+  glove.sub(upper).clampLength(0,armLength-.002).add(upper)
+  const elbow=bend(upper,glove,new T.Vector3((.48+(pose.hold??0))*d,-1,.54-1.3*(pose.hold??0)),armLength*.52,armLength*.48)
   segment(sleeve,suit,upper,elbow,.0345*build,.03)
   draw(round,suit,upper.x-d*.007,upper.y+.001,upper.z,.043*build,.033,.039,0,-d*.42)
   segment(ring,0xbec5b5,upper,elbow,.0355*build,0,.34,.005)
-  segment(sleeve,suit,elbow,glove,.03*build,0,.39,.1)
+  segment(sleeve,suit,elbow,glove,.03*build,0,.39,.085)
   segment(ring,dark,elbow,glove,.029,0,.85,.021)
   const {x:hx,y:hy,z:hz}=glove
   if(pose.launch&&d===pose.launch.hand){
@@ -232,6 +238,7 @@ function suits(parent){
   if(pose.grasp||handle){
    const g=handle?{grip:1,fingers:new T.Vector3(0,-.25,-1),palm:new T.Vector3(0,-1,0),hold:1}:pose.grasp(d)
    const turned=v=>handle?v:v.clone().applyAxisAngle(axis,-pose.yaw)
+   g.hold*=1-slack
    fingers.lerp(turned(g.fingers),g.hold);palm.lerp(turned(g.palm),g.hold)
    if(g.hold>.45)kind=g.grip>.5?'grip':'brace'
   }

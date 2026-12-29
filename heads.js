@@ -6,6 +6,7 @@ import {group,batch,tube} from './models.js'
 import {kilrathi} from './kilrathi.js'
 import {complexion,cornea} from './crew-materials.js'
 import {groom} from './groom.js'
+import {grown} from './tresses.js'
 import {refine,occlusion} from './head-surface.js'
 
 // The order here matches the six watch stations in operations.js.
@@ -160,7 +161,7 @@ function parts(style,name){
  teeth.scale.set(features.mouthWidth*.0008,.003,.008)
  teeth.position.set(0,features.lipHeight*.001+.0007,pieces[0].geometry.attributes.position.getZ(701)+.015)
  pieces[0].add(teeth)
- occlusion(pieces[0].geometry,hair.geometry,hair.getObjectByName('locks')?.geometry)
+ occlusion(pieces[0].geometry,hair.geometry,grown(name)?hair.getObjectByName('locks').geometry:null)
  assets.set(style,pieces)
  return pieces
 }

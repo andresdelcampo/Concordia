@@ -256,9 +256,35 @@ export function coiffure(material,tint,sweep,coil,grey){
  return material
 }
 
+// Lock coordinates run across and along the fibres, in millimetres.
+// Shade the individual fibres only when the camera can resolve them.
+export function lockMaterial(){
+ const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.65})
+ mat.defines={USE_UV:''}
+ finish(mat,'locks',`
+ vec2 strand=vUv;
+ strand.x+=.6*sin(.07*strand.y+.13*strand.x)+.31*sin(.14*strand.y);
+ float wave=grain(strand*vec2(.19,.012))-.5;
+ float fine=grain(strand*vec2(1.38,.043)+wave)-.5;
+ float thread=grain(strand*vec2(3.13,.08))-.5;
+ float detail=1.-smoothstep(1.2,4.2,length(fwidth(strand)));
+ float lustre=.76*wave+detail*(fine*.94+thread*.62);
+ diffuseColor.rgb*=max(.23,1.+lustre);
+ `,`roughnessFactor=clamp(.61-.23*lustre,.42,.8);`,`
+ float strandShift=.13*lustre;`+fibre('vUv.y')+`
+ float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+ outgoingLight+=diffuseColor.rgb*.2*rim*rim*(1.+lustre);`)
+ const compile=mat.onBeforeCompile
+ mat.onBeforeCompile=shader=>{
+  compile(shader)
+  shader.fragmentShader='const float sunlit=1.;\n'+glint+shader.fragmentShader
+ }
+ return mat
+}
+
 // A card carries a few dozen hairs. Cut the gaps between them out of it, thin
 // it towards the edges and let every hair stop at a length of its own.
-export function tressMaterial(rooted=1){
+export function tressMaterial(tint){
  const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.7,alphaTest:.5})
  mat.alphaToCoverage=true
  // Coverage decides which samples are drawn. Leave the picture itself opaque.
@@ -274,22 +300,28 @@ export function tressMaterial(rooted=1){
  float single=grain(hairUV*vec2(2.9,.012)),group=grain(hairUV*vec2(.8,.009)+31.);
  single=mix(.5,single,nearHair);group=mix(.5,group,nearLock);
  float gaps=.62*single+.38*group;
- float cover=1.02-.62*pow(abs(lane.x),2.6)-.9*smoothstep(.52,1.,lane.y+.3*(group-.5))-.75*rooted*(1.-smoothstep(0.,11.,lane.z+7.*(single-.5)));
+ float cover=1.02-.62*pow(abs(lane.x),2.6)-.9*smoothstep(.52,1.,lane.y+.3*(group-.5))-.75*(1.-smoothstep(0.,11.,lane.z+7.*(single-.5)));
  diffuseColor.a=smoothstep(-.09,.09,cover-gaps);
  float lustre=(single-.5)*.9+(group-.5)*.8;
  diffuseColor.rgb*=max(.3,1.+.72*lustre);
+ // Once a whole card is about a pixel wide, neighbouring cards must agree or
+ // the hair sparkles as the view moves. Settle on one tone and close the gaps.
+ float farCard=smoothstep(.4,1.5,grainSize);
+ diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*(.55+.45*smoothstep(0.,40.,lane.z)),.9*farCard);
+ diffuseColor.a=mix(diffuseColor.a,step(lane.y,.86),farCard);
  `,'',`
  float strandShift=.22*lustre;
  vec3 fibreDir=normalize(combed);`+fibre(null)+`
  // Light that passes through the outer hairs warms the edge of the head.
  float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
- outgoingLight+=diffuseColor.rgb*.16*rim*rim;`,{rooted},'normal=normalize(vNormal);')
+ outgoingLight+=diffuseColor.rgb*.16*rim*rim;`,{},'normal=normalize(vNormal);')
  const compile=mat.onBeforeCompile
  mat.onBeforeCompile=shader=>{
   compile(shader)
+  shader.uniforms.hairTone={value:new T.Color(tint)}
   shader.vertexShader='attribute vec3 lane,combing;varying vec3 vLane,combed;\n'+shader.vertexShader
    .replace('#include <uv_vertex>','#include <uv_vertex>\nvLane=lane;combed=normalMatrix*combing;')
-  shader.fragmentShader='varying vec3 vLane,combed;\n#define lane vLane\nconst float sunlit=1.;\n'+glint+shader.fragmentShader
+  shader.fragmentShader='uniform vec3 hairTone;varying vec3 vLane,combed;\n#define lane vLane\nconst float sunlit=1.;\n'+glint+shader.fragmentShader
  }
  return mat
 }
@@ -314,9 +346,9 @@ export function flesh(color,key=color,shaded=true){
 
 // Woven cloth, most visible on the shoulders under raking light.
 const fabrics=new Map()
-export function textile(color){
- if(fabrics.has(color))return fabrics.get(color)
- const mat=new T.MeshStandardMaterial({color,roughness:.89})
+export function textile(color,map=null){
+ if(!map&&fabrics.has(color))return fabrics.get(color)
+ const mat=new T.MeshStandardMaterial({color,map,roughness:.89})
  finish(mat,'twill',`
  vec2 uv=localMM.xy+localMM.z*vec2(.56,-.63);
  float nearCloth=1.-smoothstep(.8,2.8,length(fwidth(uv)));
@@ -326,7 +358,7 @@ export function textile(color){
  }
  `,'',`
  outgoingLight+=vec3(.048,.058,.068)*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);`)
- fabrics.set(color,mat)
+ if(!map)fabrics.set(color,mat)
  return mat
 }
 

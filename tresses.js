@@ -13,22 +13,9 @@ const middle=104,V=T.Vector3,down=new V(0,-1,0)
 const styles={
  // part: where the parting lies; hem: length at the jaw and at the nape.
  Costa:{kind:'loose',part:-20,hem:[-26,-14],body:13,layers:.24,turn:.35,tuck:-1},
- Edmond:{kind:'loose',part:18,hem:[-10,2],body:13,layers:.2,turn:.5,radio:true},
- Shadow:{kind:'loose',part:14,hem:[14,20],body:10,layers:.4,turn:.1},
- Sparks:{kind:'loose',part:-6,hem:[2,0],body:17,layers:.34,turn:-1.5,cap:true},
- Angel:{kind:'tied',part:25,body:8,radio:true},
- Spirit:{kind:'tied',part:14,body:5},
- Park:{kind:'short',sweep:.75,length:48,body:7},
- Shaw:{kind:'short',sweep:.8,length:42,body:6},
- Stingray:{kind:'short',sweep:.6,length:50,body:7},
- Jazz:{kind:'short',sweep:-.7,length:44,body:6},
- Maverick:{kind:'short',sweep:.5,length:55,body:8},
- Tolwyn:{kind:'short',sweep:.5,length:58,body:8},
- Iqbal:{kind:'crop',length:7},
- Downtown:{kind:'crop',length:7},
- Doomsday:{kind:'crop',length:5}
+ Angel:{kind:'tied',part:25,body:8,radio:true}
 }
-export const grown=name=>styles[name]?.kind
+export const grown=name=>name in styles
 
 export function tresses(hair,name,base,random,{radius,root}){
  const style=styles[name],{kind,body}=style
@@ -44,7 +31,7 @@ export function tresses(hair,name,base,random,{radius,root}){
  }
  const knot=new V(0,74,94)
 
- // Keep a strand out of the head, off the face and under the radio or cap.
+ // Keep a strand out of the head, off the face and under the radio.
  // Returns how far the strand floats above the place it wants to lie.
  function settle(p,rest){
   let gap=40
@@ -66,11 +53,6 @@ export function tresses(hair,name,base,random,{radius,root}){
     const over=hypot(p.x,p.y-middle),limit=lerp(150,lerp(95,107,smooth(p.y,120,195)),1-smooth(abs(p.z),22,40))
     if(over>limit){p.x*=limit/over;p.y=middle+(p.y-middle)*limit/over}
    }
-  }
-  if(style.cap&&p.y>128){
-   const over=hypot(p.x,p.z*.8),limit=88
-   if(over>limit){p.x*=limit/over;p.z*=limit/over}
-   p.y=min(p.y,183)
   }
   return gap
  }
@@ -118,15 +100,14 @@ export function tresses(hair,name,base,random,{radius,root}){
    if(twist)across.applyAxisAngle(tangent,twist*(.4+.6*sin(t*3+offset)))
    if(i)run+=p.distanceTo(points[i-1])
    const w=width*(.2+.8*smooth(run,0,taper))*(1-(.55-.35*blunt)*smooth(t,.6,1))
-   const shade=tone*(kind==='crop'?lerp(.55,1.1,t):lerp(.5,1,smooth(run,2,38)))
+   const shade=tone*lerp(.5,1,smooth(run,2,38))
    for(const s of [-1,1]){
     const q=p.clone().addScaledVector(across,s*w)
     positions.push(q.x*.001,q.y*.001,q.z*.001)
     const m=out.clone().addScaledVector(across,s*.42).normalize()
     normals.push(m.x,m.y,m.z);tangents.push(tangent.x,tangent.y,tangent.z)
     uv.push(offset+s*w,run);along.push(s,t,run)
-    const grey=name==='Shaw'||name==='Tolwyn'?.07*sin(offset):0
-    colors.push(base.r*shade+grey*shade*.5,base.g*shade+grey*shade*.5,base.b*shade+grey*shade*.5)
+    colors.push(base.r*shade,base.g*shade,base.b*shade)
    }
    const k=positions.length/3-1
    if(i)index.push(k-3,k-2,k,k-3,k,k-1)
@@ -162,7 +143,7 @@ export function tresses(hair,name,base,random,{radius,root}){
       want.z+=.16
      }
      if(tuck===side&&!astray&&p.z<24&&p.y<150&&p.y>78){want.z+=.62;want.y+=.13}
-     // The ends curl under, or kick out below a cap.
+     // The ends curl under.
      const tip=1-smooth(p.y,end,end+44),n=outward(p)
      want.addScaledVector(n,-turn*tip*.55)
      if(fall<0)want.y-=.05
@@ -236,42 +217,11 @@ export function tresses(hair,name,base,random,{radius,root}){
   }
  }
 
- if(kind==='short'){
-  const {sweep,length}=style
-  for(let i=0;i<3400;i++){
-   const a=(random()-.5)*2*PI,b=abs(a),fringe=i%4===0&&b<1.1
-   const phi=root(a)*(fringe?.9+.08*random():Math.sqrt(random())*.985),crown=1-phi/root(a)
-   const flank=smooth(b,.75,1.25)*(1-smooth(crown,.16,.42))
-   const start=place(a,phi,0),s=Math.sign(a)||1,front=1-smooth(start.z,-70,0)
-   const first=new V(lerp(sweep*(.55+.5*front),s*.12,flank)+(random()-.5)*.26,lerp(.5*front+.1,-.42,flank),lerp(.75,.85,flank)+(random()-.5)*.2)
-   const grownTo=lerp(length*(.62+.5*random()),13+15*random(),flank*.9)
-   const quiff=1+.7*front*(1-flank)
-   lay(grow(a,phi,{first,rest:lerp(1+body*(.3+.36*random())*quiff,.8+1.6*random(),flank),length:grownTo+8,
-    // Barbered clear of the ears.
-    stop:p=>p.y<101&&p.z>-9&&p.z<32,weight:(p,k)=>.02+.13*smooth(k,15,60)}),
-    lerp(.95+random()*.95,.75+random()*.6,flank),.88+.26*random(),{twist:(random()-.5)*.2})
-  }
- }
-
- if(kind==='crop'){
-  // Clipped short and tightly curled: thousands of small tufts, each bent
-  // its own way, thinning out towards the hairline.
-  for(let i=0;i<6400;i++){
-   const a=(random()-.5)*2*PI,phi=root(a)*Math.sqrt(random())*.995,edge=smooth(1-phi/root(a),0,.14)
-   const p=place(a,phi,-.4),n=outward(p),l=style.length*(.35+.65*edge)*(.7+.6*random())
-   const along=new V(random()-.5,random()-.5,random()-.5)
-   along.addScaledVector(n,-along.dot(n)).normalize()
-   const mid=p.clone().addScaledVector(n,l*.5).addScaledVector(along,l*.22)
-   const end=mid.clone().addScaledVector(n,l*.16).addScaledVector(along,l*.42)
-   lay([p,mid,end],1.1+random()*.9,.85+.5*random(),{twist:random()*3,taper:2,blunt:1})
-  }
- }
-
  const geo=new T.BufferGeometry()
  for(const [key,list,size] of [['position',positions,3],['normal',normals,3],['uv',uv,2],['lane',along,3],['combing',tangents,3],['color',colors,3]])
   geo.setAttribute(key,new T.Float32BufferAttribute(list,size))
  geo.setIndex(index)
- const locks=new T.Mesh(geo,tressMaterial(kind==='crop'?0:1))
+ const locks=new T.Mesh(geo,tressMaterial(base))
  locks.name='locks'
  hair.add(locks)
 }
