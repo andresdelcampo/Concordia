@@ -1,43 +1,136 @@
 import assert from 'node:assert/strict'
-import {warband,raiders,detectedRaiders,warbands,kilrathi,arrives,stays,cycle} from './warband.js'
-import {traffic,jumpTime} from './traffic.js'
+import {warband,raiders,detectedRaiders,warbands,kilrathi,arrives,stays,cycle,spawnRaid} from './warband.js'
+import {fresh,advance,command,restore,step} from './sim.js'
 import {systems} from './systems.js'
-import {fresh} from './sim.js'
+import {encounters} from './wc2-data.js'
+import {jumpTime} from './traffic.js'
 
-const at=(system,seconds)=>({model:1,system,sectorTick:Math.round(seconds*60)})
-const seen=new Set()
-for(const system of systems.keys())for(let n=0;n<4;n++){
- const start=arrives+n*cycle
- assert.equal(raiders(at(system,start-1)).length,0)
- assert.equal(raiders(at(system,start+stays+1)).length,0)
- let last
- for(let t=0;t<stays;t+=.25){
-  const s=at(system,start+t),ships=warband(s)
-  assert.equal(ships.length,5)
-  assert.ok(ships.every(a=>[a.x,a.y,a.z,a.h,a.pitch,a.bank,a.vx,a.vy,a.vz].every(Number.isFinite)))
-  assert.ok(ships.slice(1).every(a=>!!a.gone===!!ships[0].gone))
-  assert.equal(new Set(ships.map(a=>a.name)).size,5)
-  if(ships[0].gone){last=null;continue}
-  seen.add(ships[0].type)
-  // Separate hulls, high above the carrier and the shipping lanes.
-  for(const [i,a] of ships.entries())for(const b of ships.slice(i+1)){
-   const gap=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
-   assert.ok(gap>(i?14:a.length*.28+12),a.name+' '+b.name+' '+gap)
-  }
-  for(const a of traffic(s))assert.ok(ships[0].y-a.y>400)
-  if(last&&!ships[0].jump&&!last[0].jump)for(const [i,a] of ships.entries()){
-   // Reported velocity matches the motion.
-   assert.ok(Math.hypot((a.x-last[i].x)*4-a.vx,(a.y-last[i].y)*4-a.vy,(a.z-last[i].z)*4-a.vz)<.5)
-  }
-  last=ships
- }
- assert.ok(warband(at(system,start+1)).every(a=>a.gone))
- assert.ok(!warband(at(system,start+jumpTime+.1))[0].gone)
+{
+ const world=fresh(),carrier=world.ships[0]
+ const spawn=()=>command(world,'cv',{type:'spawnKilrathi'})
+ assert(spawn())
+ assert.equal(detectedRaiders(carrier).length,3)
+ assert(!spawn())
+ advance(world,5)
+ assert(carrier.raid.effects.some(e=>e.blast))
+ advance(world,16)
+ const scheduled=carrier.raid
+ assert(spawn())
+ advance(world,16)
+ assert.equal(carrier.raid,scheduled)
 }
-assert.deepEqual([...seen].sort(),Object.keys(kilrathi).filter(k=>kilrathi[k].capital).sort())
+assert.equal(encounters.length,67)
+assert.deepEqual(warbands[0],['sartha','sartha','sartha'])
+assert.deepEqual(warbands[1],['drakhri','drakhri','drakhri'])
 assert.equal(new Set(warbands.flat()).size,8)
-// Sensors pick them up only as they pass the carrier.
-const s=fresh().ships[0]
-assert.equal(detectedRaiders({...s,sectorTick:(arrives+5)*60}).length,0)
-assert.equal(detectedRaiders({...s,sectorTick:(arrives+stays/2)*60}).length,5)
-console.log('Kilrathi warbands: schedule, jumps, spacing and detection passed')
+const seen=new Set()
+for(const system of systems.keys())for(let n=0;n<20;n++){
+ const s={system,x:0,z:0,h:0,sectorTick:(arrives+n*cycle+1)*60}
+ s.raid=spawnRaid(s,n)
+ const ships=warband(s)
+ assert.equal(new Set(ships.map(a=>a.name)).size,ships.length)
+ for(const [i,a] of ships.entries()){
+  seen.add(a.type)
+  assert.equal(!!a.jump,!!kilrathi[a.type].capital||a.type==='grikath')
+  assert.equal(!!a.gone,!!a.jump)
+  for(const b of ships.slice(i+1))if(!a.gone&&!b.gone)assert(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>14)
+ }
+ s.sectorTick=(arrives+n*cycle+jumpTime+.1)*60
+ assert.equal(raiders(s).length,ships.length)
+ s.sectorTick=(arrives+n*cycle+stays-1)*60
+ assert(raiders(s).every(a=>!a.canJump))
+}
+assert.equal(seen.size,8)
+const w=fresh(),s=w.ships[0]
+command(w,'cv',{type:'patrol'})
+advance(w,arrives-1)
+assert.equal(raiders(s).length,0)
+advance(w,2)
+assert.equal(detectedRaiders(s).length,0)
+let fired=false,enemy=false
+for(let i=0;i<60*75;i++){
+ step(w)
+ if(s.raid.effects.length&&!fired){
+  const copy=restore(JSON.stringify(w))
+  advance(copy,2)
+  const twin=structuredClone(w)
+  advance(twin,2)
+  assert.deepEqual(twin,copy)
+  fired=true
+ }
+ enemy||=s.raid.effects.some(e=>e.enemy)
+}
+assert(fired&&enemy)
+assert.equal(s.raid.kills,3)
+assert.equal(raiders(s).length,0)
+advance(w,stays)
+assert(!s.raid||s.raid.n===1)
+// Gwynedd slot 6, Nav 2. A Rapier pair cannot pierce phase shields.
+for(const pair of [0,1]){
+ const strike=fresh()
+ strike.tick=3*cycle*60
+ assert(command(strike,'cv',{type:'launchPair',value:pair}))
+ advance(strike,135)
+ const cruiser=strike.ships[0].raid.ships[0]
+ assert.equal(cruiser.type,'fralthra')
+ assert.equal(cruiser.armor,pair?0:850)
+}
+const j=fresh()
+assert(command(j,'cv',{type:'loadout',value:'strike'}))
+assert(command(j,'cv',{type:'patrol'}))
+advance(j,65)
+assert(command(j,'cv',{type:'jump',mode:'now',value:1}))
+advance(j,3)
+for(const a of j.ships.slice(1))assert.equal(a.mode==='away',a.type!==4)
+console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword transit passed')
+// A patrol has to turn into a pass. Rounds leave the actual gun banks,
+// and even a certain hit cannot damage the target before flight time.
+{
+ const nav=fresh(),cv=nav.ships[0],lead=nav.ships[1]
+ command(nav,'cv',{type:'navPatrol'})
+ while(!cv.skirmish&&nav.tick<3600)step(nav)
+ const group=cv.skirmish,initial=lead.h
+ let turns=0,shot,seen=new Set(),burst=false
+ while(!group.done&&nav.tick<5400){
+  step(nav)
+  turns=Math.max(turns,Math.abs((lead.h-initial+540)%360-180))
+  for(const e of group.effects){
+   if(e.blast)burst=true
+   if(!e.mounts)continue
+   for(const [gun] of e.mounts)seen.add(gun)
+   if(!shot&&!e.enemy){
+    shot=e
+    assert(e.duration>=5)
+    assert.equal(group.ships[e.target].shield,50)
+    assert.equal(e.mounts.length,4)
+   }
+  }
+  if(shot?.life>0)assert.equal(group.ships[shot.target].shield,50)
+ }
+ assert.deepEqual([...seen].sort(),['laser','neutron','particle'])
+ assert(burst&&turns>90&&group.done&&nav.tick-group.start>480)
+ console.log('Nav dogfight, gun mounts, travel time and destruction passed')
+}
+// Short shots must be audible even when a frame spans the whole volley.
+// Sound callbacks do not alter saves, replay or the officers' report log.
+{
+ const {sample}=await import('./combat-audio.js')
+ for(const name of ['laser','mass','neutron','particle','flak','torpedo','impact','explosion','heavy']){
+  const data=sample(name)
+  assert(data.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
+  assert(data.some(v=>Math.abs(v)>.2))
+  assert(Math.abs(data.at(-1))<.01)
+ }
+ const w=fresh(),heard=[]
+ command(w,'cv',{type:'navPatrol'})
+ const silent=structuredClone(w)
+ advance(w,6,8,null,(s,e)=>{
+  if(s.skirmish?.effects.includes(e))heard.push(e)
+ })
+ advance(silent,48)
+ assert.deepEqual(w,silent)
+ assert(heard.some(e=>e.mounts)&&heard.some(e=>e.spark)&&heard.some(e=>e.blast))
+ assert.equal(heard.filter(e=>e.blast).length,w.ships[0].routes[0].kills)
+ assert.equal(heard.length,new Set(heard).size)
+ console.log('Combat sounds, fast-forward cue delivery and silent replay passed')
+}

@@ -1,0 +1,309 @@
+import {arrives,cycle,stays,raidAge,spawnRaid,jumpPose,missionGroup} from './warband.js'
+import {specs} from './wc2-data.js'
+import {traffic,convoyStage,transportHulls} from './traffic.js'
+import {systemOf} from './systems.js'
+import {pair} from './patrol.js'
+import {routeFor} from './missions.js'
+import {detection} from './reactor.js'
+
+const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
+const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+const bearing=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)/rad
+const turn=(a,b)=>(bearing(a,b)-a.h+540)%360-180
+const types=['rapier','sabre','ferret',null,'broadsword','epee']
+const nearest=(a,list)=>list.reduce((best,b)=>!best||range(a,b)<range(a,best)?b:best,null)
+const point=a=>[a.x,a.y,a.z]
+const protectedHull=b=>b.type==='ralatha'||b.type==='fralthra'
+
+// INTELSHP has 27 probability/action/action triples. Contexts and maneuvers
+// are interpretations, not a port of the DOS executable's opcode handlers.
+function maneuver(a,b,t,i){
+ const d=range(a,b),off=Math.abs(turn(a,b))
+ const row=d<105?1:off>110?3:d>600?0:off>45?4:5
+ const column=a.armor<specs[a.type].armor*.4?2:a.shield<20?1:0
+ const [chance,left,right]=specs[a.type].ai[row*3+column]
+ const roll=((Math.imul(t+i*379,2654435761)>>>0)/4294967296)*100
+ const op=roll<chance?left:right
+ return ({40:0,48:0,49:24,29:74,37:115,30:90,18:67,17:35,8:60,14:45,41:80,36:55,12:50,21:125})[op]??0
+}
+
+function steer(a,b,t,i,withdraw,age){
+ const spec=specs[a.type],limit=a.capital?6:spec.speed*1.9
+ if(!a.capital&&(!a.decide||t>=a.decide)){
+  a.offset=maneuver(a,b,t,i)*(i%2?1:-1)||0
+  a.decide=t+65+i*3
+ }
+ const error=turn(a,b)+(withdraw?180:a.offset||0)
+ const yaw=clamp(((error+720+180)%360-180)*2,limit)
+ a.h=(a.h+yaw/60+360)%360
+ a.bank=-yaw/limit*(a.capital?2:43)||0
+ const speed=spec.speed*(a.capital?1.1:!withdraw&&age<24?1:2.8)
+ a.vx=speed*Math.sin(a.h*rad);a.vz=-speed*Math.cos(a.h*rad)||0
+ a.vy=a.capital?0:clamp((b.y+30*(i%3-1)-a.y)*.65,speed*.45)
+ a.pitch=Math.atan2(a.vy,speed)/rad
+ a.x+=a.vx/60;a.y+=a.vy/60;a.z+=a.vz/60
+}
+
+function hit(r,a,b,tick,damage,torpedo=false){
+ // Record the participants in each sustained exchange, without model or
+ // camera references. New volleys can change targets several times a second.
+ const enemy=a.hostile?a:b,friend=a.hostile?b:a
+ if(!r.exchange||tick-r.exchange.tick>=180){
+  r.exchange={tick,pass:(r.exchange?.pass??-1)+1,enemy:r.ships.indexOf(enemy),fighter:friend.i??null,
+   transport:friend.kind==='freighter'?1:friend.kind==='tender'?2:null}
+ }
+ const guns=torpedo?[['torpedo',0]]:specs[a.hostile?a.type:types[a.type]]?.guns??[['flak',0]]
+ const duration=Math.max(5,Math.round(60*range(a,b)/(torpedo?380:720)))
+ const to=[b.x+b.vx*duration/60,b.y+(b.vy??0)*duration/60,b.z+b.vz*duration/60]
+ const spread=Math.max(1,...guns.map(([,x])=>Math.abs(x)))
+ const mounts=guns.map(([gun,x])=>[gun,x/spread*(a.length??6)*.36])
+ const target=b.hostile?r.ships.indexOf(b):b.reactor?'carrier':b.kind==='freighter'?'freighter':b.kind==='tender'?'tender':'pilot'+b.i
+ r.effects.push({born:tick,from:point(a),to,enemy:!!a.hostile,torpedo,life:duration,duration,target,
+  damage,h:a.h,mounts})
+}
+
+function destruction(b,tick,blast){
+ return {born:tick,to:point(b),blast,life:96,duration:96,name:b.name,h:b.h,
+  length:b.length??120,bank:b.bank??0,pitch:b.pitch??0}
+}
+
+// Ballistic volleys keep their lead solution. A hard turn during flight
+// can carry the target clear. Damage and the flash occur on arrival.
+function resolveShots(group,s,craft,emit,route){
+ const flying=group.effects
+ group.effects=[]
+ let convoy
+ for(const e of flying){
+  if(--e.life>0){group.effects.push(e);continue}
+  if(!e.mounts||group.done)continue
+  const key=e.target
+  let b,hull
+  if(typeof key==='number')b=group.ships[key]
+  else if(key==='carrier')b=s
+  else if(key.startsWith('pilot')){
+   b=craft[Number(key.slice(5))]
+   if(b.mode!=='patrol'||!b.battle||b.battle.disabled)continue
+  }else{
+   convoy??=traffic(s)
+   const j=key==='freighter'?0:1
+   b=convoy[j+1]
+   hull=s.fleet.ports[s.system].hulls[j]
+  }
+  if(b.gone||b.destroyed)continue
+  const miss=Math.hypot(b.x-e.to[0],b.y-e.to[1],b.z-e.to[2])
+  if(miss>(hull||b.reactor||b.capital?85:13))continue
+  const pool=hull??b.battle??b
+  group.effects.push({born:s.sectorTick,to:point(b),spark:true,life:8})
+  if(b.reactor){
+   if(b.reactor.shields<e.damage)b.heat=Math.max(b.heat,98)
+   b.reactor.shields=Math.max(0,b.reactor.shields-e.damage)
+   continue
+  }
+  const absorbed=e.torpedo?0:Math.min(e.damage,pool.shield)
+  pool.shield-=absorbed
+  pool.armor=Math.max(0,pool.armor-e.damage+absorbed)
+  if(hull&&pool.armor&&!hull.warned){hull.warned=true;emit('transportHit',s.id,b.name)}
+  if(pool.armor)continue
+  if(b.hostile){
+   b.destroyed=b.gone=true
+   group.effects.push(destruction(b,s.sectorTick,b.capital?Math.max(70,b.length*.6):Math.max(16,b.length*2)))
+   group.kills++
+   if(route)route.kills=(route.kills??0)+1
+  }else if(hull){
+   group.done=true
+   for(const a of group.ships)a.gone=true
+   group.effects.push(destruction(b,s.sectorTick,72))
+   s.fleet.ports[s.system].lost=b.name
+   if(route)route.loss=b.name
+   emit('transportLost',s.id,b.name)
+  }else{
+   pool.disabled=true
+   b.frame.condition=Math.max(0,b.frame.condition-25)
+   emit('combatDamage',b.id)
+  }
+ }
+}
+
+export function combat(s,craft,emit){
+ const t=s.sectorTick,seconds=t/60-arrives,n=Math.floor(seconds/cycle)
+ for(const a of craft){
+  delete a.intercept
+  if(a.mode==='bay')delete a.battle
+  else if(a.mode==='patrol'&&a.battle&&!a.battle.disabled){
+   const max=specs[types[a.type]].shield
+   a.battle.shield=Math.min(max,a.battle.shield+max/1200)
+  }
+ }
+ if(s.raid?.spawnTick!=null){
+  const r=s.raid
+  if(raidAge(s,r)>=130||r.kills===r.ships.length&&!r.effects.length)delete s.raid
+ }
+ if(s.raid?.spawnTick==null){
+  if(seconds<0||seconds-n*cycle>=stays){delete s.raid;return}
+  // Keep the outcome when jumping away and back during this cycle.
+  if(s.raid?.system!==s.system||s.raid.n!==n){
+   if(s.raids?.n!==n)s.raids={n,records:{}}
+   s.raid=s.raids.records[s.system]??spawnRaid(s,n)
+   delete s.raids.records[s.system]
+  }
+ }
+ const r=s.raid,age=raidAge(s,r)
+ if(s.jump?.phase==='jump')return
+ const kills=r.kills
+ resolveShots(r,s,craft,emit)
+ if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
+ const wing=craft.filter(a=>a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
+ const live=r.ships.filter(a=>!a.destroyed)
+ if(!live.length)return
+ if(!r.warned&&age<25){
+  r.warned=true
+  emit('raidWarning',s.id)
+ }
+ const withdraw=age>110
+ for(const [i,a] of r.ships.entries()){
+  if(a.destroyed)continue
+  const defender=nearest(a,wing.filter(f=>!f.battle?.disabled))
+  const b=!a.capital&&a.type!=='grikath'&&defender&&range(a,defender)<1050?defender:s
+  steer(a,b,t,i,withdraw,age)
+  if(jumpPose(a,age).gone||withdraw)continue
+  const d=range(a,b)
+  if(!r.contact&&Math.hypot(a.x-s.x,a.z-s.z)<=detection(s)){
+   r.contact=true;r.contactTick=t
+   emit('hostiles',s.id,live.length)
+  }
+  if(a.cool>t||d>(a.capital?740:450)||(!a.capital&&Math.abs(turn(a,b))>23))continue
+  if(b===s){
+   const torp=a.type==='grikath'
+   hit(r,a,s,t,torp?28:a.capital?9:4,torp)
+   a.cool=t+(torp?420:120)
+  }else if(b.battle){
+   hit(r,a,b,t,12)
+   a.cool=t+60
+  }
+ }
+ for(const a of wing){
+  const state=arm(a)
+  if(state.disabled||withdraw)continue
+  const targets=live.filter(b=>!jumpPose(b,age).gone&&(!protectedHull(b)||state.torps))
+  const b=nearest(a,targets.filter(b=>!b.capital))??nearest(a,targets)
+  if(!b||range(b,s)>1450||range(a,b)>1600)continue
+  const d=range(a,b),lead=Math.min(.9,d/480)
+  a.intercept=point(b).map((v,i)=>v-point(a)[i]+lead*([b.vx,b.vy,b.vz][i]-[s.vx,0,s.vz][i]))
+  if(state.cool>t||d>480||Math.abs(turn(a,b))>22)continue
+  const torp=b.capital&&state.torps>0
+  if(torp)state.torps--
+  hit(r,a,b,t,torp?450:24,torp)
+  state.cool=t+(torp?240:30)
+ }
+ const target=nearest(s,live.filter(a=>!jumpPose(a,age).gone&&!protectedHull(a)))
+ if(target&&range(s,target)<620&&s.reactor.weapons>=8&&!(r.cool>t)){
+  s.reactor.weapons-=8
+  hit(r,s,target,t,24)
+  r.cool=t+54
+ }
+
+}
+function arm(a){
+ const spec=specs[types[a.type]]
+ return a.battle??={shield:spec.shield,armor:spec.armor,cool:0,torps:a.type===4?4:a.type===1?2:0}
+}
+
+function deploy(group,targets,t,route,flight){
+ group.start=t
+ group.route=route.start
+ group.escort=route.task==='supply'
+ group.ships.forEach((a,i)=>{
+  const b=targets[i%2],angle=(flight[i%2].h+(i%2?-1:1)*(group.escort?30+i*16:48+i*7))*rad
+  const reach=group.escort?620:450
+  a.x=b.x+reach*Math.sin(angle)
+  a.z=b.z-reach*Math.cos(angle)
+  a.y=b.y+45+i*18
+  if(group.escort)a.victim=i%2
+  a.h=(angle/rad+180)%360
+ })
+}
+
+// Cover each transport with a local intercept on its flank.
+export function missionCombat(s,craft,emit){
+ const t=s.sectorTick
+ const port=s.fleet?.ports[s.system]
+ const convoy=port?.attack!=null?s.routes?.find(r=>r.start===port.attack&&r.task==='supply'):null
+ const r=convoy??s.routes?.find(r=>!r.reason&&!r.station&&r.task!=='identify')
+ const flight=r?pair(craft,r.team):[]
+ const escort=r?.task==='supply'
+ let group=s.skirmish
+ if(group){
+  resolveShots(group,s,craft,emit,r?.start===group.route?r:null)
+  if(group.system!==s.system||group.done&&!group.effects.length){
+   delete s.skirmish
+   group=null
+  }else if(group.done)return
+ }
+ if(!group){
+  if(!r||r.phase==='launch'||r.engaged===r.leg||!convoy&&!flight.every(a=>a.mode==='patrol'))return
+  if(escort){
+   if(r.leg!==1||convoyStage(s).age<9)return
+   delete port.attack
+   port.hulls??=transportHulls()
+  }else{
+   const [x,z]=systemOf(s).nav[r.leg]
+   if(Math.hypot(flight[0].x-x,flight[0].z-z)>620)return
+  }
+  r.engaged=r.leg
+  group=missionGroup(s,r)
+  if(!group)return
+  s.skirmish=group
+  deploy(group,escort?traffic(s).slice(1,3):flight,t,r,flight)
+  r.fighting=!r.reason
+  emit(escort?'convoyAttack':'navAmbush',flight[0].id,escort?group.ships.length:r.leg)
+ }
+ const active=r?.start===group.route&&r.fighting
+ if(!active&&!group.escort){delete s.skirmish;return}
+ const defenders=active?flight.filter(a=>a.mode==='patrol'&&!a.fault&&!arm(a).disabled):[]
+ const targets=group.escort?traffic(s).slice(1,3):defenders
+ const age=(t-group.start)/60
+ if(!targets.length||group.escort&&convoyStage(s).stage!=='transit'){
+  group.done=true
+  for(const a of group.ships)a.gone=true
+  if(active)r.fighting=false
+  return
+ }
+ for(const [i,a] of group.ships.entries()){
+  if(a.destroyed)continue
+  const b=targets[i%targets.length]
+  steer(a,b,t,i,false,age+24)
+  if(a.cool>t||range(a,b)>(group.escort?290:245)||Math.abs(turn(a,b))>24)continue
+  a.cool=t+60
+  if(group.escort)hit(group,a,b,t,24)
+  else if(!b.battle.disabled)hit(group,a,b,t,10)
+ }
+ for(const a of defenders){
+  const home=group.escort?targets[a.i%2]:a
+  const targetsInRange=group.ships.filter(e=>!e.destroyed&&range(a,e)<=540)
+  const threat=group.escort&&nearest(home,targetsInRange.filter(e=>e.victim===a.i%2))
+  const b=threat||nearest(home,targetsInRange)||nearest(home,group.ships.filter(e=>!e.destroyed))
+  if(!b||a.battle.disabled)continue
+  const d=range(a,b)
+  const lead=Math.min(.65,d/460)
+  const chase=[b.x-a.x+lead*(b.vx-s.vx),b.y-a.y+lead*b.vy,b.z-a.z+lead*(b.vz-s.vz)]
+  // Turn out to intercept, then break back towards the escorted hull
+  // before the pursuit can draw the flight away from the convoy.
+  if(group.escort){
+   if(range(a,home)>310)continue
+   const k=Math.min(1,63/Math.max(1,Math.hypot(...chase)))
+   a.intercept=chase.map((v,i)=>v*k+[home.vx-s.vx,0,home.vz-s.vz][i])
+  }else a.intercept=chase
+  if(t<a.battle.cool||d>(group.escort?360:245)||Math.abs(turn(a,b))>23)continue
+  hit(group,a,b,t,group.escort?40:20)
+  a.battle.cool=t+(group.escort?21:15)
+ }
+ if(group.kills===group.ships.length||age>=(group.escort?30:20)){
+  group.done=true
+  for(const a of group.ships)a.gone=true
+  if(active){
+   r.fighting=false
+   r.withdrawn=(r.withdrawn??0)+group.ships.length-group.kills
+   emit('missionClear',flight[0].id,r.kills??0)
+  }
+ }
+}

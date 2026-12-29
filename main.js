@@ -1,3 +1,4 @@
+import {combatAudio} from './combat-audio.js'
 import {priorities,priorityHints,detection} from './reactor.js'
 import {detectedTraffic} from './campaign.js'
 import {asteroidField} from './asteroids.js'
@@ -113,6 +114,15 @@ function updateBeat(now){
 }
 function onEvent(event){
  const {type,id,relay}=event
+ if(type==='navAmbush')return announce('Nav '+(relay+1)+' / Kilrathi fighters · scan on hold')
+ if(type==='convoyAttack')return announce('Convoy under attack / '+relay+' Kilrathi inbound')
+ if(type==='transportHit')return announce(relay+' / Taking fire')
+ if(type==='transportLost')return announce(relay+' destroyed / Escort failed')
+ if(type==='missionClear')return announce('Area clear / '+relay+' kills this sortie')
+ if(type==='raidWarning')return announce('Inbound Kilrathi raid / '+(deployed(craft)?'Flight ops alerted':'P for carrier defence'))
+ if(type==='hostiles')return announce('Red alert / '+relay+' Kilrathi contacts')
+ if(type==='combatKill')return announce(relay?'Kill confirmed / '+relay+' hostiles remaining':'Kilrathi group destroyed')
+ if(type==='combatDamage')return announce(craft.find(a=>a.id===id).pilot.callsign+' / Combat damage · breaking off')
  const beat=missionBeat(s,craft,event)
  if(beat&&(type.startsWith('station')||type.startsWith('gettysburg'))){
   beats.length=0;beatUntil=0
@@ -244,7 +254,7 @@ function enterSystem(){
  selectSky(s.system)
 }
 enterSystem()
-let audio,gain,engine,updateEngines,transmit,voices,logEnd=0,soundOn=true
+let audio,gain,engine,battleSounds,updateEngines,transmit,voices,logEnd=0,soundOn=true
 function announce(msg,chime=true){
  $('log').textContent='›  '+msg;logEnd=performance.now()+4300
  if(chime&&soundOn&&audio?.state==='running'){
@@ -282,6 +292,7 @@ function unlock(){
 try{
  audio=new AudioContext();gain=audio.createGain();gain.gain.value=.013;gain.connect(audio.destination)
  updateEngines=engineMix(audio,craft)
+ battleSounds=combatAudio(audio)
  voices=createVoices(audio);transmit=radio(audio,voices)
  for(let f of [42,43.2,84,124]){
  engine=audio.createOscillator();engine.frequency.value=f;engine.connect(gain);engine.start()
@@ -291,7 +302,7 @@ try{
  $('sound').onclick=()=>{
   soundOn=!soundOn
   if(soundOn)unlock()
-  else {voices.stop();globalThis.speechSynthesis?.cancel();audio.suspend().catch(audioStatus)}
+  else {battleSounds.stop();voices.stop();globalThis.speechSynthesis?.cancel();audio.suspend().catch(audioStatus)}
   audioStatus()
  }
  audioStatus()
@@ -433,7 +444,7 @@ const ui={hits:[],hover:null,star:null,version:0,el:$,
  chart(){plot(true);return $('chart')},
  surveys:()=>surveys(world,s),
  contacts:()=>[...detectedTraffic(s).map(a=>({name:a.name,x:a.x,z:a.z,kind:a.kind==='contact'?'contact':'traffic'})),
-  ...detectedRaiders(s).filter(a=>a.capital).map(a=>({name:a.name,x:a.x,z:a.z,kind:'hostile'})),
+  ...detectedRaiders(s).filter(a=>a.capital||a.local).map(a=>({name:a.name,x:a.x,z:a.z,kind:'hostile'})),
   ...screenGroup(s).map(a=>({name:a.name,x:a.x,z:a.z,kind:'escort'}))].sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z)),
  do:{
   roundTrip,
@@ -621,7 +632,7 @@ $('orders').onclick=()=>openConsole(2)
 $('board').onclick=()=>toggleConsole(6)
 $('cameras').onclick=e=>{if(e.target.closest('button'))$('cameras').hidePopover()}
 $('plot').onclick=()=>setView(2)
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ'}
+$('pause').onclick=()=>{paused=!paused;if(paused)battleSounds?.stop();$('pause').textContent=paused?'▶':'Ⅱ'}
 $('warp').onclick=()=>{warp=warp===1?3:warp===3?8:1;$('warp').textContent=warp+'×'}
 $('guide').onclick=()=>{$('help').style.display=$('help').style.display==='block'?'none':'block'}
 $('close').onclick=$('guide').onclick
@@ -834,6 +845,14 @@ window.onkeydown=e=>{
  if(k==='i')interiors.show(0)
  if(k==='o'||k==='u')toggleConsole(5)
  if(k==='y')$('traffic').onclick(e)
+ if(k==='k'&&e.shiftKey){
+  if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(command(world,s.id,{type:'spawnKilrathi'})){
+   $('director').click()
+   announce('Three Sartha inbound'+(paused?' / Resume to engage':''))
+  }else announce(s.jump?'Jump in progress':'Kilrathi encounter already active')
+  return
+ }
  if(k==='k')$('kilrathi').click()
  if(k==='c')enterCockpit()
  if(k==='g'){
@@ -924,7 +943,7 @@ canvas.onwheel=e=>{
  else if(mode===8||mode===9||mode===12)escortZoom=T.MathUtils.clamp(escortZoom*Math.exp(e.deltaY*.001),.48,3)
  else{orbitFromBow();setMode(0);dist=T.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),265,1600)}
 }
-function bounds(){return Math.max(3600,...[...systemOf(s).nav,...detectedTraffic(s).map(a=>[a.x,a.z])].map(([x,z])=>Math.max(Math.abs(x-s.x),Math.abs(z-s.z))*1.13))}
+function bounds(){return Math.max(3600,...[...systemOf(s).nav,...[...detectedTraffic(s),...detectedRaiders(s)].map(a=>[a.x,a.z])].map(([x,z])=>Math.max(Math.abs(x-s.x),Math.abs(z-s.z))*1.13))}
 $('chart').onclick=e=>{
  const b=e.target.getBoundingClientRect()
  chartOrder((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)
@@ -996,7 +1015,7 @@ function plot(big){
   c.font='bold 27px Consolas';c.textAlign='center'
   const width=c.measureText(name).width,limit=r/px-width/2-5
   const u=Math.max(-limit,Math.min(limit,x/px))
-  const y=[-27,32,-60,65,-93,98,-126,131].map(d=>z/px+d).find(v=>
+  const y=Array.from({length:36},(_,i)=>z/px+(i%2?32:-27)+(i%2?33:-33)*(i>>1)).find(v=>
    Math.abs(v)<r/px-18&&labels.every(([a,b,w])=>Math.abs(v-b)>30||Math.abs(u-a)>(width+w)/2+6))??z/px-27
   labels.push([u,y,width])
   c.save();c.scale(px,px)
@@ -1007,12 +1026,12 @@ function plot(big){
  if(big)for(const a of detectedTraffic(s)){
   const x=a.x-s.x,z=a.z-s.z,color=a.kind==='contact'?'#ffcd72':'#76e2bc'
   circle(x,z,9*px,color)
-  label(a.name,x,z,color)
+  label(a.armor!=null?a.name+' · '+a.shield+' / '+a.armor:a.name,x,z,color)
  }
  for(const a of detectedRaiders(s)){
   const x=a.x-s.x,z=a.z-s.z
   circle(x,z,(a.capital?8:4)*px,a.capital?'#ff8b23':'#ff6556',true)
-  if(big&&a.capital)label(a.name,x,z,'#ff8b23')
+  if(big)label(a.name.slice(9)+' · '+Math.ceil(a.shield)+' / '+a.armor,x,z,a.capital?'#ff8b23':'#ff6556')
  }
  for(const escort of screenGroup(s)){
   const x=escort.x-s.x,z=escort.z-s.z
@@ -1044,9 +1063,11 @@ function refresh(){
  s.power.forEach((v,i)=>[...$('m'+i).children].forEach((el,j)=>el.classList.toggle('lit',j<v)))
  const out=craft.filter(airborne).length,away=craft.filter(a=>a.away).length
  $('count').textContent=away?out+' LOCAL · '+away+' AWAY':out+' / '+craft.length+' OUT'
+ const contacts=detectedRaiders(s)
  $('ops').textContent=deployed(craft)?craft.every(a=>a.mission!=='patrol'||a.mode==='patrol')?'Patrol active':'Launch in progress':out?'Recovering':away?'Systems [4] · '+away+' awaiting recovery':'All craft ready'
  craft.forEach((a,i)=>$('ships').children[i].style.color=shade(a))
  flightStatus()
+ if(contacts.length&&!outbound(s)?.fighting)$('count').textContent='RED ALERT · '+contacts.length+' hostile · '+((s.raid?.kills??0)+(s.skirmish?.kills??0))+' kills'
  let n=surveys(world,s).filter(a=>a===1).length,i=systemOf(s).nav.map(([x,z],i)=>({i,d:surveys(world,s)[i]===1?Infinity:Math.hypot(s.x-x,s.z-z)})).sort((a,b)=>a.d-b.d)[0]
  $('mission').textContent=s.jump?'Jump to '+systems[s.jump.to].name+(s.jump.phase==='recall'?' · Recovering '+out+' · Systems [4] to cancel':s.jump.phase==='charge'?' · Charging '+Math.floor(s.reactor.jump)+'% · Systems [4] to cancel':' · Resume to jump'):n===3?'All nav points visited  /  Patrol complete':n+' / 3 visited    ·    Nav '+(i.i+1)+'   '+(i.d/1000).toFixed(2)+' km    ·    '+(i.d<=range(s)?'Scanning '+Math.floor(100*surveys(world,s)[i.i])+'%':'Approach from the tactical board [3]')
  const route=outbound(s)??s.routes?.[0]
@@ -1148,7 +1169,8 @@ let last=performance.now(),next=0,locationName='',captionUntil=0
 function frame(now){
  let dt=Math.min(.2,(now-last)/1000);last=now
  const jumping=s.jump?.phase==='jump'
- advance(world,Math.max(0,dt),paused?0:jumping?1:warp,onEvent)
+ advance(world,Math.max(0,dt),paused?0:jumping?1:warp,onEvent,
+  soundOn&&audio?.state==='running'?(carrier,e)=>{if(carrier===s)battleSounds.effect(e)}:null)
  orders.update();listen();updateBeat(now)
  const transit=!paused&&s.jump?.phase==='jump'
  if(transit&&!document.body.classList.contains('transit')){
@@ -1210,11 +1232,11 @@ function frame(now){
  }
  const visiting=s.routes?.find(r=>r.visit&&!r.cruiser)
  syncTraffic(visitors,time(),visiting?.visit,visiting&&pair(craft,visiting.team))
- const enemies=warband(s)
- if(view===0&&mode===12&&(!enemies[raiderIndex]||enemies[raiderIndex].gone)){
-  setMode(0);announce('Kilrathi warband has jumped out')
+ const enemies=warband(s),visibleEnemies=enemies.filter(a=>!a.gone)
+ if(view===0&&mode===12&&!visibleEnemies[raiderIndex]){
+  setMode(0);announce('Kilrathi contact lost')
  }
- const raider=view===0&&mode===12?enemies[raiderIndex]:null
+ const raider=view===0&&mode===12?visibleEnemies[raiderIndex]:null
  const subject=cut?.escort??raider?.name??(inCruiser()?'Flight Deck, TCS Gettysburg':view===0&&mode===8?contacts[escortIndex].name:view===0&&mode===9?visitors[trafficIndex].name:null)
  const lounging=view===0&&mode===10
  const place=subject??(lounging?'Forward Observation Deck':directing?cut?.bridge?'Bridge':s.ops.move?'Repair Deck':cut?.deck||craft.some(f=>f.mode==='launch'||f.mode==='land'||f.deck.prep)?'Flight Deck':systemOf(s).name:'')
@@ -1318,8 +1340,8 @@ function frame(now){
  jumpShot(camera,at,s,ship.g,wing,craft,transit,contacts)
  const focused=flyingView?followIndex:cut?.focus??cut?.follow??(view===0&&mode===2&&airborne(craft[followIndex])?followIndex:-1)
  if(audio?.state==='running')updateEngines?.(s,camera,focused,paused,onBridge)
- if(enemies.length)kilrathiFleet??=warbandModels(scene)
- kilrathiFleet?.sync(enemies,time(),camera)
+ if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length)kilrathiFleet??=warbandModels(scene)
+ kilrathiFleet?.sync(enemies,time(),camera,[...s.raid?.effects??[],...s.skirmish?.effects??[]])
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
  if(now>next){

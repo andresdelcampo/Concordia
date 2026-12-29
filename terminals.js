@@ -2,7 +2,7 @@ import {priorities,priorityHints,detection} from './reactor.js'
 // Interactive bridge terminals. Each officer's console draws one working
 // screen; the captain clicks its own glass. Controls are drawn into the
 // canvas and registered as hit boxes in logical (768 wide) coordinates.
-import {systems,systemOf,airborne} from './systems.js'
+import {systems,systemOf,followsJump,airborne} from './systems.js'
 import {kps,types} from './campaign.js'
 import {driveLimit,overheated,wrap} from './flight.js'
 import {range} from './sim.js'
@@ -105,7 +105,7 @@ function jumps(c,p,s,craft,ui,k){
  text(398,179,'AWAITING RECOVERY AT DESTINATION',14,dim)
  right(754,179,plotted?String(waiting):'-',17,waiting?caution:white)
  const status=s.jump?.phase==='jump'?'Jump in progress':s.jump?.phase==='charge'?'Charging · '+Math.floor(s.reactor.jump)+'%':s.jump?'Recalling wings':
-  outNow?'Jump now leaves '+outNow+' behind.':'No local flights to recall.'
+  outNow?'Jump now leaves '+craft.filter(a=>airborne(a)&&!followsJump(a)).length+' behind.':'No local flights to recall.'
  text(398,201,status,15,s.jump||outNow?caution:ink,356)
  if(['recall','charge'].includes(s.jump?.phase))button(398,212,356,34,'CANCEL JUMP',()=>ui.do.jump(null,'cancel'),{color:caution,hint:'Stay in this system; recovery continues'})
  else{

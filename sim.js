@@ -1,3 +1,5 @@
+import {spawnKilrathi} from './warband.js'
+import {combat,missionCombat} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
 import {systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
@@ -55,6 +57,7 @@ function assign(a,type){
 // Commands are synchronous at tick boundaries, including while paused.
 export function command(w,id,c){
  const s=w.ships.find(a=>a.id===id)
+ if(c?.type==='spawnKilrathi')return s?.kind==='carrier'&&spawnKilrathi(s,w.tick)
  if(c?.type==='captain')return s?.kind==='carrier'&&captain(s,complement(w,id),w.tick,c,order=>command(w,id,order))
  const ok=execute(w,id,c)
  const visit=c?.type==='gettysburg'||c?.type==='station'||c?.type==='caernarvon'||
@@ -216,6 +219,15 @@ export function step(w,notify){
   directWatch(s,craft,w.tick,assign,emit,crewFlight)
   flyCarrier(s,craft,1/hz,emit)
   flyEscorts(s,1/hz)
+  if(s.model===1){
+   combat(s,craft,emit)
+   missionCombat(s,craft,emit)
+   for(const a of craft)if(!routeFor(s,a)&&a.battle?.disabled&&a.mission==='patrol'&&a.mode==='patrol'){
+    // Keep the watch covered while an early relief pair launches.
+    if(s.watch)s.watch.due=w.tick
+    else execute(w,s.id,{type:'recallPair',value:a.i>>1})
+   }
+  }
   const transfer=s.routes?.find(r=>r.cruiser&&r.visit)
   if(transfer)trackCruiser(transfer.visit,localCruiser(s))
   const offsets=s.model===1&&craft.some(a=>a.mode!=='bay')?separation(craft):null
@@ -254,14 +266,22 @@ export function step(w,notify){
 }
 
 // Fractional ticks survive frame boundaries and saves. Rate zero pauses.
-export function advance(w,seconds,rate=1,notify){
+export function advance(w,seconds,rate=1,notify,onEffect){
  const total=w.fraction+seconds*rate*hz
  if(!Number.isFinite(seconds)||!Number.isFinite(rate)||seconds<0||rate<0||
     total>Number.MAX_SAFE_INTEGER-w.tick)throw RangeError('Invalid time interval')
  if(!seconds||!rate)return
  const ticks=Math.floor(total+1e-9)
  w.fraction=Math.max(0,total-ticks)
- for(let i=0;i<ticks;i++)step(w,notify)
+ for(let i=0;i<ticks;i++){
+  step(w,notify)
+  // Very short rounds can spawn and land between rendered frames.
+  // Keep sound cues out of the officers' history and saved mission log.
+  if(onEffect)for(const s of w.ships)if(s.kind==='carrier'){
+   for(const group of [s.raid,s.skirmish])if(group)
+    for(const e of group.effects)if(e.born===w.tick)onEffect(s,e)
+  }
+ }
 }
 
 // Concordia is the only carrier. Patrols saved aboard the retired Meridian or

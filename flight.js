@@ -313,7 +313,10 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid){
    flyVisit(a,s,route.visit,time,dt,stand(a.stand,a.type)[1]-6.156,settled[a.type]?.pitch??0)
    return
   }
-  if(route&&!route.reason){
+  if(a.intercept&&patrol){
+   const k=Math.min(route?.task==='supply'?1:1.6,(route?98:130)/Math.max(1,Math.hypot(...a.intercept)))
+   fly(a.intercept.map((v,i)=>v*k+(avoid?.[i]??0)))
+  }else if(route&&!route.reason){
    const velocity=navVelocity(s,a,mate,route)
    fly(velocity.map((v,i)=>v+(avoid?.[i]??0)))
   }else if(a.formationStart!==undefined){

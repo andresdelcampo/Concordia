@@ -27,6 +27,7 @@ export function outside(s,a){
  return (a.z-s.z)*Math.cos(h)-(a.x-s.x)*Math.sin(h)<-216
 }
 
+export const followsJump=a=>a.type===4&&a.mode==='patrol'&&!a.fault&&!a.battle?.disabled
 export function progressJump(s,wing,emit){
  const j=s.jump
  if(!j)return
@@ -49,6 +50,10 @@ export function progressJump(s,wing,emit){
     a.mode='return';a.u=0
     // The flight asks for clearance once it is close to the carrier.
     delete a.deck.called
+   }else if(followsJump(a)){
+    a.x+=x-s.x;a.z+=z-s.z
+    a.mission='recover'
+    delete a.intercept
    }else if(outside(s,a)){
     a.away={system:s.system,x:s.x,z:s.z}
     a.mode='away';a.mission='recover';a.u=0
@@ -62,6 +67,12 @@ export function progressJump(s,wing,emit){
   for(const a of s.escorts??[]){a.x+=x-s.x;a.z+=z-s.z}
   s.x=x;s.z=z
   arrival(s)
+  if(s.raid?.spawnTick!=null)delete s.raid
+  if(s.raid){
+   s.raids.records[s.system]=s.raid
+   delete s.raid
+  }
+  delete s.skirmish
   s.system=j.to
   emit('arrival',s.id)
  }

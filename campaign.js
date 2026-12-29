@@ -40,7 +40,8 @@ export function screenGroup(s,includeGates=false){
  }).filter(a=>!a.gone||includeGates&&a.jump)
 }
 export function detectedTraffic(s){
- return traffic(s).filter(a=>!a.gone&&Math.hypot(a.x-s.x,a.z-s.z)<=detection(s))
+ const escort=s.routes?.some(r=>!r.reason&&r.task==='supply'&&r.leg>0)
+ return traffic(s).filter(a=>!a.gone&&(escort&&a.armor!=null||Math.hypot(a.x-s.x,a.z-s.z)<=detection(s)))
 }
 export function localTraffic(s,craft){
  return [...screenGroup(s),...craft.filter(a=>a.mode!=='bay'&&a.mode!=='away'),

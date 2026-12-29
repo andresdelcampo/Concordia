@@ -1,6 +1,6 @@
 import {pair,pairOf,ready,names} from './patrol.js'
 import {surveys,systemOf,systems} from './systems.js'
-import {waypoints,traffic,convoyStage} from './traffic.js'
+import {waypoints,traffic,convoyStage,transportHulls} from './traffic.js'
 import {planVisit,visitTime,visitStatus,boardingLead,stationCall,bayNumber,localCruiser} from './station-flight.js'
 
 export const scanRadius=270,scanTicks=120
@@ -54,6 +54,10 @@ export function dispatch(s,craft,tick,order,choice,visit){
 
 export function returnFlight(s,craft,order,reason='Recalled',r=outbound(s)){
  if(!r||r.reason)return false
+ if(r.fighting){
+  r.fighting=false
+  if(!s.skirmish?.escort)delete s.skirmish
+ }
  r.phase='return'
  r.reason=reason
  if(r.visit){
@@ -108,6 +112,10 @@ export function progressRoutes(w,s,craft,order,emit){
    emit('debrief',lead.id)
    continue
   }
+  if(r.loss||flight.some(a=>a.battle?.disabled)){
+   returnFlight(s,craft,order,r.loss?'Transport lost':'Combat damage',r)
+   continue
+  }
   if(flight.some(a=>a.fault)){
    returnFlight(s,craft,order,'Emergency',r)
    continue
@@ -119,6 +127,7 @@ export function progressRoutes(w,s,craft,order,emit){
    emit('reserveFuel',lead.id)
    continue
   }
+  if(r.fighting)continue
   if(r.phase==='launch'){
    if(!flight.every(a=>a.u>=1.6))continue
    r.phase='enroute'
@@ -162,7 +171,7 @@ export function progressRoutes(w,s,craft,order,emit){
   emit('navClear',lead.id,r.leg)
   r.leg++;r.scan=0
   if(r.task==='supply'&&r.leg===1){
-   Object.assign(s.fleet.ports[s.system],{convoy:w.tick,jumpNav:r.jumpNav??2})
+   Object.assign(s.fleet.ports[s.system],{convoy:w.tick,jumpNav:r.jumpNav??2,lost:null,hulls:transportHulls(),attack:r.start})
    r.phase='escort'
    emit('escortJoined',lead.id,0)
    continue
@@ -174,12 +183,14 @@ export function progressRoutes(w,s,craft,order,emit){
 
 export function routeLabel(r){
  const name=names[r.team]+' · '
+ const report=r.kills?' · '+r.kills+' kills':''
+ if(r.fighting)return name+(r.task?'Defending convoy':'Nav '+(r.leg+1))+' · In combat'+report
  if(r.station)return name+(r.end!=null?r.title+' · '+r.reason:r.visit?r.status:r.reason?'Returning':'Launching')
  if(r.task){
   const leg=r.task==='identify'?'Contact check':['Rendezvous','Escorting convoy','Escorting to Nav '+((r.jumpNav??2)+1)][r.leg]
-  return name+(r.end!=null?r.title+' · '+r.reason:r.reason?'Returning':r.phase==='launch'?'Launching':leg)
+  return name+(r.end!=null?r.title+' · '+r.reason+report:r.reason?'Returning':r.phase==='launch'?'Launching':leg)
  }
- if(r.end!=null)return name+r.reason+' · '+r.leg+'/3'
+ if(r.end!=null)return name+r.reason+' · '+r.leg+'/3'+report
  if(r.reason)return name+(r.reason==='Complete'?'Returning':r.reason+' · RTB')
  if(r.phase==='launch')return name+'Launching'
  return name+'Nav '+(r.leg+1)+(r.scan?' · '+Math.floor(100*r.scan/scanTicks)+'%':'')
@@ -192,6 +203,8 @@ export function validateRoutes(s,tick,craft){
     routes.filter(r=>r?.station&&(!r.reason||r.visit)).length>1||routes.length&&(s.model!==1||s.watch))throw Error('Invalid routes')
  for(const r of [...routes,...(s.debrief?[s.debrief]:[])]){
   const v=r.visit
+  if(r.fighting&&(!s.skirmish||s.skirmish.done||s.skirmish.route!==r.start||r.reason||r.station||r.task==='identify')||
+     r.kills!=null&&(!Number.isSafeInteger(r.kills)||r.kills<0))throw Error('Invalid mission combat')
   if(r.cruiser&&(!r.station||r.end==null&&(!r.reason||v)&&!localCruiser(s))||
      v&&(!!r.cruiser!==Number.isFinite(v.yaw))||
      r.station&&(!r.cruiser&&!systems[r.system]?.station||r.task||r.phase==='enroute'&&!v)||

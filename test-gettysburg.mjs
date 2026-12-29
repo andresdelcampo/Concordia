@@ -93,7 +93,7 @@ for(const system of [0,1,2,3,4,5]){
  assert.equal(send('station',1),system%2===0)
  if(system%2)continue
  const [mission,visit]=ship.routes
- for(let i=0;i<60*300&&ship.routes.length;i++){
+ for(let i=0;i<60*375&&ship.routes.length;i++){
   step(world)
   if(visit.visit&&visitTime(visit.visit,world.tick)===20){
    restore(JSON.stringify(world))

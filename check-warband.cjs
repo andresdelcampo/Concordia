@@ -1,17 +1,21 @@
-// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3] [flags]
+// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3 | nav | convoy | spawn] [flags]
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
-const band=Number(process.argv[2]??0)
+const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
 ;(async()=>{
- const {fresh,advance}=await import('./sim.js')
- const {arrives,stays,cycle,raiders}=await import('./warband.js')
+ const {fresh,command,step}=await import('./sim.js')
+ const {cycle,raiders}=await import('./warband.js')
  // Start from a save with the chosen warband passing Concordia.
  const world=fresh()
- world.tick=Math.round((arrives+band*cycle+stays/2-4)*60)
- advance(world,1)
+ const spawn=band==='spawn'
+ world.tick=mission||spawn?0:Number(band)*cycle*60
+ if(!spawn)command(world,'cv',{type:band==='nav'?'navPatrol':band==='convoy'?'fleet':'patrol',value:band==='convoy'?true:undefined})
+ const battle=()=>mission?world.ships[0].skirmish:world.ships[0].raid
+ for(let t=0;!spawn&&t<220*60&&!battle()?.effects.length;t++)step(world)
+ if(!spawn)assert(battle()?.effects.length)
  const ships=raiders(world.ships[0]),save=JSON.stringify(world)
- const browser=await chromium.launch({channel:'chrome',args:process.argv.slice(3)})
+ const browser=await chromium.launch({channel:'chrome',args:process.argv.slice(3).filter(arg=>arg!=='--engagement')})
  try{
   const page=await browser.newPage({viewport:{width:1280,height:720}})
   const errors=[]
@@ -19,16 +23,44 @@ const band=Number(process.argv[2]??0)
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,600))}})
   await page.context().setOffline(true)
   await page.addInitScript(save=>localStorage.setItem('meridian-patrol-1',save),save)
+  if(process.argv.includes('--engagement'))await page.addInitScript(()=>{
+   window.combatSounds=[]
+   const start=AudioBufferSourceNode.prototype.start
+   AudioBufferSourceNode.prototype.start=function(...args){
+    if(this.context.state==='running'&&this.buffer?.sampleRate===22050){
+     const samples=this.buffer.getChannelData(0)
+     if(samples.some(v=>Math.abs(v)>.1))window.combatSounds.push(this.buffer.duration)
+    }
+    return start.apply(this,args)
+   }
+  })
   await page.goto(pathToFileURL(process.cwd()+'/Concordia.html').href)
-  await page.waitForFunction(()=>document.querySelector('#startup')?.hidden,null,{timeout:120000})
+  await page.waitForFunction(()=>document.querySelector('#startup')?.hidden,null,{timeout:240000})
   const click=id=>page.$eval('#'+id,e=>e.click())
   const shot=async n=>{await page.waitForTimeout(400);await page.screenshot({path:`test-pictures/warband-${band}-${n}.jpg`,quality:90,timeout:90000})}
   await click('pause')
   await page.keyboard.press('h')
+  if(spawn)await page.keyboard.press('Shift+k')
+  else await click('director')
+  await page.waitForFunction(text=>document.querySelector('#location').textContent.includes(text),
+   band==='nav'?'Nav 1 intercept':band==='convoy'?'Convoy defense':'Carrier defense',{timeout:15000})
+  await shot('director')
+  if((mission||spawn)&&process.argv.includes('--engagement')){
+   await click('pause')
+   await page.waitForFunction(()=>document.querySelector('#location').textContent.includes('destroyed'),null,{timeout:60000})
+   await page.waitForTimeout(550)
+   await click('pause')
+   await shot('engagement')
+   assert.deepEqual(errors,[])
+   const sounds=await page.evaluate(()=>window.combatSounds)
+   assert(sounds.some(n=>n<.4)&&sounds.some(n=>n>=1.5),JSON.stringify(sounds))
+   console.log('Director engagement and combat audio passed',band,sounds)
+   return
+  }
   for(const ship of ships){
    await click('kilrathi')
    await page.waitForFunction(name=>document.querySelector('#location').textContent.includes(name),ship.name,{timeout:60000})
-   await shot(ship.name.slice(9).replace(' ','-'))
+   await shot(ship.name.slice(9).replace(/[^a-z0-9]+/gi,'-'))
   }
   await page.keyboard.press('h')
   await page.keyboard.press('3');await shot('chart')

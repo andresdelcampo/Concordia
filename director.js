@@ -2,6 +2,7 @@ import {Vector3,MathUtils} from 'three'
 import {screenGroup} from './campaign.js'
 import {signal} from './command-watch.js'
 import {traffic} from './traffic.js'
+import {combatShot} from './combat-camera.js'
 import {raiders} from './warband.js'
 import {stationPoint,visitTime,bayNumber,boardingLead,crewStagger,cruiserDeck} from './station-flight.js'
 import {shooterStation} from './crew-motion.js'
@@ -206,6 +207,8 @@ export function direct(s,craft,wing,time,camera,at){
   camera.position.copy(eye);camera.lookAt(target)
   camera.fov=Math.min(80,fov*Math.max(1,1.52/camera.aspect))
  }
+ const action=combatShot(s,craft,camera.aspect,shot)
+ if(action)return action
  const visit=s.routes?.find(r=>r.visit)
  if(visit)return stationShot(visit,wing,time(),shot)
  const helmetShot=(f,t)=>{

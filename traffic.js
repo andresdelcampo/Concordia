@@ -162,6 +162,16 @@ export function traffic(s){
   const p=(c.age-(arriving?c.back:c.leave))/jumpTime
   if(Math.abs(p)<1)jumpAt(a,p,convoyLengths[j],arriving)
  }
+ if(c&&c.age<c.back-jumpTime){
+  const port=s.fleet.ports[i]
+  for(const [j,a] of [freighter,tender].entries()){
+   const hull=port.hulls?.[j]
+   if(hull){
+    a.shield=hull.shield;a.armor=hull.armor
+    if(!a.armor){a.gone=true;delete a.jump}
+   }
+  }
+ }
  const courier=lane(known?ports[i]+' Express':'Unknown '+(i+1),known?'courier':'contact','CX',2,-125,1750,1040,-.018)
  const relief=lane(receiver,'relief cruiser','RF',1,-390,1470,910,.006,1)
  const {ex,ez}=c?.exit??departure(i)
@@ -203,4 +213,5 @@ export function waypoints(s,r){
  const point=a=>[a.x,a.z]
  return r.task==='identify'?[point(ships[3])]:[point(ships[1]),point(ships[0]),systemOf(s).nav[r.jumpNav??2]]
 }
+export const transportHulls=()=>Array.from({length:2},()=>({shield:60,armor:180}))
 export const newPorts=()=>systems.map(()=>({identified:false,deliveries:0}))

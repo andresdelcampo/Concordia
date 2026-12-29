@@ -16,7 +16,8 @@ function scenario(system=0){
 }
 for(const [i,system] of systems.entries()){
  const {w,s,wing,send}=scenario(i)
- send('speed',i===0?0:32)
+ // Keep enough fuel to recover after two fights on the longest route.
+ send('speed',i===0?0:i===4?20:32)
  const visits=[],events=[]
  let replay
  for(let t=0;t<60*340&&s.routes.length;t++){
@@ -39,6 +40,9 @@ for(const [i,system] of systems.entries()){
   else if(s.routes[0]?.leg===1&&s.routes[0].scan>10)replay=restore(JSON.stringify(w))
  }
  assert.deepEqual(visits,[0,1,2])
+ assert(events.includes('navAmbush')&&events.includes('missionClear'))
+ assert(s.debrief.kills>0)
+ if(i===0)assert.equal(s.debrief.kills+s.debrief.withdrawn,6)
  assert.deepEqual(surveys(w,s),[1,1,1])
  assert.equal(s.debrief?.reason,'Complete',system.name)
  assert.equal(events.filter(e=>e==='secured').length,2)
@@ -65,7 +69,7 @@ for(const [seconds,reason] of [[3,'Recalled'],[9,'Recalled'],[38,'Emergency'],[4
 }
 {
  const {w,s,wing,send}=scenario()
- advance(w,105)
+ for(let i=0;i<220&&s.routes[0].phase!=='return';i++)advance(w,1)
  assert.equal(s.routes[0].phase,'return')
  assert(send('navPatrol'))
  assert.equal(s.routes[1].team,1)

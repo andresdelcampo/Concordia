@@ -1,0 +1,153 @@
+import sheetURL from './art/combat-fire.png'
+import {TextureLoader,DataTexture,NearestFilter,SRGBColorSpace,Sprite,SpriteMaterial,Vector3} from 'three'
+
+// Original palette-stepped sprites. Neutral metal catches a small specular
+// highlight, energy rounds have a bright core and a saturated outer edge.
+const colors={
+ laser:[0x72000b,0xe30000,0xff3d16,0xff9337,0xffedb5],
+ mass:[0x29294b,0x535377,0x8888a1,0xcacada,0xffffff],
+ neutron:[0x862300,0xdf4300,0xff834b,0xffbd73,0xfff6bd],
+ particle:[0x00077f,0x192bdf,0x575beb,0x919aff,0xf3f3ff],
+ flak:[0x650037,0xb30051,0xff3764,0xff9f65,0xfffed3],
+ torpedo:[0x372b34,0x78605a,0xff752b,0xffcd38,0xffffff]
+}
+function texture(n,pixel){
+ const data=new Uint8Array(4*n*n)
+ for(let i=0;i<n*n;i++){
+  const color=pixel((2*(i%n)+1)/n-1,(2*Math.floor(i/n)+1)/n-1)
+  if(color!=null)data.set([color>>16,color>>8&255,color&255,255],i*4)
+ }
+ const map=new DataTexture(data,n,n)
+ map.colorSpace=SRGBColorSpace
+ map.minFilter=map.magFilter=NearestFilter
+ map.needsUpdate=true
+ return map
+}
+function sphere(gun){
+ const ramp=colors[gun]
+ return texture(24,(x,y)=>{
+  const d=x*x+y*y
+  if(d>=1)return
+  const metal=gun==='mass'
+  const bright=metal?.68*Math.sqrt(1-d)+.35*(y-x):1-Math.sqrt(d)*.92
+  return (x+.27)**2+(y-.34)**2<.025?0xffffff:ramp[Math.min(4,Math.max(0,Math.floor(bright*5)))]
+ })
+}
+
+// Seventeen cels of expanding, breaking fire with dark smoke and sparks.
+// Stable seeds keep the lobes and fragments coherent across frames.
+function explosion(frame){
+ const t=frame/16
+ let seed=127
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const lobes=Array.from({length:21},(_,i)=>{
+  const angle=i*2.4,r=Math.sqrt(t)*random()*.64
+  return [r*Math.cos(angle),r*Math.sin(angle),(.15+.23*random())*(.4+Math.sin(Math.PI*t)),random()]
+ })
+ const debris=Array.from({length:54},()=>{
+  const a=random()*6.28,r=(.36+.63*random())*Math.sqrt(t)
+  return [Math.cos(a)*r,Math.sin(a)*r,random()]
+ })
+ const fire=[0x30222b,0x60262c,0x9b1608,0xe30000,0xff5f00,0xff8b00,0xffd600,0xffff8f,0xffffdb,0xffffff]
+ return texture(96,(x,y)=>{
+  let heat=-1
+  for(const [u,v,r,k] of lobes){
+   const f=((x-u)**2+(y-v)**2)/(r*r)
+   if(f<1)heat=Math.max(heat,1.35-f*.72-t*(1.15+k*.55))
+  }
+  heat+=(random()-.5)*.24
+  if(heat>0)return fire[Math.min(9,Math.floor(heat*10))]
+  for(const [u,v,k] of debris)if(Math.abs(x-u)+Math.abs(y-v)<.029&&t<.62+.38*k)return fire[t<.5?8:3]
+ })
+}
+
+export function weapons(scene){
+ const maps=Object.fromEntries(Object.keys(colors).map(k=>[k,sphere(k)]))
+ const fire=Array.from({length:17},(_,i)=>explosion(i))
+ // The supplied sheet packs each cel at the top left of a 144 x 100
+ // cell. Anchor the expanding fire at the impact point, then let it drift.
+ const sheet=new TextureLoader().load(sheetURL)
+ sheet.colorSpace=SRGBColorSpace
+ sheet.minFilter=sheet.magFilter=NearestFilter
+ sheet.generateMipmaps=false
+ const blasts=Array.from({length:17},(_,i)=>{
+  const map=sheet.clone()
+  map.repeat.set(144/576,100/576)
+  map.offset.set(i%4*144/576,1-(1+Math.floor(i/4))*100/576)
+  map.userData.anchor=[ [22,31,37,48,54,58,60,67][i]??70, [21,26,29,34,37,41][i]??43 ]
+  return map
+ })
+ const pool=[],start=new Vector3(),end=new Vector3(),fragment=new Vector3()
+ function breakup(e,t){
+  const radius=e.blast
+  const fighter=radius<70
+  if(fighter){
+   draw(blasts[Math.min(16,Math.floor(t*17))],end,radius*1.42)
+  }
+  // Secondary detonations travel down the hull as the core fragments.
+  if(!fighter)for(let i=0;i<5;i++){
+   const phase=(t-i*.075)*1.48
+   if(phase<0||phase>=1)continue
+   const h=e.h*Math.PI/180,offset=radius*[0,.29,-.25,.12,-.07][i]
+   fragment.copy(end)
+   fragment.x+=Math.sin(h)*offset
+   fragment.z-=Math.cos(h)*offset
+   fragment.y+=radius*(i%2?.13:-.09)*phase
+   draw(blasts[Math.floor(phase*17)],fragment,radius*(i?1.12:1.75))
+  }
+  // Smaller fragments cool at different rates as they leave the fireball.
+  for(let i=0;i<(fighter?15:27);i++){
+   const az=i*2.4,y=Math.sin(i*1.65)*.85
+   const drift=radius*(.07+t*((fighter?1.15:.56)+.42*Math.cos(i*13.4)))
+   fragment.set(Math.cos(az),y,Math.sin(az)).normalize().multiplyScalar(drift).add(end)
+   const size=radius*(.035+.035*Math.cos(i*11)**2)*(1-t*t)
+   const cool=fighter?.45+.055*(i%7):.62
+   draw(maps[i%3===0||t>cool?'mass':'neutron'],fragment,fighter?size*.42:size)
+  }
+ }
+ let used=0
+ function draw(map,p,size){
+  if(!pool[used]){
+   const sprite=new Sprite(new SpriteMaterial({depthWrite:false,toneMapped:false,alphaTest:.1,map}))
+   scene.add(sprite);pool.push(sprite)
+  }
+  const m=pool[used++]
+  m.visible=true
+  m.material.map=map
+  m.position.copy(p)
+  const anchor=map.userData.anchor
+  if(anchor){
+   m.center.set(anchor[0]/144,1-anchor[1]/100)
+   m.scale.set(size,size*100/144,1)
+  }else{
+   m.center.set(.5,.5)
+   m.scale.setScalar(size)
+  }
+ }
+ return (effects,camera)=>{
+  used=0
+  for(const e of effects){
+   end.fromArray(e.to)
+   if(e.blast&&e.duration){
+    breakup(e,1-e.life/e.duration)
+    continue
+   }
+   if(e.blast||e.spark){
+    const age=1-e.life/(e.spark?8:42)
+    draw(fire[Math.min(16,Math.floor(age*17))],end,e.spark?4:e.blast*2)
+    continue
+   }
+   const t=1-e.life/(e.duration??12)
+   for(const [gun,x] of e.mounts??[['laser',0]]){
+    const h=(e.h??0)*Math.PI/180
+    start.fromArray(e.from)
+    start.x+=Math.cos(h)*x;start.z+=Math.sin(h)*x
+    start.lerp(end,t)
+    const d=camera?camera.position.distanceTo(start):100
+    const diameter=gun==='torpedo'?2.3:gun==='mass'?.57:gun==='neutron'?.8:.63
+    draw(maps[gun],start,Math.min(d*.038,Math.max(diameter,Math.min(3,d*.0055))))
+   }
+  }
+  for(let i=used;i<pool.length;i++)pool[i].visible=false
+ }
+}

@@ -286,7 +286,7 @@ assert.equal(pilot.pilot.available,true)
 advance(boarding,preflight/60-3+.1,1,e=>eventsOnDeck.push(e.type))
 assert.deepEqual(eventsOnDeck,['walkout','boarding','canopy','startup','clear','departed'])
 order(boarding,'recover')
-advance(boarding,launchEnd+50,1,e=>eventsOnDeck.push(e.type))
+advance(boarding,launchEnd+50,1,e=>{if(e.id===pilot.id)eventsOnDeck.push(e.type)})
 assert.deepEqual(eventsOnDeck.slice(-6),['inbound','landing','engaged','secured','inspection','ready'])
 const previous=fresh()
 previous.version=3

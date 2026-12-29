@@ -64,12 +64,37 @@ assert.equal(traffic(s)[3].kind,'courier')
 assert.ok(craft.some(a=>a.pilot.duty?.missions))
 const replay=copy(w),escort=outbound(s)
 assert.equal(escort.phase,'escort')
+// Recall during rendezvous removes the defensive screen. Replay the same
+// attack with the pair on station, then force a hull loss during combat.
+{
+ const unprotected=copy(w),u=unprotected.ships[0],events=[]
+ assert(send(unprotected,'recallPair',escort.team))
+ advance(unprotected,38,1,e=>events.push(e.type))
+ assert(events.includes('convoyAttack')&&events.includes('transportLost'))
+ assert(traffic(u).slice(1,3).some(a=>a.gone&&!a.armor))
+ assert.equal(u.fleet.ports[0].deliveries,0)
+ const guarded=copy(w),g=guarded.ships[0]
+ advance(guarded,10)
+ assert(outbound(g).fighting&&g.skirmish.escort)
+ const saved=copy(guarded),loss=copy(guarded)
+ advance(saved,30);advance(guarded,30)
+ assert.deepEqual(saved,guarded)
+ assert(outbound(g).kills>0&&g.fleet.ports[0].hulls.every(h=>h.armor>0))
+ const failed=loss.ships[0]
+ for(const h of failed.fleet.ports[0].hulls){h.armor=1;h.shield=0}
+ for(const a of complement(loss,'cv').filter(a=>a.battle))a.battle.cool=loss.tick+1800
+ advance(loss,28)
+ assert.equal((failed.routes[0]??failed.debrief).reason,'Transport lost')
+ assert.equal(failed.fleet.ports[0].deliveries,0)
+ assert(failed.fleet.ports[0].lost)
+}
 // The flight rides with the convoy, lead on the freighter and wingman on the tender.
-let elapsed=0
+let elapsed=0,escortEnd=-10
 for(;elapsed+5<convoyStage(s).transit;){
  advance(w,5);elapsed+=5
  const [,ship,tender]=traffic(s),[lead,mate]=[craft[escort.team*2],craft[escort.team*2+1]]
- if(elapsed>=10)for(const [a,b] of [[lead,ship],[mate,tender]])assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<200)
+ if(escort.fighting)escortEnd=elapsed
+ if(elapsed>=10)for(const [a,b] of [[lead,ship],[mate,tender]])assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<(elapsed-escortEnd<=7?550:200))
 }
 const wait=n=>{advance(w,n);elapsed+=n}
 wait(Math.ceil(convoyStage(s).transit)-elapsed+1)

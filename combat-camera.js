@@ -1,0 +1,127 @@
+import {Vector3,MathUtils} from 'three'
+import {traffic} from './traffic.js'
+import {names} from './patrol.js'
+import {raidAge} from './warband.js'
+
+const point=a=>new Vector3(a.x,a.y,a.z)
+const up=new Vector3(0,1,0)
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+const nearest=(ships,to)=>ships.reduce((best,a)=>!best||distance(a,to)<distance(best,to)?a:best,null)
+
+// Pan off each wreck during its flash. Build the handoff backwards so
+// consecutive kills can overlap without dropping a half-finished pan.
+function aim(group,live,selected,blast){
+ const close=selected??group.ships[0]
+ if(!close.gone)return close
+ const next=nearest(live,close)
+ const target=next?point(next):new Vector3().fromArray(blast.to)
+ for(const e of group.effects.slice().reverse()){
+  if(!e.blast)continue
+  const p=new Vector3().fromArray(e.to)
+  if(p.distanceTo(close)>450)continue
+  target.lerp(p,MathUtils.smoothstep(e.life,0,e.duration??42))
+ }
+ return target
+}
+
+// The foreground ship sits below and to one side of the line of fire.
+// Pull up and out as the two ships merge rather than whipping round at
+// point blank range. Larger subjects need enough clearance for the hull.
+function frame(front,back,size,side,aspect,shot){
+ const a=point(front),b=point(back),axis=b.clone().sub(a)
+ const range=axis.length(),close=1-MathUtils.smoothstep(range,35,155)
+ const length=Math.max(15,size*2.35)*Math.max(1,1.15/aspect)
+ const course=(front.h??0)*Math.PI/180
+ const forward=new Vector3(Math.sin(course),0,-Math.cos(course))
+ const right=new Vector3().crossVectors(forward,up)
+ const eye=a.clone().addScaledVector(axis.normalize(),-length*(1-close))
+ const flank=new Vector3().crossVectors(axis,up).normalize()
+ eye.addScaledVector(flank,side*length*.31*(1-close))
+ eye.addScaledVector(right,side*close*(length+50))
+ eye.y+=length*.19+close*(length*.42+45)
+ const target=a.clone().lerp(b,.5)
+ const fov=40+close*17
+ // Bisect the two sight lines for long shots. A world-space midpoint
+ // would put the near ship on the edge of the frame.
+ if(range>1){
+  // When the flight crosses the lens, back away from the midpoint
+  // until both sight lines fit the narrower dimension of the frame.
+  const half=Math.tan(fov*Math.PI/360)*Math.min(1,aspect)*.78
+  const away=eye.clone().sub(target)
+  if(away.lengthSq()<1)away.copy(up)
+  // Solve the angle between the end points for the minimum eye distance.
+  const k=away.clone().normalize().cross(axis).length()/Math.tan(2*Math.atan(half))
+  const safe=range*.5*(k+Math.sqrt(1+k*k))
+  if(away.length()<safe)eye.copy(target).add(away.setLength(safe))
+  const one=a.clone().sub(eye).normalize(),two=b.clone().sub(eye).normalize()
+  target.copy(eye).add(one).add(two)
+ }
+ shot(eye,target,fov)
+}
+
+// All timing comes from the fixed-tick encounter, so a pause, a reload or
+// switching away from Director cannot reset the cut or consume a sim event.
+export function combatShot(s,craft,aspect,shot){
+ if(s.jump?.phase==='jump')return
+ const t=s.sectorTick
+ for(const group of [s.skirmish,s.raid]){
+  if(!group||group.system!==s.system)continue
+  const mission=group===s.skirmish
+  const salvo=group.exchange,elapsed=salvo?(t-salvo.tick)/60:Infinity
+  const blast=group.effects.findLast(e=>e.blast)
+  const live=group.ships.filter(a=>!a.gone)
+  if(!live.length&&!blast)continue
+  if(!mission){
+   if(raidAge(s,group)>110&&!blast)continue
+   if(elapsed>3&&!blast&&!live.some(a=>distance(a,s)<1250))continue
+  }
+  const route=mission?s.routes?.find(r=>r.start===group.route):null
+  const victim=group.escort?traffic(s):null
+  const selected=group.ships[salvo?.enemy]??(!mission&&live.length?nearest(live,s):group.ships[0])
+  const enemy=!selected.gone?selected:nearest(live,selected)
+  // If the attack shifts to the other flank, cut to that escort. A pan
+  // across both transports would spend the shot looking at empty space.
+  const impact=blast&&new Vector3().fromArray(blast.to)
+  const flank=enemy?.victim??(impact&&group.ships.find(a=>distance(a,impact)<1)?.victim)
+  const changeSide=group.escort&&flank!=null&&flank!==selected.victim
+  const target=changeSide?(enemy??new Vector3().fromArray(blast.to)):aim(group,live,selected,blast)
+  const team=route?.team
+  const pilots=craft.filter(a=>a.mode==='patrol'&&(mission?team===(a.i>>1):a.intercept))
+  const firing=craft[salvo?.fighter]
+  const pilot=pilots.find(a=>a.i%2===flank)??(firing?.mode==='patrol'?firing:pilots[0])
+  const transport=victim?.[(flank??selected.victim??0)+1]
+  const friend=pilot??transport??s
+  const start=mission?group.start:group.contactTick??salvo?.tick??t
+  const age=(t-start)/60
+  const caption=group.escort?'Convoy defense':mission?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
+  const subject=pilot?names[pilot.i>>1]+' flight':transport?.name??'TCS Concordia'
+  const cut={combat:true,escort:caption+'  ·  '+subject,focus:pilot?.i??-1}
+  // Stay at the kill site through the flash and breakup, even when
+  // another fighter takes over as the current target.
+  if(blast?.name){
+   const u=1-blast.life/blast.duration
+   const h=blast.h*Math.PI/180+1.12+.32*u
+   const eye=new Vector3(Math.sin(h),.34,-Math.cos(h))
+   shot(eye.multiplyScalar((1.96+u*.88)*blast.blast).add(impact),impact,43)
+   return {...cut,destruction:true,escort:caption+'  ·  '+blast.name.split(' / ')[0]+' destroyed'}
+  }
+  // Show the actual attacker on approach, before changing to the
+  // attack axis. At weapons range a fighter can be just a few pixels.
+  const reveal=group.escort?age-1.6:age
+  if(enemy&&!enemy.capital&&reveal>=0&&reveal<2.6){
+   const h=enemy.h*Math.PI/180+.85+.35*reveal
+   const center=point(enemy)
+   const eye=new Vector3(Math.sin(h),.34,-Math.cos(h))
+   shot(eye.multiplyScalar(enemy.length*2.15).add(center),center,37)
+   cut.escort=caption+'  ·  '+enemy.name.split(' / ')[0]
+   cut.attacker=enemy.type
+  }else if(transport&&!transport.gone&&age<1.6){
+   frame(transport,target,125,1,aspect,shot)
+  }else if(enemy&&((!mission&&!salvo)||salvo?.pass%2===1)&&(friend!==s||distance(enemy,s)>310)){
+   frame(enemy,friend,enemy.length,-1,aspect,shot)
+  }else{
+   frame(friend,target,friend===s?280:friend===transport?125:8,1,aspect,shot)
+  }
+  return cut
+ }
+}

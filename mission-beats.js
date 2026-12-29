@@ -39,7 +39,7 @@ export function missionBeat(s,craft,{type,id,relay}){
   if(type==='navClear')return [nav(relay)+' clear',relay===2?who+' returning to Concordia':who+' proceeding to '+nav(relay+1)]
  }
  if(type==='reserveFuel')return ['Fuel reserve',who+' returning to Concordia']
- if(type==='debrief'&&s.debrief?.end!=null)return ['Flight recovered',who+' · '+(s.debrief.title??'Nav patrol')+' · '+s.debrief.reason]
+ if(type==='debrief'&&s.debrief?.end!=null)return ['Flight recovered',who+' · '+(s.debrief.title??'Nav patrol')+' · '+s.debrief.reason+(s.debrief.kills?' · '+s.debrief.kills+' kills':'')]
  return null
 }
 
@@ -49,6 +49,14 @@ export function objective(s,craft){
  if(!r)return ''
  const lead=craft[r.team*2],[station,ship,,contact]=traffic(s),who=names[r.team].toUpperCase()
  const far=(x,z)=>(Math.hypot(lead.x-x,lead.z-z)/1000).toFixed(1)+' km'
+ if(r.fighting){
+  const count=s.skirmish.ships.length-s.skirmish.kills
+  if(r.task==='supply'){
+   const hulls=s.fleet.ports[s.system].hulls
+   return who+' · '+count+' hostile · Hulls '+hulls.map(h=>Math.ceil(h.armor/1.8)+'%').join(' / ')
+  }
+  return who+' · '+nav(r.leg)+' · '+count+' hostile · Scan on hold'
+ }
  if(r.phase==='launch')return who+' · Launching'
  if(r.station)return r.title+' · '+routeLabel(r)
  if(r.task==='identify')return who+' · Contact check · '+contact.name+' · '+far(contact.x,contact.z)

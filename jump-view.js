@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {systems,systemOf,flashTicks,airborne,jumpGateAhead,jumpVanish,jumpPhase} from './systems.js'
+import {systems,systemOf,flashTicks,followsJump,airborne,jumpGateAhead,jumpVanish,jumpPhase} from './systems.js'
 
 const $=id=>document.getElementById(id)
 export function sectorChart(s,craft,order){
@@ -40,8 +40,8 @@ export function sectorChart(s,craft,order){
   })
   $('courseLine').setAttribute('d',to?'M'+from.x+' '+from.y+' L'+to.x+' '+to.y:'')
   $('route').textContent=from.name+(to?' → '+to.name:' · Select a star')
-  const out=craft.filter(airborne).length,waiting=craft.filter(a=>a.away?.system===selected).length
-  const departure=out?'Jump now leaves up to '+out+' behind in '+from.name+'.':craft.some(a=>a.away)?'All local craft aboard.':'All fighters aboard.'
+  const out=craft.filter(a=>airborne(a)&&!followsJump(a)).length,waiting=craft.filter(a=>a.away?.system===selected).length
+  const departure=out?'Jump now leaves up to '+out+' behind in '+from.name+'.':craft.some(followsJump)?'Patrolling Broadswords will jump with us.':craft.some(a=>a.away)?'All local craft aboard.':'All fighters aboard.'
   $('manifest').textContent=s.jump?.phase==='jump'?'Resume to jump':s.jump?.phase==='charge'?'Charging jump drive · '+Math.floor(s.reactor.jump)+'%':s.jump?'Recalling wings · '+out+' still out':
    (to?(to.station?.name??'No station')+' / ':'')+departure+(waiting?' Recover '+waiting+' on arrival.':'')
   $('abort').hidden=!['recall','charge'].includes(s.jump?.phase)

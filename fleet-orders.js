@@ -46,7 +46,7 @@ function roster(s,craft){return [...craft.map(a=>a.pilot),...s.ops.pool]}
 function recordFlight(s,craft,r,tick){
  const f=s.fleet,port=f.ports[r.system],success=r.reason==='Complete'
  const pilots=r.crew.map(id=>roster(s,craft).find(p=>p.id===id))
- log(s,tick,'Angel',names[r.team]+' · '+r.pilots.join(' + ')+' · '+r.title+' · '+r.reason)
+ log(s,tick,'Angel',names[r.team]+' · '+r.pilots.join(' + ')+' · '+r.title+' · '+r.reason+(r.kills?' · '+r.kills+' kills':'')+(r.loss?' · '+r.loss:''))
  if(!success)return
  f.completed++
  for(const p of pilots){
@@ -79,6 +79,8 @@ const jumpCallLead=12
 function watchConvoy(s,tick,emit){
  const now=convoyStage(s,tick),before=convoyStage(s,tick-1)
  if(!now)return
+ const port=s.fleet.ports[s.system]
+ if(port.lost&&now.stage!=='lane')return
  const [station,ship]=traffic(s),convoy=ship.name+' convoy',route=outbound(s)
  if(s.fleet.ports[s.system].convoy===tick){
   if(route)note(s,tick,'flight','Escort formed on '+ship.name+'. Bringing the convoy in to '+station.name+'.',route.pilots[0],'Flight')
@@ -142,6 +144,7 @@ export function runFleet(w,s,craft,send,emit){
  if(objective(s)==='identify'&&Math.hypot(s.x-x,s.z-z)>650){
   if(s.target!==0)send({type:'navigate',value:0})
  }else if(s.speed||s.target!=null)send({type:'speed',value:0})
+ if(objective(s)==='supply'&&s.fleet.ports[s.system].lost&&convoyStage(s,tick)?.stage!=='lane')return
  const teams=navTeams(s,craft)
  const choice=crewFlight(s,craft,teams,tick,objective(s))
  if(!choice){
@@ -174,6 +177,7 @@ export function validateFleet(s,craft,tick){
  if(f!==undefined&&(!f||typeof f.active!=='boolean'||f.active&&s.model!==1||
   !count(f.due)||!count(f.completed)||f.next!==null&&!system(f.next)||
   !Array.isArray(f.ports)||f.ports.length!==systems.length||f.ports.some(p=>!p||typeof p.identified!=='boolean'||!count(p.deliveries)||!validNav(p.jumpNav)||
+   p.hulls!=null&&(!Array.isArray(p.hulls)||p.hulls.length!==2||p.hulls.some(h=>!h||!count(h.armor)||h.armor>180||!count(h.shield)||h.shield>60))||
    p.aid!=null&&(!count(p.aid)||p.aid>tick)||p.convoy!=null&&(!count(p.convoy)||p.convoy>tick))||
   !Array.isArray(f.log)||f.log.length>60||f.log.some(e=>!e||!count(e.tick)||e.tick>tick||!system(e.system)||typeof e.message!=='string'||typeof e.by!=='string')))throw Error('Invalid fleet')
  for(const p of people){
