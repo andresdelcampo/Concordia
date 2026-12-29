@@ -24,7 +24,7 @@ Civilian traffic and the destroyers use Origin's own Wing Commander II source mo
 
 ## Kilrathi ships
 
-The Sartha, Drakhri, Jalkehi, Grikath, Dorkathi, Kamekh and Ralatha are Origin's own Wing Commander II source models from [the CIC archive](https://download.wcnews.com/files/wing2/3D/) (ANSARTHA, ANDRAK, ANJALKE, ANGRI, ANDORK, ANKAMEKH and ANRAL). The archive's Fralthra file is empty, so the cruiser is [Marc's fan model](https://download.wcnews.com/files/wing2/marc-fralthra.rar). Redistribution terms are unverified.
+The Sartha, Drakhri, Jalkehi, Grikath, Dorkathi, Kamekh and Ralatha are Origin's own Wing Commander II source models from [the CIC archive](https://download.wcnews.com/files/wing2/3D/) (ANSARTHA, ANDRAK, ANJALKE, ANGRI, ANDORK, ANKAMEKH and ANRAL). The archive's Fralthra file is empty, so the cruiser is [Marc's fan model](https://download.wcnews.com/files/wing2/marc-fralthra.rar). Marc sent it to the CIC, which [published it for download](https://www.wcnews.com/news/update/6937). Neither the news post nor the archive states a license, so redistribution permission is unconfirmed.
 
 `tools/pack-kilrathi.py` shares its code with `pack-transports.py`. It redraws the 1991 paint at 8x with rounded edges, subdivides curved hulls and lays plates, vents and machinery over them. Detail stays inside one painted area, so claw marks, bands and canopies are left clean. Put the zips and an unpacked `fralthra` folder in one directory, run `python tools/pack-kilrathi.py path/to/folder` and rebuild. It writes `Kilrathi-fighters.bin` and `Kilrathi-capships.bin`. Lengths follow the WC2 playguide at Concordia's scale.
 

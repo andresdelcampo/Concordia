@@ -36,7 +36,8 @@ More in [Development](docs/development.md) and [Simulation architecture](docs/ar
 ## Credits
 
 - **Adam “Klavs” Burch** for the TCS Concordia, the Rapier, Sabre and Ferret fighters and the Waterloo-class cruiser, from his models hosted by the [Wing Commander CIC](https://www.wcnews.com/).
-- **The Wing Commander CIC** for hosting the fan models, the [WC3D Collection](https://www.wcnews.com/wcpedia/WC3D_Collection_Index) of Origin's original WC2 models (the Clydesdale transport, space station and Gilgamesh destroyer) and the WC2 manuals.
+- **Marc** for the Kilrathi Fralthra cruiser, from the model shared through the [Wing Commander CIC](https://www.wcnews.com/news/update/6937). No license is stated for it.
+- **The Wing Commander CIC** for hosting the fan models, the [WC3D Collection](https://www.wcnews.com/wcpedia/WC3D_Collection_Index) of Origin's original WC2 models (the Clydesdale transport, space station, Gilgamesh destroyer and the other Kilrathi ships) and the WC2 manuals.
 - **The MakeHuman community** (Manuel Bastioni, Data Collection AB, Joel Palmius, Jonas Hauquier and others) for the CC0 head meshes and assets.
 - **Three.js** (MIT license), whose license is embedded in the built game.
 
