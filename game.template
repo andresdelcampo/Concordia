@@ -318,14 +318,46 @@ body[data-console] #map{background:#050e1bdb}
 #detail{margin-top:1.6vh;font-size:12px;letter-spacing:.2em;color:#9ebed0;text-transform:uppercase}
 #startup:has(#loadingBar[hidden]){cursor:auto;padding:20px;justify-content:safe center}
 #loadingBar[hidden] + #detail{max-width:520px;font-size:15px;line-height:1.6;letter-spacing:normal;text-transform:none;user-select:text}
+#preloads{position:absolute;bottom:5vh;width:100%;border:0;margin:0;padding:0 12px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#preloads label{display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:#081523;color:#abc2d0;cursor:pointer;font-size:14px}
+#preloads input{width:16px;height:16px;margin:0;color-scheme:dark;flex:none}
+#preloads label:has(:checked){background:#103046;border-color:#3688a5;color:#e3faff}
+#preloads:not(:disabled) label:hover{border-color:var(--cyan)}
+#preloads:disabled label,#preloads:disabled input{cursor:progress;opacity:.7}
+#preloads span{width:100%;margin-top:5px;color:#91aabd}
+#startup:has(#loadingBar[hidden]) #preloads{display:none}
+@media(max-height:540px),(max-width:560px){
+ #startup:not([hidden]){justify-content:safe center;padding:16px 0}
+ #preloads{position:static;margin-top:5vh;flex-shrink:0}
+ #preloads label{padding:7px;font-size:13px}
+}
 #simulation{display:contents}
 </style>
-<div id="startup" role="status">
+<div id="startup">
 <img src="Concordia.svg" alt="">
 <h2 id="statusTitle">TCS Concordia</h2>
 <div id="loadingBar" aria-hidden="true"></div>
-<div id="detail">Loading…</div>
-<noscript><style>#loadingBar,#detail{display:none}</style>Enable JavaScript and reopen Concordia.html in Chrome.</noscript>
+<div id="detail" role="status">Loading crew…</div>
+<fieldset id="preloads" aria-label="Preload options" autocomplete="off">
+ <label><input type="checkbox" name="bridge" checked>Preload Bridge</label>
+ <label><input type="checkbox" name="cockpits">Preload Cockpits</label>
+ <label><input type="checkbox" name="kilrathi">Preload Kilrathi</label>
+ <span>Unchecked views and ships load on first use.</span>
+</fieldset>
+<script>
+const preloadOptions=document.getElementById('preloads')
+requestAnimationFrame(()=>preloadOptions.readyAt=performance.now()+1800)
+preloadOptions.onchange=()=>preloadOptions.readyAt=performance.now()+900
+for(const box of preloadOptions.querySelectorAll('input')){
+ const key='concordia-preload-'+box.name
+ try{
+  const saved=localStorage.getItem(key)
+  if(saved!==null)box.checked=saved==='1'
+ }catch{}
+ box.onchange=()=>{try{localStorage.setItem(key,box.checked?'1':'0')}catch{}}
+}
+</script>
+<noscript><style>#loadingBar,#detail,#preloads{display:none}</style>Enable JavaScript and reopen Concordia.html in Chrome.</noscript>
 </div>
 <div id="simulation" inert>
 <canvas id="world"></canvas>

@@ -40,9 +40,11 @@ import {pilotView} from './pilot-view.js'
 import {watchroom} from './watchroom.js'
 import {observationDeck} from './observation.js'
 import {missionBeat,objective} from './mission-beats.js'
+async function initialize(){
 window.addEventListener('contextmenu',event=>event.preventDefault())
 const pilot=pilotView()
 const $=id=>document.getElementById(id), V=T.Vector3
+const stage=$('startup').stage
 let seed=38
 const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const context=$('world').getContext('webgl2',{antialias:true,powerPreference:'high-performance'})||$('world').getContext('webgl2')
@@ -54,7 +56,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.28,30000)
 const {sync:syncEscorts,hangar:gettysburg}=escortModels(scene)
 const syncTraffic=trafficModels(scene)
-const kilrathiFleet=warbandModels(scene)
+let kilrathiFleet
 let raiderIndex=0
 let trafficIndex=0
 let stationView=-1,stationPan=0,stationTilt=0,stationFov=62
@@ -169,6 +171,7 @@ function listen(){
  if(radioOn()&&!paused)
   voices?.report({...line,text:line.said??line.text},Object.keys(s.command.staff).indexOf(line.role))
 }
+if(stage)await stage('Loading star system…')
 const jumpShot=jumpEffect(scene)
 const {stars,select:selectSky}=heavens(renderer,scene,random)
 const light=new T.DirectionalLight(0xfff0de,5.9)
@@ -181,12 +184,22 @@ const bay=concordia
 // The retired Meridian hull drew 3189 values from this generator at this
 // point. Skip them so the asteroid field keeps its familiar layout.
 for(let i=0;i<3189;i++)random()
+if(stage)await stage('Loading carrier…')
 const ship=flagship(scene)
+if(stage)await stage('Loading hangar…')
 ship.room=hangar(ship)
-const cockpit=watchroom(ship.g)
-cockpit.g.position.set(...bay.eye);cockpit.g.visible=false
+let cockpit
+function bridge(){
+ if(!cockpit){
+  cockpit=watchroom(ship.g)
+  cockpit.g.position.set(...bay.eye)
+  cockpit.g.visible=false
+  cockpit.bind(ui)
+ }
+ return cockpit
+}
 // The Forward Observation Deck fronts the island, looking out over the bow.
-const lounge=observationDeck([0,12,6])
+let lounge
 ship.drive=carrierDrive(ship.g,ship.mounts)
 // Canopies, ground crew and exhaust depend on the aircraft at each post.
 const deckSets=new Map()
@@ -215,7 +228,9 @@ function assignDeck(){
 }
 let wing,followIndex=0,wingAz=2.42,wingEl=.39,wingZoom=1
 let storageView=false,runwayView=true
+if(stage)await stage('Loading air wing…')
 assignDeck()
+if(stage)await stage('Loading asteroids…')
 const rocks=asteroidField(random)
 scene.add(rocks)
 function enterSystem(){
@@ -389,7 +404,7 @@ function toggleConsole(i){
  openConsole(i)
 }
 function glowConsole(i,e){
- cockpit.glow(i)
+ cockpit?.glow(i)
  canvas.style.cursor=i>=0?'pointer':''
  const tag=$('consoleTag')
  tag.hidden=i<0
@@ -446,7 +461,6 @@ const ui={hits:[],hover:null,star:null,version:0,el:$,
   chart:(fx,fy)=>chartOrder(fx,fy)
  }
 }
-cockpit.bind(ui)
 // Topmost key under a point on terminal i: drawn keys before click zones.
 function keyAt(i,x,y){
  const hits=ui.hits[i]??[],inside=h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h
@@ -478,7 +492,7 @@ function setView(i){
  $('seats').hidePopover();$('cameras').hidePopover()
  if(i===1&&view===1&&!wasConsole)runwayView=!runwayView
  view=i
- if(i===1)cockpit.update(s,craft,time(),wing)
+ if(i===1)bridge().update(s,craft,time(),wing)
  for(let j=0;j<2;j++)$('v'+j).classList.toggle('on',i===j)
  updateCameras()
 }
@@ -810,6 +824,7 @@ $('power').append(reserve)
 reserve.firstChild.onchange=()=>issue('priority',reserve.firstChild.value)
 $('ships').innerHTML=icon.repeat(6)
 window.onkeydown=e=>{
+ if(!$('startup').hidden)return
  if(!paused&&s.jump?.phase==='jump'||e.repeat||interiors.dialog.open||e.target===reserve.firstChild||e.target===$('wingOrder')||e.target===$('loadout'))return
  const k=e.key.toLowerCase()
  if(k==='escape'&&document.querySelector(':popover-open'))return
@@ -1072,7 +1087,7 @@ function bridgeCamera(lens,at,raised){
 async function prepareViews(){
  const paint=()=>new Promise(resolve=>requestAnimationFrame(resolve))
  const lens=camera.clone(),at=(x,y,z)=>new V().copy(local(s,x,y,z))
- $('detail').textContent='Preparing bridge…'
+ $('detail').textContent='Preparing flight deck…'
  await paint()
  positionModels()
  ship.crew?.(craft,time(),s.ops)
@@ -1080,31 +1095,51 @@ async function prepareViews(){
  syncEscorts(screenGroup(s,true),new V(),true,time())
  const visiting=s.routes?.find(r=>r.visit&&!r.cruiser)
  syncTraffic(traffic(s),time(),visiting?.visit,visiting&&pair(craft,visiting.team))
- kilrathiFleet.warm(true)
- cockpit.g.visible=true
- cockpit.update(s,craft,time(),wing)
- lens.near=.045;lens.fov=zoom
- for(const raised of [true,false]){
-  bridgeCamera(lens,at,raised)
-  lens.updateProjectionMatrix()
-  draw(scene,lens,null,true)
-  await paint()
- }
- cockpit.g.visible=false
- kilrathiFleet.warm(false)
- $('detail').textContent='Preparing cockpits…'
+ // Let queued input and the final core loading frame finish before locking choices.
+ const options=$('preloads')
+ options.readyAt=Math.max(options.readyAt||0,performance.now()+650)
  await paint()
- const seen=new Set()
- for(const [i,a] of craft.entries()){
-  if(!a.frame||a.away||seen.has(a.type))continue
-  seen.add(a.type)
-  pilot.frame(lens,s,craft,wing,i,time())
-  draw(scene,lens,pilot.interior,true)
-  wing[i].visible=true
-  pilot.hide()
+ do{await paint()}while(performance.now()<options.readyAt||options.matches(':has(:active)'))
+ options.disabled=true
+ const selected=name=>options.elements.namedItem(name).checked
+ const room=selected('bridge'),fleet=selected('kilrathi')
+ if(room||fleet){
+  $('detail').textContent=room&&fleet?'Preparing bridge and Kilrathi…':room?'Preparing bridge…':'Preparing Kilrathi…'
   await paint()
+  await paint()
+  if(fleet){
+   kilrathiFleet=warbandModels(scene)
+   kilrathiFleet.warm(true)
+  }
+  if(room){
+   bridge().g.visible=true
+   cockpit.update(s,craft,time(),wing)
+  }
+  lens.near=.045;lens.fov=zoom
+  for(const raised of room?[true,false]:[true]){
+   bridgeCamera(lens,at,raised)
+   lens.updateProjectionMatrix()
+   draw(scene,lens,null,true)
+   if(raised)kilrathiFleet?.warm(false)
+   await paint()
+  }
+  if(room)cockpit.g.visible=false
  }
- pilot.reset()
+ if(selected('cockpits')){
+  $('detail').textContent='Preparing cockpits…'
+  await paint()
+  const seen=new Set()
+  for(const [i,a] of craft.entries()){
+   if(!a.frame||a.away||seen.has(a.type))continue
+   seen.add(a.type)
+   pilot.frame(lens,s,craft,wing,i,time())
+   draw(scene,lens,pilot.interior,true)
+   wing[i].visible=true
+   pilot.hide()
+   await paint()
+  }
+  pilot.reset()
+ }
  $('detail').textContent='Starting simulation…'
  last=await paint()
  frame(last)
@@ -1130,7 +1165,6 @@ function frame(now){
  }
  ship.g.visible=true
  const p=positionModels()
- cockpit.g.visible=view===1
  ship.engines.forEach((g,i)=>g.scale.z=.25+Math.hypot(s.vx,s.vz)/25+.05*Math.sin(time()*21+i))
  ship.drive?.(s,time())
  ship.blink.forEach(g=>g.visible=time()%1.6<.19)
@@ -1143,9 +1177,10 @@ function frame(now){
  ship.exhaust?.(s,time())
  const cut=directing?direct(s,craft,wing,time,camera,at):null
  $('signal').classList.toggle('bridgeCut',!!cut?.bridge)
- cockpit.g.visible=view===1||!!cut?.bridge
- camera.near=cockpit.g.visible?.045:.28
- if(cockpit.g.visible)cockpit.update(s,craft,time(),wing)
+ const onBridge=view===1||!!cut?.bridge
+ camera.near=onBridge?.045:.28
+ if(onBridge)bridge().update(s,craft,time(),wing)
+ if(cockpit)cockpit.g.visible=onBridge
  if(cut?.follow!=null)followIndex=cut.follow
  const inside=view===0&&mode===4
  ship.room?.update(craft,time(),s.ops.incident,s.ops.storage,s.ops.move,s)
@@ -1211,6 +1246,7 @@ function frame(now){
  }else if(view===1){
  bridgeCamera(camera,at,runwayView)
  }else if(lounging){
+  lounge??=observationDeck([0,12,6])
   lounge.look(camera,ship.g,loungePan,Math.max(loungeTilt,loungeSpot?-.7:-.42),loungeSpot)
   camera.fov=loungeFov
   camera.near=.04
@@ -1277,12 +1313,13 @@ function frame(now){
   camera.near=flyFrom.near+(camera.near-flyFrom.near)*e
   if(f>=1)flyFrom=null
  }else if(view!==1)flyFrom=null
- if(cockpit.g.visible)cockpit.frameCrew(camera)
+ if(onBridge)cockpit.frameCrew(camera)
  pilotSeat=seated?cut.pilot:null
  jumpShot(camera,at,s,ship.g,wing,craft,transit,contacts)
  const focused=flyingView?followIndex:cut?.focus??cut?.follow??(view===0&&mode===2&&airborne(craft[followIndex])?followIndex:-1)
- if(audio?.state==='running')updateEngines?.(s,camera,focused,paused,cockpit.g.visible)
- kilrathiFleet.sync(enemies,time(),camera)
+ if(audio?.state==='running')updateEngines?.(s,camera,focused,paused,onBridge)
+ if(enemies.length)kilrathiFleet??=warbandModels(scene)
+ kilrathiFleet?.sync(enemies,time(),camera)
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
  if(now>next){
@@ -1297,3 +1334,5 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 refresh();prepareViews().catch(e=>{console.error(e);window.startupError(e.message)})
+}
+initialize().catch(e=>{console.error(e);window.startupError(e.message)})
