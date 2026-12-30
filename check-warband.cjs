@@ -1,4 +1,4 @@
-// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3 | nav | convoy | spawn | strike] [flags]
+// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3 | nav | convoy | spawn | strike | grikath] [flags]
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
@@ -8,13 +8,14 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
  const {cycle,raiders}=await import('./warband.js')
  // Start from a save with the chosen warband passing Concordia.
  const world=fresh()
- const spawn=band==='spawn',strike=band==='strike'
+ const spawn=band==='spawn',grikath=band==='grikath',strike=band==='strike'||grikath
  world.tick=mission||spawn||strike?0:Number(band)*cycle*60
  if(strike){
-  world.ships[0].spawnIndex=1
+  world.ships[0].spawnIndex=grikath?8:1
   command(world,'cv',{type:'spawnKilrathi'})
-  for(let i=0;i<60*90&&!world.ships.some(a=>a.run?.lock>=30);i++)step(world)
-  assert(world.ships.some(a=>a.run?.lock>=30))
+  const locked=()=>(grikath?world.ships[0].raid.ships:world.ships).some(a=>a.run?.lock>=30)
+  for(let i=0;i<60*90&&!locked();i++)step(world)
+  assert(locked())
  }else if(!spawn)command(world,'cv',{type:band==='nav'?'navPatrol':band==='convoy'?'fleet':'patrol',value:band==='convoy'?true:undefined})
  const battle=()=>mission?world.ships[0].skirmish:world.ships[0].raid
  for(let t=0;!spawn&&!strike&&t<220*60&&!battle()?.effects.length;t++)step(world)
@@ -50,11 +51,11 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
   if(strike){
    await shot('lock')
    await click('pause')
-   await page.waitForFunction(()=>document.querySelector('#location').textContent.includes('Torpedo away'),null,{timeout:60000})
+   await page.waitForFunction(label=>document.querySelector('#location').textContent.includes(label),grikath?'Incoming torpedo':'Torpedo away',{timeout:60000})
    await click('pause')
    await shot('release')
    assert.deepEqual(errors,[])
-   console.log('Broadsword torpedo camera passed')
+   console.log(band,'torpedo camera passed')
    return
   }
   await page.waitForFunction(text=>document.querySelector('#location').textContent.includes(text),

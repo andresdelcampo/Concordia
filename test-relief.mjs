@@ -157,8 +157,12 @@ invalid.ships[0].fleet.ports[0].convoy=-1
 assert.throws(()=>copy(invalid),/Invalid fleet/)
 advance(w,2400)
 assert.ok(s.fleet.ports.every(p=>p.identified&&p.deliveries>=1))
+// Interceptor recovery can hold a fleet jump. Allow one survey and a
+// maintenance retry to finish after the six ports have received supplies.
+const surveyReported=()=>s.fleet.log.some(e=>e.message.includes('Sector survey'))
+for(let i=0;i<600&&!surveyReported();i++)advance(w,1)
 assert.ok(s.fleet.log.length<=60)
-assert.ok(s.fleet.log.some(e=>e.message.includes('Sector survey')))
+assert.ok(surveyReported())
 assert.ok([...craft.map(a=>a.pilot),...s.ops.pool].some(p=>p.duty?.commendations))
 assert.deepEqual(copy(w),w)
 console.log('Fleet relief, handover, emergency retry, convoy arrival, replay and six-system careers passed')

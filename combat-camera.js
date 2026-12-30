@@ -59,6 +59,37 @@ function frame(front,back,size,side,aspect,shot){
  shot(eye,target,fov)
 }
 
+function grikathShot(s,craft,group,aspect,shot){
+ const incoming=group.effects.find(e=>e.grikath!=null)
+ const impact=group.effects.findLast(e=>e.impact)
+ const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
+ if(impact||incoming){
+  const e=impact??incoming
+  const end=new Vector3().fromArray(e.to),from=new Vector3().fromArray(e.from)
+  const axis=from.clone().sub(end).normalize(),side=new Vector3().crossVectors(axis,up).normalize()
+  if(impact){
+   shot(end.clone().addScaledVector(axis,135).addScaledVector(side,95).addScaledVector(up,65),end,47)
+   return cut('Torpedo impact')
+  }
+  const p=from.lerp(end,1-e.life/e.duration)
+  shot(p.clone().addScaledVector(axis,42).addScaledVector(side,15).addScaledVector(up,12),p.lerp(end,.06),46)
+  return cut('Incoming torpedo')
+ }
+ if(withdrawing(group,raidAge(s,group)))return
+ const bombers=group.ships.filter(a=>a.run&&!a.gone&&distance(a,s)<1450)
+ const bomber=nearest(bombers.filter(a=>!a.run.breaking),s)??nearest(bombers,s)
+ if(!bomber)return
+ const intercept=group.interceptor
+ const pilot=craft[intercept?.pilot]
+ if(pilot&&intercept.tick===s.sectorTick&&(bomber.run.lock<60||bomber.run.breaking)){
+  frame(pilot,group.ships[intercept.enemy],9,1,aspect,shot)
+  return cut(names[pilot.i>>1]+' intercepting Grikath',pilot.i)
+ }
+ frame(bomber,s,bomber.length,-1,aspect,shot)
+ return cut(bomber.run.breaking?'Grikath breakaway':bomber.run.lock?
+  'Grikath lock '+Math.min(100,Math.floor(bomber.run.lock*100/90))+'%':'Grikath attack run')
+}
+
 function strikeShot(s,craft,group,aspect,shot){
  const target=group.ships.find(a=>a.capital&&!a.gone)
  if(!target||!s.strike)return
@@ -100,6 +131,13 @@ function strikeShot(s,craft,group,aspect,shot){
 export function combatShot(s,craft,aspect,shot){
  if(s.jump?.phase==='jump')return
  const t=s.sectorTick
+ if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
+  const urgent=s.raid.effects.some(e=>e.impact||e.grikath!=null)
+  if(urgent||!s.raid.effects.some(e=>e.blast||e.bomber!=null)){
+   const defense=grikathShot(s,craft,s.raid,aspect,shot)
+   if(defense)return defense
+  }
+ }
  for(const group of [s.skirmish,s.raid]){
   if(!group||group.system!==s.system)continue
   const mission=group===s.skirmish

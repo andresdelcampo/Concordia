@@ -57,7 +57,8 @@ export function combatAudio(audio){
  }
  function effect(e){
   if(audio.state!=='running')return
-  if(e.blast)play(e.blast>40?'heavy':'explosion',.46)
+  if(e.impact)play('heavy',.36)
+  else if(e.blast)play(e.blast>40?'heavy':'explosion',.46)
   else if(e.spark)play('impact',.11)
   else if(e.mounts){
    const banks=new Set(e.mounts.map(([gun])=>gun))

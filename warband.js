@@ -20,7 +20,12 @@ const byId=Object.fromEntries(Object.keys(kilrathi).map(k=>[specs[k].id,k]))
 const series=[[1,12],[2],[3,9],[5],[4,10],[6,11]]
 const pools=series.map(list=>encounters.filter(([m])=>list.includes(m>>2)))
 export const warbands=encounters.map(([, ,ids])=>ids.map(id=>byId[id]))
-export const withdrawing=(r,age)=>r.strike?false:r.spawnTick!=null?age>54:age>110
+export function withdrawing(r,age){
+ if(r.strike)return false
+ if(r.spawnTick==null)return age>110
+ // Shortcut raids start at age 24. Give the scramble time to intercept a return pass.
+ return age>24+(r.ships.some(a=>a.type==='grikath')?50:30)
+}
 export const raidAge=(s,r)=>r.spawnTick==null?s.sectorTick/60-arrives-r.n*cycle:24+((s.sectorTick??0)-r.spawnTick)/60
 
 // Shift+K samples whole encounter records. Repeated compositions across
@@ -80,7 +85,8 @@ function formation(s,n,mission,nav,ids,origin){
   const type=byId[id],{name,kind,length,capital=false}=kilrathi[type]
   const num=count[type]=(count[type]??0)+1
   const side=origin&&capital?(i-(capitals-1)/2)*380:(i-(ids.length-1)/2)*(capital?190:65)
-  const ahead=origin?(capital?1020:origin===s?850:560):capital?3600:6300
+  const approach=origin?(capital?1020:origin===s?850:560):capital?3600:6300
+  const ahead=approach+(type==='grikath'?(num-1)*180:0)
   const {shield,armor}=specs[type]
   return {type,kind,length,capital,hostile:true,canJump:capital||type==='grikath',
    name:'Kilrathi '+name+' '+num,tag:name[0]+num,

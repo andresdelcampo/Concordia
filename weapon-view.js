@@ -128,6 +128,11 @@ export function weapons(scene){
   used=0
   for(const e of effects){
    end.fromArray(e.to)
+   if(e.impact){
+    const t=1-e.life/42
+    draw(blasts[Math.min(16,Math.floor(t*17))],end,86)
+    continue
+   }
    if(e.blast&&e.duration){
     breakup(e,1-e.life/e.duration)
     continue

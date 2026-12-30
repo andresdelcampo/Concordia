@@ -114,3 +114,44 @@ for(const type of ['patrol','navPatrol','fleet']){
  restore(JSON.stringify(w))
  console.log('Broadsword scramble, torpedo camera, cruiser kill, replay and deck restoration passed')
 }
+for(const airborne of [false,true]){
+ const w=fresh(),s=w.ships[0],craft=complement(w,s.id)
+ if(airborne){
+  assert(command(w,'cv',{type:'patrol'}))
+  for(let i=0;i<1800;i++)step(w)
+ }
+ s.spawnIndex=8
+ assert(command(w,'cv',{type:'spawnKilrathi'}))
+ const raid=s.raid,events=[],views=new Set()
+ assert(raid.ships.every(a=>a.type==='grikath'))
+ let replay,seenHit=false
+ for(let i=0;i<60*60&&s.raid===raid;i++){
+  const before=s.reactor.shields
+  step(w,e=>events.push(e.type))
+  const cut=render(w)
+  if(cut.attacker==='grikath')views.add(cut.escort)
+  if(!replay&&raid.effects.some(e=>e.grikath!=null)){
+   assert.equal(s.reactor.shields,100)
+   replay=restore(JSON.stringify(w))
+   assert.deepEqual(render(replay),cut)
+  }
+  if(replay)step(replay)
+  if(s.reactor.shields<before){
+   assert(raid.effects.some(e=>e.impact))
+   assert(cut.escort.includes('Torpedo impact'))
+   seenHit=true
+  }
+ }
+ assert(seenHit&&raid.kills===2)
+ assert(events.includes('interceptBombers')===!airborne)
+ assert(views.has('Carrier defense  ·  Incoming torpedo'))
+ assert([...views].some(v=>v.includes('intercepting Grikath')))
+ const launches=events.filter(e=>e==='incomingTorpedo').length
+ assert(airborne?launches<2:launches>2)
+ assert.equal(events.filter(e=>e==='torpedoImpact').length,launches)
+ step(w)
+ assert.deepEqual(replay,w)
+ assert.equal(s.interceptors,undefined)
+ assert(craft.every(a=>a.mission===(airborne?'patrol':'recover')))
+ console.log('Grikath runs, torpedo impact, interception and replay passed',airborne?'airborne':'scramble',launches)
+}

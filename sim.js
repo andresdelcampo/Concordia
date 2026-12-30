@@ -1,4 +1,4 @@
-import {coordinateStrike} from './strike.js'
+import {coordinateStrike,coordinateIntercept} from './strike.js'
 import {flyStrike,combat,missionCombat,spawnKilrathi} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
@@ -216,7 +216,10 @@ export function step(w,notify){
   const craft=complement(w,s.id)
   s.sectorTick=w.tick
   if(s.model===1)coordinate(s,craft,w.tick,assign,emit)
-  if(s.model===1)coordinateStrike(s,craft,assign,emit)
+  if(s.model===1){
+   coordinateStrike(s,craft,assign,emit)
+   coordinateIntercept(s,craft,assign,emit)
+  }
   if(!s.strike)directWatch(s,craft,w.tick,assign,emit,crewFlight)
   flyCarrier(s,craft,1/hz,emit)
   flyEscorts(s,1/hz)

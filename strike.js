@@ -74,3 +74,27 @@ export function coordinateStrike(s,craft,assign,emit){
   bombers:members.filter(a=>a.type===4).map(a=>a.i)}
  emit('scramble',s.id)
 }
+// Reinforce the carrier only. Never pull a patrol off a nav or convoy route.
+export function coordinateIntercept(s,craft,assign,emit){
+ const raid=s.raid
+ const inbound=raid&&!s.jump&&!withdrawing(raid,raidAge(s,raid))&&
+  raid.ships.some(a=>a.type==='grikath'&&!a.gone&&a.run?.torps!==0)
+ if(s.interceptors!=null&&(!inbound||!raid.scrambled)){
+  for(const a of pair(craft,s.interceptors))assign(a,'recover')
+  delete s.interceptors
+ }
+ if(!inbound||raid.scrambled||s.watch||s.ops.incident||s.ops.move)return
+ if(craft.some(a=>a.type!==4&&a.mission==='patrol'&&!a.battle?.disabled&&!a.fault&&
+   !routeFor(s,a)&&!s.strike?.members.includes(a.i)))return
+ for(const team of [0,1,2]){
+  const flight=pair(craft,team)
+  if(!flight.every(a=>a.type!==4&&a.mission==='recover'&&ready(a)&&!a.deck.prep&&
+     !routeFor(s,a)&&a.frame.id!==s.command?.repair))continue
+  if(!crewFlight(s,craft,[team],s.sectorTick,'defense'))continue
+  for(const a of flight)assign(a,'patrol')
+  raid.scrambled=true
+  s.interceptors=team
+  emit('interceptBombers',flight[0].id)
+  break
+ }
+}

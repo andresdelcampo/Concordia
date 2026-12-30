@@ -29,11 +29,12 @@ function maneuver(a,b,t,i){
 
 function steer(a,b,t,i,withdraw,age){
  const spec=specs[a.type],limit=a.capital?6:spec.speed*1.9
- if(!a.capital&&(!a.decide||t>=a.decide)){
+ if(!a.run&&!a.capital&&(!a.decide||t>=a.decide)){
   a.offset=maneuver(a,b,t,i)*(i%2?1:-1)||0
   a.decide=t+65+i*3
  }
- const error=turn(a,b)+(withdraw?180:a.offset||0)
+ const offset=a.run?(a.run.breaking?(i%2?155:-155):0):a.offset||0
+ const error=turn(a,b)+(withdraw?180:offset)
  const yaw=clamp(((error+720+180)%360-180)*2,limit)
  a.h=(a.h+yaw/60+360)%360
  a.bank=-yaw/limit*(a.capital?2:43)||0
@@ -42,6 +43,34 @@ function steer(a,b,t,i,withdraw,age){
  a.vy=a.capital?0:clamp((b.y+30*(i%3-1)-a.y)*.65,speed*.45)
  a.pitch=Math.atan2(a.vy,speed)/rad
  a.x+=a.vx/60;a.y+=a.vy/60;a.z+=a.vz/60
+}
+
+// Grikaths have to hold the carrier in their sights. A missed approach
+// turns into a new pass rather than a point-blank launch through the deck.
+function bomberPass(r,a,s,i,age,emit){
+ const t=s.sectorTick
+ const run=a.run??={torps:3,lock:0,breaking:false}
+ const d=range(a,s)
+ if(run.breaking&&d>930&&run.torps)run.breaking=false
+ if(d<330)run.breaking=true
+ steer(a,s,t,i,false,age)
+ const aligned=Math.abs(turn(a,s))<16&&Math.abs(a.y-s.y)<d*.3
+ run.lock=!run.breaking&&aligned&&d<950?run.lock+1:0
+ if(run.lock<90||d>540-55*(i%3)||a.cool>t)return
+ hit(r,a,s,t,28,true)
+ const round=r.effects.at(-1)
+ round.grikath=i
+ // Intersect the incoming path with Concordia's elongated shield envelope.
+ const h=s.h*rad,dx=a.x-s.x,dz=a.z-s.z
+ const across=dx*Math.cos(h)+dz*Math.sin(h),along=dx*Math.sin(h)-dz*Math.cos(h)
+ const k=1/Math.hypot(across/90,along/235,(a.y-s.y)/55)
+ round.center=round.to
+ round.to=round.center.map((v,j)=>v+(round.from[j]-point(s)[j])*k)
+ run.torps--
+ run.lock=0
+ run.breaking=true
+ a.cool=t+420
+ emit('incomingTorpedo',s.id,a.name)
 }
 
 function hit(r,a,b,tick,damage,torpedo=false){
@@ -60,6 +89,7 @@ function hit(r,a,b,tick,damage,torpedo=false){
  const target=b.hostile?r.ships.indexOf(b):b.reactor?'carrier':b.kind==='freighter'?'freighter':b.kind==='tender'?'tender':'pilot'+b.i
  r.effects.push({born:tick,from:point(a),to,enemy:!!a.hostile,torpedo,life:duration,duration,target,
   damage,h:a.h,mounts})
+ if(b.hostile&&b.run&&a.kind==='fighter')r.effects.at(-1).fromFighter=true
 }
 
 function destruction(b,tick,blast){
@@ -90,13 +120,19 @@ function resolveShots(group,s,craft,emit,route){
    hull=s.fleet.ports[s.system].hulls[j]
   }
   if(b.gone||b.destroyed)continue
-  const miss=Math.hypot(b.x-e.to[0],b.y-e.to[1],b.z-e.to[2])
+  const aim=e.center??e.to
+  const miss=Math.hypot(b.x-aim[0],b.y-aim[1],b.z-aim[2])
   if(miss>(hull||b.reactor||b.capital?85:13))continue
+  if(b.hostile&&b.run&&!b.run.breaking&&e.fromFighter)b.run.lock=0
   const pool=hull??b.battle??b
   group.effects.push({born:s.sectorTick,to:point(b),spark:true,life:8})
   if(b.reactor){
    if(b.reactor.shields<e.damage)b.heat=Math.max(b.heat,98)
    b.reactor.shields=Math.max(0,b.reactor.shields-e.damage)
+   if(e.grikath!=null){
+    group.effects.push({born:s.sectorTick,to:e.to,impact:true,life:42,from:e.from})
+    emit('torpedoImpact',s.id,Math.round(b.reactor.shields))
+   }
    continue
   }
   const absorbed=e.torpedo?0:Math.min(e.damage,pool.shield)
@@ -175,7 +211,7 @@ export function combat(s,craft,emit){
  }
  if(s.raid?.spawnTick!=null){
   const r=s.raid
-  if(!r.effects.length&&(!r.strike&&raidAge(s,r)>=62||r.kills===r.ships.length))delete s.raid
+  if(!r.effects.length&&(withdrawing(r,raidAge(s,r)-8)||r.kills===r.ships.length))delete s.raid
  }
  if(s.raid?.spawnTick==null){
   if(seconds<0||seconds-n*cycle>=stays){delete s.raid;return}
@@ -204,19 +240,20 @@ export function combat(s,craft,emit){
  for(const [i,a] of r.ships.entries()){
   if(a.destroyed)continue
   const defender=nearest(a,available)
-  const b=!a.capital&&a.type!=='grikath'&&defender&&range(a,defender)<1050?defender:s
-  steer(a,b,t,i,withdraw,age)
+  const bomber=a.type==='grikath'
+  const b=!a.capital&&!bomber&&defender&&range(a,defender)<1050?defender:s
+  if(bomber&&!withdraw&&!jumpPose(a,age).gone)bomberPass(r,a,s,i,age,emit)
+  else steer(a,b,t,i,withdraw,age)
   if(jumpPose(a,age).gone||withdraw)continue
   const d=range(a,b)
   if(!r.contact&&Math.hypot(a.x-s.x,a.z-s.z)<=detection(s)){
    r.contact=true;r.contactTick=t
    emit('hostiles',s.id,live.length)
   }
-  if(a.cool>t||d>(a.capital?740:450)||(!a.capital&&Math.abs(turn(a,b))>23))continue
+  if(bomber||a.cool>t||d>(a.capital?740:450)||(!a.capital&&Math.abs(turn(a,b))>23))continue
   if(b===s){
-   const torp=a.type==='grikath'
-   hit(r,a,s,t,torp?28:a.capital?9:4,torp)
-   a.cool=t+(torp?420:120)
+   hit(r,a,s,t,a.capital?9:4)
+   a.cool=t+120
   }else if(b.battle){
    hit(r,a,b,t,12)
    a.cool=t+60
@@ -226,9 +263,11 @@ export function combat(s,craft,emit){
   const state=arm(a)
   if(state.disabled||withdraw)continue
   const targets=live.filter(b=>!jumpPose(b,age).gone&&(!protectedHull(b)||state.torps))
-  const b=nearest(a,targets.filter(b=>!b.capital))??nearest(a,targets)
+  const inbound=targets.filter(b=>b.run&&!b.run.breaking&&range(b,s)<1450)
+  const b=nearest(s,inbound)??nearest(a,targets.filter(b=>!b.capital))??nearest(a,targets)
   if(!b||r.pilot==null&&range(b,s)>1450||range(a,b)>1600)continue
   const d=range(a,b),lead=Math.min(.9,d/480)
+  if(b.run&&r.interceptor?.tick!==t)r.interceptor={pilot:a.i,enemy:r.ships.indexOf(b),tick:t}
   a.intercept=point(b).map((v,i)=>v-point(a)[i]+lead*([b.vx,b.vy,b.vz][i]-[s.vx,0,s.vz][i]))
   if(state.cool>t||d>480||Math.abs(turn(a,b))>22)continue
   const torp=b.capital&&state.torps>0
