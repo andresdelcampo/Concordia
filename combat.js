@@ -27,13 +27,13 @@ function maneuver(a,b,t,i){
  return ({40:0,48:0,49:24,29:74,37:115,30:90,18:67,17:35,8:60,14:45,41:80,36:55,12:50,21:125})[op]??0
 }
 
-function steer(a,b,t,i,withdraw,age){
+function steer(a,b,t,i,withdraw,age,station=false){
  const spec=specs[a.type],limit=a.capital?6:spec.speed*1.9
- if(!a.run&&!a.capital&&(!a.decide||t>=a.decide)){
+ if(!station&&!a.run&&!a.capital&&(!a.decide||t>=a.decide)){
   a.offset=maneuver(a,b,t,i)*(i%2?1:-1)||0
   a.decide=t+65+i*3
  }
- const offset=a.run?(a.run.breaking?(i%2?155:-155):0):a.offset||0
+ const offset=station?0:a.run?(a.run.breaking?(i%2?155:-155):0):a.offset||0
  const error=turn(a,b)+(withdraw?180:offset)
  const yaw=clamp(((error+720+180)%360-180)*2,limit)
  a.h=(a.h+yaw/60+360)%360
@@ -215,7 +215,8 @@ function resolveShots(group,s,craft,emit,route){
   const aim=e.center??e.to
   const miss=Math.hypot(b.x-aim[0],b.y-aim[1],b.z-aim[2])
   if(miss>(hull||b.reactor||b.capital?85:13))continue
-  if(b.hostile&&b.run&&!b.run.breaking&&e.fromFighter)b.run.lock=0
+  if(b.run&&!b.run.breaking&&(b.hostile?e.fromFighter:e.enemy))b.run.lock=0
+  if(b.hostile&&b.pursuit!=null&&e.cover)b.evadeUntil=s.sectorTick+90
   const pool=hull??b.battle??b
   group.effects.push({born:s.sectorTick,to:point(b),spark:true,life:8})
   if(b.reactor){
@@ -291,6 +292,47 @@ export function spawnKilrathi(s,tick,craft){
  return true
 }
 
+// Keep a section on the capital ship's flanks while the rest attack.
+// Grikaths retain their anti-ship mission. Surviving fighters can reinforce
+// the screen when the bombers approach.
+function capitalScreen(s,craft,group,age){
+ const capital=group.ships.find(a=>a.capital&&!a.gone)
+ const fighters=group.ships.filter(a=>!a.capital&&a.type!=='grikath'&&!a.gone)
+ const handled=new Set()
+ const previous=group.duel
+ delete group.duel
+ for(const a of fighters)delete a.pursuit
+ if(!capital||!fighters.length)return handled
+ const t=s.sectorTick
+ const bombers=craft.filter(a=>a.type===4&&ready(a)&&a.mission==='patrol'&&
+  (a.battle?.torps??4)>0&&range(a,capital)<1650)
+ const guards=bombers.length?fighters:fighters.slice(-2)
+ for(const [j,a] of guards.entries()){
+  const i=group.ships.indexOf(a),side=j%2?1:-1
+  const bomber=bombers.length?bombers[j%bombers.length]:null
+  handled.add(a)
+  if(!bomber||a.evadeUntil>t){
+   const h=capital.h*rad
+   const x=side*(330+60*Math.sin(t/120+j)),z=260+100*Math.cos(t/120+j)
+   const station={x:capital.x+x*Math.cos(h)-z*Math.sin(h),
+    y:capital.y+240,z:capital.z+x*Math.sin(h)+z*Math.cos(h)}
+   steer(a,station,t,i,false,age,true)
+   continue
+  }
+  arm(bomber)
+  a.pursuit=bomber.i
+  if(!group.duel)group.duel={enemy:i,bomber:bomber.i,since:previous?.since??t}
+  const lead=Math.min(.85,range(a,bomber)/500)
+  const aim={x:bomber.x+lead*bomber.vx,y:bomber.y+lead*bomber.vy,z:bomber.z+lead*bomber.vz}
+  steer(a,aim,t,i,false,age)
+  if(t>=a.cool&&range(a,bomber)<450&&Math.abs(turn(a,bomber))<23){
+   hit(group,a,bomber,t,12)
+   a.cool=t+60
+  }
+ }
+ return handled
+}
+
 export function combat(s,craft,emit){
  const t=s.sectorTick,seconds=t/60-arrives,n=Math.floor(seconds/cycle)
  for(const a of craft){
@@ -330,8 +372,9 @@ export function combat(s,craft,emit){
  const withdraw=withdrawing(r,age)
  const defenders=r.strike?[...wing,...s.strike.members.map(i=>craft[i]).filter(ready)]:wing
  const available=defenders.filter(f=>!f.battle?.disabled)
+ const guards=!withdraw&&capitalScreen(s,craft,r,age)
  for(const [i,a] of r.ships.entries()){
-  if(a.destroyed)continue
+  if(a.destroyed||guards&&guards.has(a))continue
   const defender=nearest(a,available)
   const bomber=a.type==='grikath'
   const b=!a.capital&&!bomber&&defender&&range(a,defender)<1050?defender:s
@@ -442,8 +485,9 @@ export function missionCombat(s,craft,emit){
   if(active)r.fighting=false
   return
  }
+ const guards=capitalScreen(s,craft,group,age+24)
  for(const [i,a] of group.ships.entries()){
-  if(a.destroyed)continue
+  if(a.destroyed||guards.has(a))continue
   const b=targets[i%targets.length]
   steer(a,b,t,i,false,age+24)
   if(a.cool>t||range(a,b)>(a.capital?740:group.escort?290:245)||!a.capital&&Math.abs(turn(a,b))>24)continue
@@ -493,12 +537,18 @@ export function flyStrike(s,craft,group,emit){
  if(!target)return
  const members=s.strike.members.map(i=>craft[i]).filter(a=>ready(a)&&a.mission==='patrol')
  const bombers=members.filter(a=>a.type===4)
+ const cover=members.filter(a=>a.type!==4)
+ const attackers=live.filter(a=>a.pursuit!=null)
+ const assigned=new Set()
  for(const a of members){
   const state=arm(a)
   const bomber=a.type===4
-  const lead=bombers.length?bombers[a.i%bombers.length]:null
-  const threat=!bomber&&nearest(lead??a,live.filter(b=>!b.capital))
-  const b=bomber?target:threat&&(!lead||range(lead,threat)<850)?threat:lead??target
+  const lead=!bomber&&bombers.length?bombers[cover.indexOf(a)%bombers.length]:null
+  if(!bomber&&!lead)continue
+  const free=attackers.filter(f=>!assigned.has(f))
+  const threat=!bomber&&(nearest(lead,free.filter(f=>f.pursuit===lead.i))??
+   nearest(lead,free)??nearest(lead,attackers)??nearest(lead,live.filter(f=>!f.capital&&range(f,lead)<600)))
+  const b=bomber?target:threat??lead
   const d=range(a,b)
   const side=a.i%2?1:-1
   const approach=(x,y,z,speed)=>{
@@ -507,9 +557,16 @@ export function flyStrike(s,craft,group,emit){
   }
   if(!bomber){
    const follow=b===lead
-   approach(b.x-a.x+(follow?side*85:0),b.y-a.y+(follow?30:0),b.z-a.z,follow&&d<160?70:130)
+   if(threat){
+    assigned.add(b)
+    if(group.duel&&group.ships[group.duel.enemy]===b)group.duel.escort=a.i
+   }
+   const ahead=follow?0:Math.min(.8,d/450)
+   approach(b.x-a.x+(follow?side*85:ahead*b.vx),b.y-a.y+(follow?30:ahead*b.vy),
+    b.z-a.z+ahead*b.vz,follow&&d<160?70:130)
    if(b===threat&&state.cool<=t&&d<470&&Math.abs(turn(a,b))<23){
     hit(group,a,b,t,24)
+    if(b.pursuit!=null)group.effects.at(-1).cover=true
     state.cool=t+30
    }
    continue

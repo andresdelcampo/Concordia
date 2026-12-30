@@ -130,6 +130,19 @@ function strikeShot(s,craft,group,aspect,shot){
   return cut(a,'Torpedo away')
  }
  const bombers=s.strike.bombers.map(i=>craft[i]).filter(a=>a.mission==='patrol')
+ const duel=group.duel
+ if(duel){
+  const enemy=group.ships[duel.enemy],bomber=craft[duel.bomber],cover=craft[duel.escort]
+  const phase=(s.sectorTick-duel.since)%420
+  if(phase<120){
+   frame(enemy,bomber,enemy.length,-1,aspect,shot)
+   return cut(bomber,enemy.name.split(' / ')[0]+' intercepting Broadsword')
+  }
+  if(cover&&phase<240){
+   frame(cover,enemy,9,1,aspect,shot)
+   return cut(cover,names[cover.i>>1]+' covering Broadsword')
+  }
+ }
  const active=bombers.find(a=>a.mode==='launch')
  if(active){
   // Let the normal deck sequence handle taxi and catapult clearance.
@@ -184,7 +197,7 @@ export function combatShot(s,craft,aspect,shot){
   const blast=group.effects.findLast(e=>e.blast)
   const live=group.ships.filter(a=>!a.gone)
   if(!live.length&&!blast)continue
-  if(group.strike&&!blast){
+  if(group.strike&&(!blast||group.effects.some(e=>e.bomber!=null))){
    const attack=strikeShot(s,craft,group,aspect,shot)
    if(attack)return attack
    if(s.strike?.bombers.some(i=>craft[i].mode==='launch'))return

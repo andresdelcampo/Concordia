@@ -84,10 +84,30 @@ for(const type of ['patrol','navPatrol','fleet']){
  assert.equal(s.strike.bombers.length,2)
  assert.equal(s.strike.members.filter(i=>craft[i].type!==4).length,2)
  const fired=new Set(),views=new Set()
- let replay
+ let replay,pursuitSave,attack=false,cover=false,brokenLock=false,evaded=false
  for(let i=0;i<60*95;i++){
+  const locks=craft.map(a=>a.run?.lock??0),shields=craft.map(a=>a.battle?.shield)
   step(w)
   const cut=render(w)
+  if(group.duel?.escort!=null){
+   const {enemy,bomber,escort}=group.duel
+   assert.equal(group.ships[enemy].pursuit,bomber)
+   assert.equal(craft[bomber].type,4)
+   assert.notEqual(craft[escort].type,4)
+   if(!pursuitSave){
+    pursuitSave=restore(JSON.stringify(w))
+    assert.deepEqual(render(pursuitSave),cut)
+   }else step(pursuitSave)
+  }else if(pursuitSave)step(pursuitSave)
+  for(const round of group.effects)if(round.born===w.tick){
+   if(round.enemy&&round.mounts&&craft.some(a=>a.type===4&&round.target==='pilot'+a.i))attack=true
+   if(round.cover){
+    assert(group.ships[round.target].pursuit!=null)
+    cover=true
+   }
+  }
+  brokenLock||=craft.some(a=>locks[a.i]>5&&a.run?.lock===1&&a.battle.shield<shields[a.i])
+  evaded||=group.ships.some(a=>a.evadeUntil>w.tick&&!a.gone)
   if(cut.strike)views.add(cut.escort.split('  ·')[0].split(' lock')[0])
   for(const round of group.effects)if(round.bomber!=null){
    assert(round.torpedo&&craft[round.bomber].type===4)
@@ -105,6 +125,10 @@ for(const type of ['patrol','navPatrol','fleet']){
   }
  }
  assert(cruiser.destroyed&&fired.size>=2)
+ assert(attack&&cover&&brokenLock&&evaded)
+ assert.deepEqual(pursuitSave,w)
+ assert([...views].some(v=>v.includes('intercepting Broadsword')))
+ assert([...views].some(v=>v.includes('covering Broadsword')))
  assert(views.has('Kilrathi point defense')&&views.has('Broadsword torpedo destroyed'))
  assert(views.has('Torpedo')&&views.has('Torpedo away')&&views.has('Broadsword breakaway'))
  step(w)
