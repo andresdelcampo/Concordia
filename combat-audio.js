@@ -57,7 +57,8 @@ export function combatAudio(audio){
  }
  function effect(e){
   if(audio.state!=='running')return
-  if(e.impact)play('heavy',.36)
+  if(e.stoppedBlast)play('explosion',.32)
+  else if(e.impact)play('heavy',.36)
   else if(e.blast)play(e.blast>40?'heavy':'explosion',.46)
   else if(e.spark)play('impact',.11)
   else if(e.mounts){

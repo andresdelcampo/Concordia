@@ -62,7 +62,26 @@ function frame(front,back,size,side,aspect,shot){
 function grikathShot(s,craft,group,aspect,shot){
  const incoming=group.effects.find(e=>e.grikath!=null)
  const impact=group.effects.findLast(e=>e.impact)
+ const burst=group.effects.find(e=>e.defense)
+ const stopped=group.effects.findLast(e=>e.stoppedBlast)
  const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
+ if(burst&&!impact){
+  const muzzle=new Vector3().fromArray(burst.from),end=new Vector3().fromArray(burst.to)
+  const axis=end.clone().sub(muzzle).normalize()
+  const side=new Vector3().crossVectors(axis,up).normalize()
+  const p=muzzle.clone().lerp(end,1-burst.life/burst.duration)
+  const eye=p.clone().addScaledVector(axis,-19).addScaledVector(side,11).addScaledVector(up,muzzle.y<0?-10:10)
+  shot(eye,p.lerp(end,.08),49)
+  return cut('Concordia point defense')
+ }
+ if(stopped&&!impact){
+  const center=new Vector3().fromArray(stopped.to)
+  const axis=center.clone().sub(point(s)).normalize()
+  const side=new Vector3().crossVectors(axis,up).normalize()
+  const eye=center.clone().addScaledVector(axis,70).addScaledVector(side,28).addScaledVector(up,19)
+  shot(eye,center,41)
+  return cut('Torpedo destroyed')
+ }
  if(impact||incoming){
   const e=impact??incoming
   const end=new Vector3().fromArray(e.to),from=new Vector3().fromArray(e.from)
@@ -132,7 +151,7 @@ export function combatShot(s,craft,aspect,shot){
  if(s.jump?.phase==='jump')return
  const t=s.sectorTick
  if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
-  const urgent=s.raid.effects.some(e=>e.impact||e.grikath!=null)
+  const urgent=s.raid.effects.some(e=>e.impact||e.stoppedBlast||e.grikath!=null)
   if(urgent||!s.raid.effects.some(e=>e.blast||e.bomber!=null)){
    const defense=grikathShot(s,craft,s.raid,aspect,shot)
    if(defense)return defense

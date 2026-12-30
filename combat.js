@@ -97,14 +97,78 @@ function destruction(b,tick,blast){
   length:b.length??120,bank:b.bank??0,pitch:b.pitch??0}
 }
 
+// Selected TurretStyle hardpoints measured on Concordia, in deck coordinates.
+const batteries=[
+ [-.7,17.4,18.4],[-25.4,-8.6,-202.5],[24.5,-8.6,-203.3],
+ [-45.4,-.4,-114.2],[45.9,-.4,-115],[-42.4,2,8.3],[42.5,2,8.2],
+ [-65.9,-2.4,139.5],[65.9,-2.4,136.9],[-31.9,30.8,169.5],[32.4,30.8,168.7],
+ [-45.3,-23.3,131.1],[45.7,-23.3,130.3]
+]
+const track=(e,ahead)=>e.from.map((v,i)=>v+(e.to[i]-v)*(1-(e.life-ahead)/e.duration))
+const separation=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
+
+function defendCarrier(s,r){
+ const t=s.sectorTick
+ if(s.reactor.weapons<8||r.flakCool>t)return
+ const incoming=r.effects.filter(e=>e.grikath!=null&&!e.engaged&&t-e.born>=18)
+  .sort((a,b)=>a.life-b.life)
+ for(const e of incoming){
+  const c=Math.cos(s.h*rad),b=Math.sin(s.h*rad),now=track(e,0)
+  const mounts=batteries.map(([x,y,z])=>[s.x+c*x-b*z,y,s.z+b*x+c*z])
+  const from=mounts.reduce((p,q)=>separation(p,now)<separation(q,now)?p:q)
+  // Find the first reachable point on the moving torpedo's flight path.
+  let duration=1
+  while(duration<e.life&&separation(from,track(e,duration))>duration*12)duration++
+  if(duration>=e.life)continue
+  const to=track(e,duration)
+  const h=Math.atan2(to[0]-from[0],from[2]-to[2])
+  // Deterministic tracking error increases with range. Each salvo is
+  // resolved against the actual torpedo position when the flak arrives.
+  const roll=(Math.imul(e.born+e.grikath*379,2654435761)>>>0)/4294967296
+  const error=(2*roll-1)*(.85+duration*.24)
+  to[0]+=Math.cos(h)*error
+  to[2]+=Math.sin(h)*error
+  r.effects.push({born:t,from,to,h:h/rad,life:duration,duration,mounts:[['flak',-.8],['flak',.8]],
+   defense:true,launch:e.born,source:e.grikath})
+  e.engaged=true
+  s.reactor.weapons-=8
+  r.flakCool=t+54
+  return
+ }
+}
+
+// Resolve the burst before advancing any projectiles so array order cannot
+// let an intercepted torpedo damage the carrier. Save only scalar references.
+function resolveDefense(r,emit,id){
+ for(const shot of r.effects){
+  if(!shot.defense||shot.life!==1)continue
+  const torp=r.effects.find(e=>e.grikath===shot.source&&e.born===shot.launch)
+  if(!torp||torp.life<=1)continue
+  const p=track(torp,1)
+  if(separation(p,shot.to)>4)continue
+  shot.hit=true
+  torp.stopped=true
+  emit('torpedoStopped',id)
+ }
+}
+
 // Ballistic volleys keep their lead solution. A hard turn during flight
 // can carry the target clear. Damage and the flash occur on arrival.
 function resolveShots(group,s,craft,emit,route){
+ if(!route)resolveDefense(group,emit,s.id)
  const flying=group.effects
  group.effects=[]
  let convoy
  for(const e of flying){
+  if(e.stopped){
+   group.effects.push({born:s.sectorTick,to:track(e,1),from:e.from,stoppedBlast:true,life:48})
+   continue
+  }
   if(--e.life>0){group.effects.push(e);continue}
+  if(e.defense){
+   if(!e.hit)group.effects.push({born:s.sectorTick,to:e.to,spark:true,life:8})
+   continue
+  }
   if(!e.mounts||group.done)continue
   const key=e.target
   let b,hull
@@ -226,6 +290,7 @@ export function combat(s,craft,emit){
  if(s.jump?.phase==='jump')return
  const kills=r.kills
  resolveShots(r,s,craft,emit)
+ defendCarrier(s,r)
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
  const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
  const live=r.ships.filter(a=>!a.destroyed)

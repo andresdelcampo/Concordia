@@ -142,13 +142,18 @@ for(const airborne of [false,true]){
    seenHit=true
   }
  }
- assert(seenHit&&raid.kills===2)
+ assert.equal(seenHit,!airborne)
+ assert.equal(raid.kills,2)
+ assert(views.has('Carrier defense  ·  Concordia point defense'))
+ assert(views.has('Carrier defense  ·  Torpedo destroyed'))
  assert(events.includes('interceptBombers')===!airborne)
  assert(views.has('Carrier defense  ·  Incoming torpedo'))
  assert([...views].some(v=>v.includes('intercepting Grikath')))
  const launches=events.filter(e=>e==='incomingTorpedo').length
  assert(airborne?launches<2:launches>2)
- assert.equal(events.filter(e=>e==='torpedoImpact').length,launches)
+ const stops=events.filter(e=>e==='torpedoStopped').length
+ assert(stops>0)
+ assert.equal(events.filter(e=>e==='torpedoImpact').length+stops,launches)
  step(w)
  assert.deepEqual(replay,w)
  assert.equal(s.interceptors,undefined)

@@ -128,9 +128,9 @@ export function weapons(scene){
   used=0
   for(const e of effects){
    end.fromArray(e.to)
-   if(e.impact){
-    const t=1-e.life/42
-    draw(blasts[Math.min(16,Math.floor(t*17))],end,86)
+   if(e.impact||e.stoppedBlast){
+    const t=1-e.life/(e.impact?42:48)
+    draw(blasts[Math.min(16,Math.floor(t*17))],end,e.impact?86:39)
     continue
    }
    if(e.blast&&e.duration){
@@ -143,6 +143,7 @@ export function weapons(scene){
     continue
    }
    const t=1-e.life/(e.duration??12)
+   if(e.defense&&t<.22)draw(fire[Math.floor(t*36)],start.fromArray(e.from),7)
    for(const [gun,x] of e.mounts??[['laser',0]]){
     const h=(e.h??0)*Math.PI/180
     start.fromArray(e.from)

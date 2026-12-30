@@ -151,3 +151,31 @@ console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword tr
  assert.equal(heard.length,new Set(heard).size)
  console.log('Combat sounds, fast-forward cue delivery and silent replay passed')
 }
+// Replay the same incoming torpedo with the battery charged and depleted.
+// Reordering effects cannot turn a successful burst into a shield hit.
+{
+ const w=fresh(),s=w.ships[0]
+ s.spawnIndex=8
+ assert(command(w,'cv',{type:'spawnKilrathi'}))
+ for(let i=0;i<600&&!s.raid.effects.some(e=>e.grikath!=null);i++)step(w)
+ const torp=s.raid.effects.find(e=>e.grikath!=null)
+ assert(torp)
+ const drained=restore(JSON.stringify(w))
+ drained.ships[0].reactor.weapons=0
+ const until=torp.born+torp.duration
+ while(w.tick<until&&!s.raid.effects.some(e=>e.defense))step(w)
+ const shot=s.raid.effects.find(e=>e.defense)
+ assert(shot&&shot.life<torp.life&&shot.source===torp.grikath)
+ assert(shot.mounts.every(([gun])=>gun==='flak'))
+ const reversed=restore(JSON.stringify(w))
+ reversed.ships[0].raid.effects.reverse()
+ for(const world of [w,reversed,drained]){
+  const events=[]
+  while(world.tick<until)step(world,e=>events.push(e.type))
+  const cv=world.ships[0],stopped=world!==drained
+  assert.equal(events.includes('torpedoStopped'),stopped)
+  assert.equal(events.includes('torpedoImpact'),!stopped)
+  assert.equal(cv.reactor.shields,stopped?100:72)
+ }
+ console.log('Turret travel time, replay, interception and depleted battery passed')
+}
