@@ -1,6 +1,6 @@
 # Building TCS Concordia yourself
 
-These are the Windows steps. On Mac or Linux, go to [Mac, Linux and developers](#mac-linux-and-developers).
+On Mac or Linux, go straight to [Mac, Linux and developers](#mac-linux-and-developers).
 
 ## Windows, step by step
 

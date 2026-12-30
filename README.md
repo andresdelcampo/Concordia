@@ -13,7 +13,7 @@ The game runs in [Google Chrome](https://www.google.com/chrome/) on Windows, Mac
 ### Windows
 
 1. In your Downloads folder, right-click the ZIP and choose **Extract All...**
-2. In the extracted **Concordia** folder, double-click **Launch Concordia**. The game opens full screen.
+2. In the extracted **Concordia** folder, double-click **Launch Concordia**. The game opens full screen. **F11** leaves full screen and **Alt+F4** quits.
 3. If Windows shows "Windows protected your PC", click **More info** and then **Run anyway**.
 
 ### Mac
