@@ -5,6 +5,7 @@ import {systemOf} from './systems.js'
 import {pair} from './patrol.js'
 import {routeFor} from './missions.js'
 import {detection} from './reactor.js'
+import {think,tracking,situation,agility,topSpeed,keepStation,nose,dice,boltSpeed} from './dogfight.js'
 import {hulls,clearCourse,keepOut,berthOf,sidestep,skinPoint,bigHull} from './avoid.js'
 
 const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
@@ -16,20 +17,9 @@ const nearest=(a,list)=>list.reduce((best,b)=>!best||range(a,b)<range(a,best)?b:
 const point=a=>[a.x,a.y,a.z]
 const protectedHull=b=>b.type==='ralatha'||b.type==='fralthra'
 
-// INTELSHP has 27 probability/action/action triples. Contexts and maneuvers
-// are interpretations, not a port of the DOS executable's opcode handlers.
-function maneuver(a,b,t,i){
- const d=range(a,b),off=Math.abs(turn(a,b))
- const row=d<105?1:off>110?3:d>600?0:off>45?4:5
- const column=a.armor<specs[a.type].armor*.4?2:a.shield<20?1:0
- const [chance,left,right]=specs[a.type].ai[row*3+column]
- const roll=((Math.imul(t+i*379,2654435761)>>>0)/4294967296)*100
- const op=roll<chance?left:right
- return ({40:0,48:0,49:24,29:74,37:115,30:90,18:67,17:35,8:60,14:45,41:80,36:55,12:50,21:125})[op]??0
-}
-
-// Repeatable dice: the same tick and shooter always give the same number.
-const dice=(t,i,salt=2654435761)=>(Math.imul(t+i*379+1,salt)>>>0)/4294967296
+// Still in the fight: a ship that has taken its last hit is out of it, even
+// while it burns.
+export const fit=a=>!a.gone&&!a.destroyed&&a.doom==null
 
 // What everyone has to fly around this tick. Rebuilt before each use, never
 // saved. See avoid.js.
@@ -41,18 +31,51 @@ export function lookAround(s,craft){
  return around
 }
 
+// Turn, climb and change speed at the rates of this airframe. Fighters always
+// fly the way they point.
+function move(a,wish,speed,{bank=62,spin=0,track=0}={}){
+ const spec=specs[a.type],full=topSpeed(spec)
+ const was=a.pace??spec.speed*2
+ a.pace=was+clamp(speed-was,speed>full?2.6:1.7)
+ const push=sidestep(a,around.fighters)
+ const [x,y,z]=clearCourse(a,wish.map((v,k)=>v*a.pace+push[k]),around.hulls)
+ const limit=agility(spec,a.pace)
+ const error=(Math.atan2(x,-z)/rad-a.h+900)%360-180
+ const yaw=clamp(track+error*4,limit),turning=a.yaw??0
+ // Roll in and out of turns instead of snapping between them.
+ a.yaw=turning+clamp(yaw-turning,limit*.09)
+ a.h=(a.h+a.yaw/60+360)%360
+ a.bank=(-a.yaw/limit*bank||0)+spin
+ const level=Math.max(8,Math.hypot(x,z))
+ const climb=clamp(Math.atan2(y,level)/rad,58),pitch=a.pitch??0
+ a.pitch=pitch+clamp(clamp((climb-pitch)*3,limit)/60,1.6)
+ const flat=a.pace*Math.cos(a.pitch*rad)
+ a.vx=flat*Math.sin(a.h*rad);a.vz=-flat*Math.cos(a.h*rad)||0
+ a.vy=a.pace*Math.sin(a.pitch*rad)
+ a.x+=a.vx/60;a.y+=a.vy/60;a.z+=a.vz/60
+ keepOut(a,around.hulls,3+a.length*.4)
+}
+
 function steer(a,b,t,i,withdraw,age,station=false){
  a.slot=i
- const spec=specs[a.type],limit=a.capital?6:spec.speed*1.9
- if(!station&&!a.run&&!a.capital&&(!a.decide||t>=a.decide)){
-  a.offset=maneuver(a,b,t,i)*(i%2?1:-1)||0
-  a.decide=t+65+i*3
+ const spec=specs[a.type]
+ if(!a.capital){
+  const v=[b.x-a.x,b.y+30*(i%3-1)-a.y,b.z-a.z],d=Math.hypot(...v)
+  if(withdraw)v.forEach((k,j)=>v[j]=-k*(j===1?.3:1))
+  const off=Math.abs(turn(a,b))
+  // Ease off to swing the nose round, open up again once lined up.
+  const pace=withdraw?2.8:station?2.6:a.run?(a.run.breaking?2.9:2.2):off>50&&d<400?1.2:off>28?1.7:d>330?3.2:2.5
+  if(a.run?.breaking){
+   const h=(a.h+turn(a,b)+(i%2?155:-155))*rad
+   v[0]=Math.sin(h)*d;v[2]=-Math.cos(h)*d
+  }
+  return move(a,v.map(k=>k/Math.max(1,d)),spec.speed*pace,{track:withdraw||station||a.run?0:tracking(a,b)})
  }
- const offset=station?0:a.run?(a.run.breaking?(i%2?155:-155):0):a.jink>t?a.jinkSide:a.offset||0
- let heading=(a.h+turn(a,b)+(withdraw?180:offset))*rad
- let speed=spec.speed*(a.capital?1.1:!withdraw&&age<24?1:2.8)
+ const limit=6
+ let heading=(a.h+turn(a,b)+(withdraw?180:0))*rad
+ let speed=spec.speed*1.1
  const d=Math.hypot(a.x-b.x,a.z-b.z)
- if(a.capital&&!withdraw&&d<standoff+400){
+ if(!withdraw&&d<standoff+400){
   // Close to gun range, then come about onto the target's course and trade
   // broadsides. Capital ships used to press on until they sat on top of it.
   const k=clamp((standoff-d)*.07,16)/Math.max(1,d)
@@ -61,25 +84,84 @@ function steer(a,b,t,i,withdraw,age,station=false){
   speed=Math.max(8,Math.min(spec.speed*1.45,Math.hypot(x,z)))
   a.pace=speed=(a.pace??spec.speed*1.1)+clamp(speed-(a.pace??spec.speed*1.1),.04)
  }
- const climb=a.capital?0:clamp((b.y+30*(i%3-1)-a.y)*.65,speed*.45)
- let wish=[speed*Math.sin(heading),climb,-speed*Math.cos(heading)]
- if(!a.capital){
-  const push=sidestep(a,around.fighters)
-  wish=wish.map((v,k)=>v+push[k])
- }
- wish=a.capital?clearCourse(a,wish,around.hulls,90+a.length*.5,14):clearCourse(a,wish,around.hulls)
+ const wish=clearCourse(a,[speed*Math.sin(heading),0,-speed*Math.cos(heading)],around.hulls,90+a.length*.5,14)
  const error=(Math.atan2(wish[0],-wish[2])/rad-a.h+900)%360-180
- // Roll in and out of turns instead of snapping between them.
  const yaw=clamp(error*2,limit),was=a.yaw??0
- a.yaw=was+clamp(yaw-was,limit*(a.capital?.02:.09))
+ a.yaw=was+clamp(yaw-was,limit*.02)
  a.h=(a.h+a.yaw/60+360)%360
- a.bank=-a.yaw/limit*(a.capital?2:43)||0
+ a.bank=-a.yaw/limit*2||0
  a.vx=speed*Math.sin(a.h*rad);a.vz=-speed*Math.cos(a.h*rad)||0
- a.vy+=clamp(clamp(wish[1],speed*(a.capital?.25:.85))-a.vy,a.capital?.06:2.6)
- a.pitch=a.capital?0:Math.atan2(a.vy,speed)/rad
+ a.vy+=clamp(clamp(wish[1],speed*.25)-a.vy,.06)
+ a.pitch=0
  a.x+=a.vx/60;a.y+=a.vy/60;a.z+=a.vz/60
- keepOut(a,around.hulls,a.capital?berthOf(a):3+a.length*.4)
+ keepOut(a,around.hulls,berthOf(a))
 }
+
+// A Kilrathi pilot in a dogfight, or making strafing runs on a big ship.
+function fight(a,b,t,i){
+ a.slot=i
+ const spec=specs[a.type]
+ if(bigHull(b)||b.reactor){
+  // Dive in, shoot, pull off over the hull and come round again.
+  const d=range(a,b),in_=b.reactor?300:190
+  if(a.off?d>620:d<in_)a.off=!a.off
+  const side=i%2?1:-1,v=[b.x-a.x,b.y+(a.off?150:20)-a.y,b.z-a.z]
+  if(a.off){
+   const h=(a.h+turn(a,b)+side*150)*rad
+   v[0]=Math.sin(h)*d;v[2]=-Math.cos(h)*d;v[1]=d*.25
+  }
+  const n=Math.max(1,Math.hypot(...v)),lined=Math.abs(turn(a,b))<30
+  return move(a,v.map(k=>k/n),spec.speed*(a.off?3:lined?2.3:1.4))
+ }
+ const f=a.mind??={}
+ const {want,speed,track}=think(f,a,b,t,i,a.type,{hostile:true,hurt:a.jink>t,
+  health:(a.shield+a.armor)/(spec.shield+spec.armor)})
+ move(a,want,speed,{spin:f.spin,track})
+}
+
+// A wing comes in as one formation, as in WC2, and bursts apart when it gets
+// close or takes fire. Returns true for the ships it has flown.
+function arrive(group,fighters,targets,t,pace=1.75){
+ const wing=fighters.filter(fit)
+ const flown=new Set()
+ if(!wing.length||!targets.length)return flown
+ if(group.split==null){
+  const near=wing.some(a=>a.jink!=null||targets.some(b=>range(a,b)<(b.reactor||bigHull(b)?700:560)))
+  if(near){
+   group.split=t
+   const c=['x','y','z'].map(k=>wing.reduce((sum,a)=>sum+a[k],0)/wing.length)
+   for(const [n,a] of wing.entries()){
+    const out=point(a).map((v,k)=>v-c[k]),ahead=nose(a)
+    // The leader pulls up out of the middle, the others peel off.
+    if(wing.length===1||Math.hypot(...out)<4)out.splice(0,3,0,1,0)
+    const d=Math.hypot(...out)
+    a.peel=out.map((v,k)=>+(ahead[k]*.8+v/d+(k===1?(n%2?-.25:.35):0)).toFixed(4))
+   }
+  }
+ }
+ for(const [n,a] of wing.entries()){
+  const i=group.ships.indexOf(a)
+  if(group.split==null){
+   const lead=wing[0],b=nearest(lead,targets)
+   a.slot=i
+   if(!n){
+    const v=[b.x-a.x,b.y-a.y,b.z-a.z],d=Math.max(1,Math.hypot(...v))
+    // Everybody can keep up with a leader at cruising speed.
+    move(a,v.map(k=>k/d),specs[a.type].speed*(d>1150?3.1:pace),{bank:38})
+   }else{
+    const v=keepStation(a,lead,n),speed=Math.max(8,Math.hypot(...v))
+    move(a,v.map(k=>k/speed),speed,{bank:38})
+   }
+   flown.add(a)
+  }else if(a.peel&&t-group.split<62){
+   const n=Math.hypot(...a.peel)
+   move(a,a.peel.map(v=>v/n),specs[a.type].speed*3.2)
+   flown.add(a)
+  }else delete a.peel
+ }
+ return flown
+}
+
 // Capital ships trade fire from here, inside their 740 gun range.
 const standoff=570
 
@@ -123,7 +205,7 @@ function defendBomber(group,a,b,t){
  const sh=Math.sin(h),ch=Math.cos(h),sp=Math.sin(p),cp=Math.cos(p),sr=Math.sin(r),cr=Math.cos(r)
  const aft=[-sh*cp,-sp,ch*cp],right=[ch*cr-sh*sp*sr,cp*sr,sh*cr+ch*sp*sr]
  const up=[-ch*sr-sh*sp*cr,cp*cr,-sh*sr+ch*sp*cr]
- const lead=d/720
+ const lead=d/boltSpeed
  const delta=[b.x-a.x+lead*b.vx,b.y-a.y+lead*(b.vy??0),b.z-a.z+lead*b.vz]
  const dot=axis=>axis.reduce((sum,v,i)=>sum+v*delta[i],0)
  const back=dot(aft),side=dot(right),len=Math.hypot(...delta)
@@ -138,7 +220,7 @@ function defendBomber(group,a,b,t){
  ready[mount]=t+60
  const x=rear?0:Math.sign(side)*1.45,z=rear?(a.hostile?3.8:2.1):.2
  const from=point(a).map((v,i)=>v+x*right[i]+.38*up[i]+z*aft[i])
- hit(group,a,b,t,a.hostile?10:16,false,{mount,from})
+ hit(group,a,b,t,a.hostile?7:16,false,{mount,from})
  if(!group.turretShot||t-group.turretShot.tick>=210){
   group.turretShot={tick:t,mount,enemy:group.ships.indexOf(a.hostile?a:b),fighter:a.hostile?b.i:a.i,hostile:!!a.hostile}
  }
@@ -151,16 +233,18 @@ function defendBomber(group,a,b,t){
 function scatter(a,b,t,to){
  const d=range(a,b),i=a.i??a.slot??11
  const jinking=Math.min(1,Math.abs(b.yaw??b.turn??0)/80)
- const wide=(2+d*(a.hostile?.057:.05)*(a.screenSide||a.pursuit!=null?.7:1))*(1+.5*jinking)*Math.sqrt(dice(t,i))
+ const wide=(1.5+d*(a.hostile?.04:.026)*(a.reactor?.45:a.screenSide?.7:a.pursuit!=null?.6:1))*(1+.5*jinking)*Math.sqrt(dice(t,i))
  const spin=2*Math.PI*dice(t,i,2246822507)
  const x=(to[0]-a.x)/Math.max(1,d),z=(to[2]-a.z)/Math.max(1,d)
  to[0]-=z*wide*Math.cos(spin);to[2]+=x*wide*Math.cos(spin)
  to[1]+=wide*Math.sin(spin)
 }
 
-// Damage per volley and the pause between bursts, in ticks. Three volleys on
-// target strip a light fighter's shields; it takes several passes to kill.
-const guns={friend:{damage:17,pause:45},foe:{damage:10,pause:75}}
+// Guns draw on a bank of capacitors, as in WC2: four or five volleys empty it,
+// and it has to recover before the pilot opens fire again. WC2's own pilots
+// fire about twice a second, all guns together.
+const guns={friend:{damage:22},foe:{damage:11}}
+const volley=27,cost=22,refill=.34,recovered=66
 
 // A pilot who has just been hit breaks across the line of fire first.
 function weave(a,t,v){
@@ -169,18 +253,42 @@ function weave(a,t,v){
  return [x*.3-z*k*.95,y+45*k,z*.3+x*k*.95]
 }
 
-// Squeeze off a burst, then line up again.
-function burst(group,a,b,t,damage,state,pause){
+const armed=(state,t)=>!(state.cool>t)
+// One volley down the nose, if the capacitors allow it.
+function burst(group,a,b,t,damage,state,pause=volley){
  hit(group,a,b,t,damage)
- state.rounds=((state.rounds??0)+1)%4
- state.cool=t+(state.rounds?8:pause)
+ const charge=Math.min(100,(state.charge??100)+(t-(state.fired??t))*refill)-cost
+ state.fired=t
+ state.charge=charge
+ // An empty bank waits until it is well charged again.
+ state.cool=t+(charge<cost?Math.round((recovered-charge)/refill):pause)
 }
 // The nose has to be on the target, in elevation as well as in azimuth.
-function sighted(a,b,limit=16){
- const d=Math.max(1,range(a,b)),t=d/720,p=(a.pitch??0)*rad,h=a.h*rad
+function sighted(a,b,limit=11){
+ const d=Math.max(1,range(a,b)),t=d/boltSpeed,p=(a.pitch??0)*rad,h=a.h*rad
  const x=b.x-a.x+b.vx*t,y=b.y-a.y+(b.vy??0)*t,z=b.z-a.z+b.vz*t
  const cos=(x*Math.sin(h)*Math.cos(p)+y*Math.sin(p)-z*Math.cos(h)*Math.cos(p))/Math.max(1,Math.hypot(x,y,z))
  return cos>Math.cos(limit*rad)
+}
+
+// Where the guns are: ahead of the cockpit on a fighter, the closest battery
+// on a big ship. Friendly fighters still have to move this tick.
+function muzzle(a,to){
+ if(a.reactor||kilrathiBatteries[a.type]){
+  const c=Math.cos(a.h*rad),b=Math.sin(a.h*rad),scale=a.reactor?1:a.length
+  const spots=(a.reactor?batteries:kilrathiBatteries[a.type]).flatMap(([x,y,z])=>(a.reactor||!x?[x]:[x,-x]).map(x=>
+   [a.x+scale*(c*x-b*z),a.y+scale*y,a.z+scale*(b*x+c*z)]))
+  return spots.reduce((p,q)=>separation(p,to)<separation(q,to)?p:q)
+ }
+ const ahead=(a.length??7)*.3,n=nose(a),step=a.hostile?0:1/60
+ return point(a).map((v,k)=>v+n[k]*ahead+step*([a.vx,a.vy,a.vz][k]??0))
+}
+function alongNose(a,from,to,limit=a.hostile?4:6.5){
+ const n=nose(a),v=to.map((k,j)=>k-from[j]),d=Math.max(1,Math.hypot(...v))
+ const cos=(v[0]*n[0]+v[1]*n[1]+v[2]*n[2])/d
+ if(cos>=Math.cos(limit*rad))return
+ const side=v.map((k,j)=>k/d-cos*n[j]),size=Math.max(1e-6,Math.hypot(...side))
+ for(let j=0;j<3;j++)to[j]=from[j]+d*(Math.cos(limit*rad)*n[j]+Math.sin(limit*rad)*side[j]/size)
 }
 
 // Slow enough to watch one run in, and for the batteries to answer.
@@ -193,24 +301,27 @@ function hit(r,a,b,tick,damage,torpedo=false,turret=null){
  // Stay with one raider while it is still in the fight, so that the Director
  // tells its story to the end instead of hopping between targets.
  if(last?.enemy===index)last.live=tick
- const same=last?.enemy===index||!last||r.ships[last.enemy].gone||tick-last.live>=150
- if(same&&(!last||tick-last.tick>=180||r.ships[last.enemy].gone&&tick-last.tick>=60)){
+ const same=last?.enemy===index||!last||!fit(r.ships[last.enemy])||tick-last.live>=150
+ if(same&&(!last||tick-last.tick>=180||!fit(r.ships[last.enemy])&&tick-last.tick>=60)){
   r.exchange={tick,live:tick,pass:(last?.pass??-1)+1,enemy:index,fighter:friend.i??null,
    transport:friend.kind==='freighter'?1:friend.kind==='tender'?2:null}
  }
  const guns=torpedo?[['torpedo',0]]:specs[a.hostile?a.type:types[a.type]]?.guns??[['flak',0]]
- let duration=Math.max(5,Math.round(60*range(a,b)/(torpedo?torpedoSpeed:720)))
+ let duration=Math.max(5,Math.round(60*range(a,b)/(torpedo?torpedoSpeed:boltSpeed)))
  const lead=[b.x+b.vx*duration/60,b.y+(b.vy??0)*duration/60,b.z+b.vz*duration/60]
  const big=bigHull(b)&&(!torpedo||b.capital)
  // Rounds burst on the plating, not in the middle of the ship.
- const to=big?skinPoint({...b,x:lead[0],y:lead[1],z:lead[2]},turret?.from??point(a)):lead
+ const from=turret?.from??muzzle(a,lead)
+ const to=big?skinPoint({...b,x:lead[0],y:lead[1],z:lead[2]},from):lead
+ // Fixed guns fire where the nose points, give or take a few degrees.
+ if(!torpedo&&!turret&&!a.capital&&!a.reactor)alongNose(a,from,to)
  if(!torpedo&&!big)scatter(a,b,tick,to)
- if(torpedo&&big)duration=Math.max(5,Math.round(60*separation(point(a),to)/torpedoSpeed))
+ if(torpedo&&big)duration=Math.max(5,Math.round(60*separation(from,to)/torpedoSpeed))
  const spread=Math.max(1,...guns.map(([,x])=>Math.abs(x)))
  const mounts=turret?[['neutron',-.42],['neutron',.42]]:guns.map(([gun,x])=>[gun,x/spread*(a.length??6)*.36])
  const target=b.hostile?r.ships.indexOf(b):b.reactor?'carrier':b.kind==='freighter'?'freighter':b.kind==='tender'?'tender':'pilot'+b.i
- r.effects.push({born:tick,from:turret?.from??point(a),to,enemy:!!a.hostile,torpedo,life:duration,duration,target,
-  damage,h:turret?bearing(a,b):a.h,mounts})
+ r.effects.push({born:tick,from,to,enemy:!!a.hostile,torpedo,life:duration,duration,target,
+  damage,h:turret?bearing(a,b):a.h,bank:turret?0:Math.round(a.bank??0),mounts})
  if(big)r.effects.at(-1).center=lead
  if(turret)r.effects.at(-1).turret=turret.mount
  if(torpedo&&b.capital&&a.type===4)r.effects.at(-1).bomber=a.i
@@ -219,6 +330,7 @@ function hit(r,a,b,tick,damage,torpedo=false,turret=null){
 
 function destruction(b,tick,blast){
  return {born:tick,to:point(b),blast,life:96,duration:96,name:b.name,h:b.h,
+  drift:[b.vx??0,b.vy??0,b.vz??0].map(v=>+(v*.3).toFixed(3)),
   length:b.length??120,bank:b.bank??0,pitch:b.pitch??0}
 }
 
@@ -248,7 +360,7 @@ function pointDefense(s,r){
   const enemy=e.bomber!=null
   const ship=enemy?r.ships[e.target]:s
   const battery=enemy?ship:r
-  if(!ship||ship.gone||ship.destroyed||battery.flakCool>t)continue
+  if(!ship||ship.gone||ship.destroyed||ship.doom!=null||battery.flakCool>t)continue
   if(enemy?!ship.capital:s.reactor.weapons<8)continue
   const c=Math.cos(ship.h*rad),b=Math.sin(ship.h*rad),now=track(e,0)
   const scale=enemy?ship.length:1
@@ -270,7 +382,7 @@ function pointDefense(s,r){
   // resolved against the actual torpedo position when the flak arrives.
   const source=e.bomber??e.grikath
   const roll=(Math.imul(e.born+source*379,2654435761)>>>0)/4294967296
-  const spread=.85+duration*(enemy?.25:.24)
+  const spread=.85+duration*(enemy?.25:.29)
   const error=(2*roll-1)*spread
   to[0]+=Math.cos(h)*error
   to[2]+=Math.sin(h)*error
@@ -304,10 +416,103 @@ function resolveDefense(r,emit,id){
  }
 }
 
+// A ship that has taken its last hit burns and tumbles for a few seconds
+// before it blows up, as in WC2, so that there is an end to watch.
+function condemn(b,t){
+ b.doom=t+(b.capital?170:130+Math.round(70*dice(t,b.slot??1)))
+ b.hurtAt=t
+ for(const k of ['jink','pursuit','peel'])delete b[k]
+}
+function burn(group,b,t,emit,id,route){
+ const age=t-b.hurtAt,side=(b.slot??0)%2?1:-1
+ if(!b.capital){
+  // No engines, no control: it coasts on and rolls over, faster and faster.
+  b.bank=(b.bank+side*(35+age*2.1)/60)%360
+  b.pitch=clamp(b.pitch-side*.22,70)
+  b.h=(b.h+side*.35+360)%360
+ }else b.bank+=side*.03
+ for(const [k,v] of [['x','vx'],['y','vy'],['z','vz']])b[k]+=(b[v]??0)/60
+ keepOut(b,around.hulls,b.capital?berthOf(b):3+b.length*.4)
+ if(t<b.doom){
+  if(!b.capital&&age%3===0){
+   const n=nose(b)
+   group.effects.push({born:t,to:point(b).map((v,k)=>v-n[k]*b.length*.35+(dice(t,k+3)-.5)*b.length*.3),
+    ember:+(b.length*(.45+.5*dice(t,7))).toFixed(2),life:44,duration:44})
+  }
+  // Fires break out along the hull.
+  if(age%(b.capital?16:34)===1){
+   const u=dice(t,1)-.5,h=b.h*rad,k=b.capital?.8*u*b.length:0
+   group.effects.push({born:t,to:[b.x+k*Math.sin(h)+(b.capital?.12*b.length*(dice(t,2)-.5)*Math.cos(h):0),
+    b.y+(b.capital?.1*b.length*dice(t,3):0),b.z-k*Math.cos(h)],
+    spark:true,size:b.capital?b.length*.16:b.length*.8,life:20,duration:20})
+  }
+  return
+ }
+ delete b.doom
+ b.destroyed=b.gone=true
+ b.lostAt=t
+ group.effects.push(destruction(b,t,b.capital?Math.max(70,b.length*.6):Math.max(16,b.length*2)))
+ group.kills++
+ if(route)route.kills=(route.kills??0)+1
+}
+
+// The story that the Director tells: one Kilrathi ship and the pilot it is up
+// against, followed from the chase to the end. Kept with the battle, so that
+// a saved fight resumes in the same shot.
+function spotlight(group,craft,t){
+ const f=group.focus,b=f&&group.ships[f.enemy]
+ if(b?.doom!=null){
+  // A shot that has only just begun runs on for a moment.
+  if(f.shot!=='doom'&&t-f.since<55&&b.doom-t>70)return
+  if(f.shot!=='doom')Object.assign(f,{shot:'doom',since:t})
+  return
+ }
+ if(b?.destroyed&&t-b.lostAt<90)return
+ const show=(i,fighter,shot,hold,begun)=>{
+  group.focus={enemy:i,fighter,shot,since:t,hold,begun,n:(f?.n??-1)+1,side:dice(t,i)<.5?-1:1,
+   h:Math.round(group.ships[i].h),rest:f?.rest??0}
+ }
+ // Another ship is going down. There is time to see it burn first, and never
+ // straight after the last explosion.
+ const settled=!f||!fit(b)||t-f.since>=110&&b.shield+b.armor>.4*(specs[b.type].shield+specs[b.type].armor)
+ const dying=settled&&t>=(f?.rest??0)?group.ships.findIndex(a=>a.doom!=null&&a.doom-t>=125):-1
+ if(dying>=0){
+  show(dying,f?.fighter??null,'doom',0,t)
+  group.focus.rest=t+400
+  return
+ }
+ if(group.split==null||t-group.split<62||group.leaving!=null)return
+ // Leave the chase when the pilot has lost the target.
+ const lost=f?.shot==='chase'&&fit(b)&&t-f.since>100&&craft[f.fighter]&&situation(craft[f.fighter],b).facing<.25
+ if(f&&fit(b)&&!lost&&t-f.since<f.hold)return
+ const hunters=b=>craft.filter(p=>p.mode==='patrol'&&!p.battle?.disabled&&p.intercept&&group.ships[p.battle?.prey]===b)
+ const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
+ let best=null,score=1e9
+ for(const a of group.ships)if(fit(a)&&!a.capital){
+  const p=nearest(a,hunters(a)),k=health(a)+(p?range(p,a)/500:1.2)
+  if(k<score){score=k;best=a}
+ }
+ if(!best){delete group.focus;return}
+ // Stay with the same ship unless a better story turns up.
+ const next=f&&fit(b)&&!b.capital&&(t-f.begun<900||health(best)>.5*health(b))?b:best
+ const i=group.ships.indexOf(next),hunter=nearest(next,hunters(next))
+ const pilot=hunter??craft.find(p=>p.i===next.prey&&p.mode==='patrol'&&!p.battle?.disabled&&range(p,next)<700)
+ const n=(f?.n??-1)+1
+ let shot
+ if(!pilot)shot=['foe','wide'][n%2]
+ else if(!lost&&situation(pilot,next).facing>.55)shot=['chase','front','chase','wide'][n%4]
+ else if(situation(next,pilot).facing>.6)shot=['foe','escape','wide'][n%3]
+ else shot=['wide','chase'][n%2]
+ // Over the tail, a distant target is only a speck: show the ship itself.
+ if(shot==='chase'&&range(pilot,next)>400)shot=['front','foe'][n>>1&1]
+ show(i,pilot?.i??null,shot,250+Math.round(110*dice(t,i)),next===b?f.begun:t)
+}
+
 // Ballistic volleys keep their lead solution. A hard turn during flight
 // can carry the target clear. Damage and the flash occur on arrival.
 function resolveShots(group,s,craft,emit,route){
  resolveDefense(group,emit,s.id)
+ if(!group.done)for(const b of group.ships)if(b.doom!=null)burn(group,b,s.sectorTick,emit,s.id,route)
  const flying=group.effects
  group.effects=[]
  let convoy
@@ -350,6 +555,10 @@ function resolveShots(group,s,craft,emit,route){
   if(b.run&&!b.run.breaking&&(b.hostile?e.fromFighter:e.enemy))b.run.lock=0
   if(b.hostile&&b.pursuit!=null&&e.cover)b.evadeUntil=s.sectorTick+90
   if(e.screenFire!=null)(group.counterfire??={})[b.i]={enemy:e.screenFire,until:s.sectorTick+90}
+  if(b.doom!=null){
+   group.effects.push({born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8})
+   continue
+  }
   const pool=hull??b.battle??b
   group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:42,from:e.from,launch:e.born}:
    {born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8})
@@ -375,12 +584,8 @@ function resolveShots(group,s,craft,emit,route){
   pool.armor=Math.max(0,pool.armor-e.damage+absorbed)
   if(hull&&pool.armor&&!hull.warned){hull.warned=true;emit('transportHit',s.id,b.name)}
   if(pool.armor)continue
-  if(b.hostile){
-   b.destroyed=b.gone=true
-   group.effects.push(destruction(b,s.sectorTick,b.capital?Math.max(70,b.length*.6):Math.max(16,b.length*2)))
-   group.kills++
-   if(route)route.kills=(route.kills??0)+1
-  }else if(hull){
+  if(b.hostile)condemn(b,s.sectorTick)
+  else if(hull){
    group.done=true
    for(const a of group.ships)a.gone=true
    group.effects.push(destruction(b,s.sectorTick,72))
@@ -393,6 +598,7 @@ function resolveShots(group,s,craft,emit,route){
    emit('combatDamage',b.id)
   }
  }
+ if(!group.done)spotlight(group,craft,s.sectorTick)
 }
 
 const ready=a=>a.mode==='patrol'&&a.u>1.6&&!a.fault&&!a.battle?.disabled
@@ -438,8 +644,8 @@ export function spawnKilrathi(s,tick,craft){
 // Grikaths retain their anti-ship mission. Surviving fighters can reinforce
 // the screen when the bombers approach.
 function capitalScreen(s,craft,group,age){
- const capital=group.ships.find(a=>a.capital&&!a.gone)
- const fighters=group.ships.filter(a=>!a.capital&&a.type!=='grikath'&&!a.screenSide&&!a.gone)
+ const capital=group.ships.find(a=>a.capital&&fit(a))
+ const fighters=group.ships.filter(a=>!a.capital&&a.type!=='grikath'&&!a.screenSide&&fit(a))
  const handled=new Set()
  const previous=group.duel
  delete group.duel
@@ -465,10 +671,10 @@ function capitalScreen(s,craft,group,age){
   a.pursuit=bomber.i
   if(!group.duel)group.duel={enemy:i,bomber:bomber.i,since:previous?.since??t}
   const lead=Math.min(.85,range(a,bomber)/500)
-  const aim={x:bomber.x+lead*bomber.vx,y:bomber.y+lead*bomber.vy,z:bomber.z+lead*bomber.vz}
+  const aim={x:bomber.x+lead*bomber.vx,y:bomber.y+lead*bomber.vy,z:bomber.z+lead*bomber.vz,vx:bomber.vx,vz:bomber.vz}
   steer(a,aim,t,i,false,age)
   defendBomber(group,bomber,a,t)
-  if(t>=a.cool&&range(a,bomber)<450&&sighted(a,bomber))burst(group,a,bomber,t,guns.foe.damage,a,guns.foe.pause)
+  if(armed(a,t)&&range(a,bomber)<450&&sighted(a,bomber,11))burst(group,a,bomber,t,guns.foe.damage,a)
  }
  return handled
 }
@@ -502,10 +708,10 @@ function coverGrikaths(s,r,live,pursuers,age,withdraw){
   assigned.add(pilot)
   if(!r.screenFight)r.screenFight={escort:i,pilot:pilot.i,bomber:r.ships.indexOf(bomber),since:previous?.since??t}
   const look=Math.min(.8,range(a,pilot)/500)
-  steer(a,{x:pilot.x+look*pilot.vx,y:pilot.y+look*pilot.vy,z:pilot.z+look*pilot.vz},t,i,false,age)
+  steer(a,{x:pilot.x+look*pilot.vx,y:pilot.y+look*pilot.vy,z:pilot.z+look*pilot.vz,vx:pilot.vx,vz:pilot.vz},t,i,false,age)
   defendBomber(r,pilot,a,t)
-  if(t<a.cool||range(a,pilot)>470||!sighted(a,pilot))continue
-  burst(r,a,pilot,t,guns.foe.damage,a,guns.foe.pause)
+  if(!armed(a,t)||range(a,pilot)>470||!sighted(a,pilot,11))continue
+  burst(r,a,pilot,t,guns.foe.damage,a)
   r.effects.at(-1).screenFire=i
  }
 }
@@ -514,7 +720,7 @@ export function combat(s,craft,emit){
  lookAround(s,craft)
  const t=s.sectorTick,seconds=t/60-arrives,n=Math.floor(seconds/cycle)
  for(const a of craft){
-  delete a.intercept
+  delete a.intercept;delete a.agile;delete a.spin;delete a.track
   if(a.mode==='bay')delete a.battle
   else if(a.mode==='patrol'&&a.battle&&!a.battle.disabled){
    const max=specs[types[a.type]].shield
@@ -541,7 +747,7 @@ export function combat(s,craft,emit){
  pointDefense(s,r)
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
  const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
- const live=r.ships.filter(a=>!a.destroyed)
+ const live=r.ships.filter(fit)
  if(!live.length)return
  if(!r.warned&&age<25){
   r.warned=true
@@ -551,12 +757,15 @@ export function combat(s,craft,emit){
  const defenders=r.strike?[...wing,...s.strike.members.map(i=>craft[i]).filter(ready)]:wing
  const available=defenders.filter(f=>!f.battle?.disabled)
  const guards=!withdraw&&capitalScreen(s,craft,r,age)
+ const close=available.filter(f=>live.some(a=>range(a,f)<1700))
+ const arrived=withdraw?new Set():arrive(r,live.filter(a=>!a.capital&&a.type!=='grikath'&&!a.screenSide&&!(guards&&guards.has(a))),close.length?close:[s],t)
  for(const [i,a] of r.ships.entries()){
-  if(a.destroyed||a.screenSide||guards&&guards.has(a))continue
-  const defender=nearest(a,available)
+  if(!fit(a)||a.screenSide||guards&&guards.has(a)||arrived.has(a))continue
   const bomber=a.type==='grikath'
-  const b=!a.capital&&!bomber&&defender&&range(a,defender)<1050?defender:s
+  const defender=!a.capital&&!bomber&&prey(a,available)
+  const b=defender&&range(a,defender)<1050?defender:s
   if(bomber&&!withdraw&&!jumpPose(a,age).gone)bomberPass(r,a,s,i,age,emit)
+  else if(!a.capital&&!bomber&&!withdraw)fight(a,b,t,i)
   else steer(a,b,t,i,withdraw,age)
   if(jumpPose(a,age).gone||withdraw)continue
   const d=range(a,b)
@@ -565,12 +774,11 @@ export function combat(s,craft,emit){
    emit('hostiles',s.id,live.length)
   }
   if(b!==s)defendBomber(r,b,a,t)
-  if(bomber||a.cool>t||d>(a.capital?740:450)||(!a.capital&&!sighted(a,b,b===s?32:16)))continue
-  if(b===s)burst(r,a,s,t,a.capital?3:1.2,a,a.capital?150:guns.foe.pause)
-  else if(b.battle)burst(r,a,b,t,guns.foe.damage,a,guns.foe.pause)
+  if(bomber||!armed(a,t)||d>(a.capital?740:450)||(!a.capital&&(a.off||!sighted(a,b,b===s?14:11))))continue
+  if(b===s)burst(r,a,s,t,a.capital?3:1.2,a,a.capital?150:volley)
+  else if(b.battle)burst(r,a,b,t,guns.foe.damage,a)
  }
  const pursuers=[]
- const crowded=wing.length>live.filter(b=>!b.capital).length
  for(const a of wing){
   const state=arm(a)
   if(state.disabled||withdraw)continue
@@ -578,36 +786,73 @@ export function combat(s,craft,emit){
   const inbound=targets.filter(b=>b.run&&!b.run.breaking&&range(b,s)<1450)
   const response=r.counterfire?.[a.i]
   const attacker=response?.until>t?r.ships[response.enemy]:null
-  const b=attacker&&!attacker.gone?attacker:nearest(s,inbound)??nearest(a,targets.filter(b=>!b.capital))??nearest(a,targets)
+  const b=attacker&&fit(attacker)?attacker:nearest(s,inbound)??quarry(r,a,targets.filter(b=>!b.capital),craft)??nearest(a,targets)
   if(!b||r.pilot==null&&range(b,s)>1450||range(a,b)>1600)continue
   const d=range(a,b),lead=Math.min(.9,d/480)
   defendBomber(r,b,a,t)
   if(b.run&&b.run.torps)pursuers.push({pilot:a,bomber:b})
   if(b.run&&r.interceptor?.tick!==t)r.interceptor={pilot:a.i,enemy:r.ships.indexOf(b),tick:t}
-  a.intercept=weave(a,t,point(b).map((v,i)=>v-point(a)[i]+lead*([b.vx,b.vy,b.vz][i]-[s.vx,0,s.vz][i])))
-  // With numbers to spare the leader makes the attack, and the wingman flies
-  // cover off the leader's quarter, shooting at whatever crosses the nose.
-  const leader=craft[a.i^1]
-  if(crowded&&a.i%2&&a.type!==4&&!inbound.length&&leader.intercept&&range(a,leader)<900){
-   const h=leader.h*rad,x=leader.x-70*Math.sin(h)+48*Math.cos(h),z=leader.z+70*Math.cos(h)+48*Math.sin(h)
-   a.intercept=weave(a,t,[leader.vx-s.vx+(x-a.x)*.9,leader.vy+(leader.y+16-a.y)*.9,leader.vz-s.vz+(z-a.z)*.9])
-  }
-  if(state.cool>t||d>480||!sighted(a,b,22))continue
+  if(b.capital||b.run)a.intercept=weave(a,t,point(b).map((v,i)=>v-point(a)[i]+lead*([b.vx,b.vy,b.vz][i]-[s.vx,0,s.vz][i])))
+  else engage(r,a,b,t,s,craft)
+  if(!armed(state,t)||d>480||!sighted(a,b))continue
   const torp=b.capital&&state.torps>0
   if(torp){
    state.torps--
    hit(r,a,b,t,450,true)
    state.cool=t+240
-  }else burst(r,a,b,t,guns.friend.damage,state,guns.friend.pause)
+  }else burst(r,a,b,t,guns.friend.damage*(b.run?1.25:1),state)
  }
  if(r.screenFight||live.some(a=>a.screenSide))coverGrikaths(s,r,live,pursuers,age,withdraw)
  const target=nearest(s,live.filter(a=>!jumpPose(a,age).gone&&!protectedHull(a)))
  if(target&&range(s,target)<620&&s.reactor.weapons>=45&&!(r.cool>t)){
   s.reactor.weapons-=8
-  hit(r,s,target,t,24)
+  hit(r,s,target,t,30)
   r.cool=t+54
  }
 
+}
+// Pick a target and stay with it. An enemy on the wingman's tail comes first,
+// and two pilots take two targets while there are enough to go round.
+function quarry(group,a,targets,craft){
+ const mate=craft[a.i^1],state=arm(a),mateHas=mate.battle?.prey
+ const rescue=mate.mode==='patrol'&&targets.find(b=>b.prey===mate.i&&range(b,mate)<330&&situation(b,mate).event===5)
+ const had=group.ships[state.prey]
+ const cost=b=>range(a,b)*(mateHas!=null&&group.ships[mateHas]===b?1.6:1)
+ const b=rescue||(had&&targets.includes(had)&&range(a,had)<750?had:targets.reduce((p,q)=>!p||cost(q)<cost(p)?q:p,null))
+ if(b)state.prey=group.ships.indexOf(b);else delete state.prey
+ return b??undefined
+}
+// The same for a Kilrathi pilot, who turns on whoever gets on its tail.
+function prey(a,pilots){
+ const tail=pilots.find(p=>range(p,a)<330&&situation(p,a).event===5)
+ const had=pilots.find(p=>p.i===a.prey)
+ const b=tail??(had&&range(a,had)<750?had:nearest(a,pilots))
+ if(b)a.prey=b.i;else delete a.prey
+ return b
+}
+// Your own pilots think the same way. The pair flies in together, the wingman
+// on the leader's quarter, and splits when the enemy is close.
+function engage(group,a,b,t,s,craft,pace=1){
+ const state=arm(a),spec=specs[types[a.type]],leader=craft[a.i^1]
+ const near=group.ships.some(e=>fit(e)&&!e.capital&&range(e,a)<560)
+ let v,speed
+ if(group.split==null&&!near){
+  if(a.i%2&&leader.mode==='patrol'&&leader.intercept&&range(a,leader)<900)
+   v=keepStation(a,leader,1)
+  else{
+   const d=range(a,b)
+   v=[b.x-a.x,b.y-a.y,b.z-a.z].map(k=>k/Math.max(1,d)*spec.speed*(d>1000?2.6:1.75))
+  }
+ }else{
+  const mind=state.mind??={}
+  const thought=think(mind,a,b,t,a.i,types[a.type],{hurt:state.jink>t,health:(state.shield+state.armor)/(spec.shield+spec.armor)})
+  speed=thought.speed*pace
+  a.spin=mind.spin
+  a.track=thought.track
+  v=thought.want.map(k=>k*speed)
+ }
+ a.agile=agility(spec,Math.hypot(...v))
+ a.intercept=[v[0]-s.vx,v[1],v[2]-s.vz]
 }
 function arm(a){
  const spec=specs[types[a.type]]
@@ -620,7 +865,7 @@ function deploy(group,targets,t,route,flight){
  group.escort=route.task==='supply'
  group.ships.forEach((a,i)=>{
   const b=targets[i%2],angle=(flight[i%2].h+(i%2?-1:1)*(group.escort?30+i*16:48+i*7))*rad
-  const reach=a.capital?850:group.escort?620:450
+  const reach=a.capital?850:group.escort?760:880
   a.x=b.x+reach*Math.sin(angle)
   a.z=b.z-reach*Math.cos(angle)
   a.y=b.y+45+i*18
@@ -651,7 +896,7 @@ export function missionCombat(s,craft,emit){
   else if(group.leaving!=null){
    // Beaten survivors run for it before they drop off the scopes.
    const gone=t-group.leaving>=runaway
-   for(const [i,a] of group.ships.entries())if(!a.destroyed){
+   for(const [i,a] of group.ships.entries())if(fit(a)){
     steer(a,nearest(a,flight.length?flight:[s]),t,i,true,60,true)
     if(gone)a.gone=true
    }
@@ -689,43 +934,51 @@ export function missionCombat(s,craft,emit){
   return
  }
  const guards=capitalScreen(s,craft,group,age+24)
+ const arrived=arrive(group,group.ships.filter(a=>fit(a)&&!a.capital&&!guards.has(a)),targets,t)
  for(const [i,a] of group.ships.entries()){
-  if(a.destroyed||guards.has(a))continue
-  const b=targets[i%targets.length]
-  steer(a,b,t,i,false,age+24)
+  if(!fit(a)||guards.has(a)||arrived.has(a))continue
+  // Somebody on its tail draws an attacker off the transports for a while.
+  const chaser=group.escort&&!a.capital&&a.jink>t-150&&nearest(a,defenders)
+  const b=chaser&&range(a,chaser)<380?chaser:group.escort||a.capital?targets[i%targets.length]:prey(a,targets)
+  if(a.capital)steer(a,b,t,i,false,age+24)
+  else fight(a,b,t,i)
   if(!group.escort)defendBomber(group,b,a,t)
-  if(a.cool>t||range(a,b)>(a.capital?740:group.escort?330:420)||!a.capital&&!sighted(a,b))continue
+  if(!armed(a,t)||range(a,b)>(a.capital?740:420)||!a.capital&&(a.off||!sighted(a,b,b.battle?11:14)))continue
   // With no fighters to worry about they press home every run.
-  if(group.escort)burst(group,a,b,t,a.capital?4:defenders.length?6:15,a,guns.foe.pause)
-  else if(!b.battle.disabled)burst(group,a,b,t,guns.foe.damage,a,guns.foe.pause)
+  if(!b.battle)burst(group,a,b,t,a.capital?4:defenders.length?5:18,a,a.capital?75:volley)
+  else if(!b.battle.disabled)burst(group,a,b,t,guns.foe.damage,a)
  }
  for(const a of defenders){
   const home=group.escort?targets[a.i%2]:a
-  const available=group.ships.filter(e=>!e.destroyed&&(!protectedHull(e)||a.battle.torps))
+  const available=group.ships.filter(e=>fit(e)&&(!protectedHull(e)||a.battle.torps))
   const targetsInRange=available.filter(e=>range(a,e)<=540)
   const threat=group.escort&&nearest(home,targetsInRange.filter(e=>e.victim===a.i%2))
-  const b=threat||nearest(home,targetsInRange)||nearest(home,available)
+  const b=threat||(group.escort?nearest(home,targetsInRange)||nearest(home,available):quarry(group,a,available.filter(e=>!e.capital),craft)??nearest(home,available))
   if(!b||a.battle.disabled)continue
   const d=range(a,b)
   const lead=Math.min(.65,d/460)
   const chase=[b.x-a.x+lead*(b.vx-s.vx),b.y-a.y+lead*b.vy,b.z-a.z+lead*(b.vz-s.vz)]
   // Turn out to intercept, then break back towards the escorted hull
   // before the pursuit can draw the flight away from the convoy.
-  if(group.escort){
-   if(range(a,home)>310)continue
-   const k=Math.min(1,63/Math.max(1,Math.hypot(...chase)))
-   a.intercept=chase.map((v,i)=>v*k+[home.vx-s.vx,0,home.vz-s.vz][i])
-  }else a.intercept=weave(a,t,chase)
+  if(group.escort&&(range(a,home)>420||range(b,home)>480)){
+   if(range(a,home)>250||b.capital){
+    // Cover the hull until the attackers come round again.
+    const v=[home.x-a.x,home.y+40-a.y,home.z-a.z],k=Math.min(.5,95/Math.max(1,Math.hypot(...v)))
+    a.intercept=[v[0]*k+home.vx-s.vx,v[1]*k,v[2]*k+home.vz-s.vz]
+    a.agile=agility(specs[types[a.type]],80)
+   }
+  }else if(b.capital||b.run)a.intercept=weave(a,t,chase)
+  else engage(group,a,b,t,s,craft)
   defendBomber(group,b,a,t)
   const torp=b.capital&&a.battle.torps>0
-  if(t<a.battle.cool||d>(torp?480:420)||!sighted(a,b,22))continue
+  if(!armed(a.battle,t)||d>(torp?480:420)||!sighted(a,b,torp?22:11))continue
   if(torp){
    a.battle.torps--
    hit(group,a,b,t,450,true)
    a.battle.cool=t+240
-  }else burst(group,a,b,t,guns.friend.damage*(group.escort?1.5:1.35),a.battle,guns.friend.pause)
+  }else burst(group,a,b,t,guns.friend.damage*3,a.battle)
  }
- if(group.kills===group.ships.length||!group.strike&&age>=(group.escort?60:50)){
+ if(group.kills===group.ships.length||!group.strike&&age>=(group.escort?65:58)){
   if(group.kills===group.ships.length)group.done=true
   else group.leaving=t
   if(active){
@@ -748,7 +1001,7 @@ function clearLane(a,b,others){
 // before turning back for a fresh pass. Guidance ends at weapon release.
 export function flyStrike(s,craft,group,emit){
  const t=s.sectorTick
- const live=group.ships.filter(a=>!a.gone)
+ const live=group.ships.filter(fit)
  const target=live.find(a=>a.capital)
  if(!target)return
  const members=s.strike.members.map(i=>craft[i]).filter(a=>ready(a)&&a.mission==='patrol')
@@ -781,8 +1034,8 @@ export function flyStrike(s,craft,group,emit){
    const ahead=follow?0:Math.min(.8,d/450)
    approach(b.x-a.x+(follow?side*85:ahead*b.vx),b.y-a.y+(follow?30:ahead*b.vy),
     b.z-a.z+ahead*b.vz,follow&&d<160?70:130)
-   if(b===threat&&state.cool<=t&&d<470&&sighted(a,b,22)){
-    burst(group,a,b,t,guns.friend.damage,state,guns.friend.pause)
+   if(b===threat&&armed(state,t)&&d<470&&sighted(a,b,11)){
+    burst(group,a,b,t,guns.friend.damage,state)
     if(b.pursuit!=null)group.effects.at(-1).cover=true
    }
    continue

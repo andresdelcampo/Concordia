@@ -210,7 +210,7 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid,hulls=[]){
  if(a.mode!=='bay'&&a.visit?.power!==0){
   // Turning on a target is flown throttled back, so a longer dogfight does
   // not cost the flight the rest of its patrol.
-  a.fuel=Math.max(0,(a.fuel??100)-dt*(.08+Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz)*.002)*(a.intercept?.35:1))
+  a.fuel=Math.max(0,(a.fuel??100)-dt*(.08+Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz)*.002)*(a.intercept?.18:1))
  }
  let heading=s.h,pitch=0,bank=0,free=false,deckYaw=null
  const place=p=>Object.assign(a,local(s,...p))
@@ -224,23 +224,24 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid,hulls=[]){
   free=true
   let pace=Math.hypot(a.dx??0,a.dz??0)
   // Slow aircraft turn slower still, which keeps every arc at least 57 m wide.
-  limit=Math.min(limit,Math.max(15,pace))
+  limit=a.agile??Math.min(limit,Math.max(15,pace))
   const course=pace>1?Math.atan2(a.dx,-a.dz)/rad:a.h
   if(space.length){
    const [x,y,z]=clearCourse(a,[vx+s.vx,vy,vz+s.vz],space)
    vx=x-s.vx;vy=y;vz=z-s.vz
   }
-  const wish=Math.min(137,Math.hypot(vx,vz))
+  const climb=a.agile?1.2:.6
+  const wish=Math.min(a.agile?158:137,Math.hypot(vx,vz))
   const error=wish>1?wrap(Math.atan2(vx,-vz)/rad-course+180)-180:0
-  const swing=a.swing??0
-  a.swing=swing+clamp(clamp(lead+error*2.4,-limit,limit)-swing,-130*dt,130*dt)
-  pace+=clamp(Math.max(22,wish)-pace,-75*dt,70*dt)
+  const swing=a.swing??0,snap=a.agile?260:130
+  a.swing=swing+clamp(clamp(lead+error*(a.agile?4.6:2.4),-limit,limit)-swing,-snap*dt,snap*dt)
+  pace+=clamp(Math.max(22,wish)-pace,-(a.agile?100:75)*dt,(a.agile?115:70)*dt)
   heading=wrap(course+a.swing*dt)
   a.dx=pace*Math.sin(heading*rad);a.dz=-pace*Math.cos(heading*rad)
-  a.dy=(a.dy??0)+clamp((clamp(vy,-pace*.6,pace*.6)-(a.dy??0))*3,-90,90)*dt
+  a.dy=(a.dy??0)+clamp((clamp(vy,-pace*climb,pace*climb)-(a.dy??0))*3,-90,90)*dt
   a.x+=(s.vx+a.dx)*dt;a.y+=a.dy*dt;a.z+=(s.vz+a.dz)*dt
   keepOut(a,space)
-  pitch=clamp(Math.atan2(a.dy,pace)/rad,-40,40)
+  pitch=clamp(Math.atan2(a.dy,pace)/rad,-climb*66,climb*66)
  }
  function steer(target,speed){
   const p=local(s,...target)
@@ -326,7 +327,8 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid,hulls=[]){
   }
   if(a.intercept&&patrol){
    const k=Math.min(route?.task==='supply'?1:1.6,(route?98:130)/Math.max(1,Math.hypot(...a.intercept)))
-   fly(a.intercept.map((v,i)=>v*k+(avoid?.[i]??0)))
+   // A pilot in a dogfight works the throttle.
+   fly(a.intercept.map((v,i)=>v*(a.agile?1:k)+(avoid?.[i]??0)),a.track??0)
   }else if(route&&!route.reason){
    const velocity=navVelocity(s,a,mate,route)
    fly(velocity.map((v,i)=>v+(avoid?.[i]??0)))
@@ -457,8 +459,11 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid,hulls=[]){
  a.turn=rate+clamp(clamp((free?a.swing??0:0)+error*4,-95,95)-rate,-240*dt,240*dt)
  a.h=wrap(a.h+a.turn*dt)
  a.pitch+=clamp((pitch-a.pitch)*4,-55,55)*dt
- const roll=a.bank??0
- a.bank=roll+((free?clamp(-a.turn*.85,-58,58):bank)-roll)*dt*3
+ const roll=(a.bank??0)-(a.rolled??0)
+ a.bank=roll+((free?clamp(-a.turn*.85,-68,68):bank)-roll)*dt*3
+ // Barrel rolls go on top of the bank.
+ if(a.spin)a.bank+=a.rolled=a.spin
+ else delete a.rolled
 }
 
 function navigate(s,holding){

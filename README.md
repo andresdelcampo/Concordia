@@ -2,7 +2,7 @@
 
 A carrier simulator set aboard TCS Concordia, CVS-65, during the events of Wing Commander II. You watch, or command, the life of a fleet carrier: fighters launching and landing, deck crews servicing and swapping aircraft, the bridge running patrols, jumps and convoy escorts, and a crew whose pilots tire, gain confidence and build friendships over a long campaign.
 
-This is a free, non-commercial, unofficial fan project. It is a work in progress, and combat is not in yet.
+This is a free, non-commercial, unofficial fan project. It is a work in progress.
 
 **Sneak peek:** [watch it on YouTube](https://youtu.be/jJjFzHlL7-o)
 
@@ -54,6 +54,7 @@ More in [Development](docs/development.md) and [Simulation architecture](docs/ar
 ## Credits
 
 - **Adam “Klavs” Burch** for the TCS Concordia, the Rapier, Sabre and Ferret fighters and the Waterloo-class cruiser, from his models hosted by the [Wing Commander CIC](https://www.wcnews.com/).
+- The **[wc2-re](https://github.com/neuromancer/wc2-re)** project, whose reconstruction of the original program documents how WC2's pilots decide and shoot.
 - **Marc** for the Kilrathi Fralthra cruiser, from the model shared through the [Wing Commander CIC](https://www.wcnews.com/news/update/6937). No license is stated for it.
 - **The Wing Commander CIC** for hosting the fan models, the [WC3D Collection](https://www.wcnews.com/wcpedia/WC3D_Collection_Index) of Origin's original WC2 models (the Clydesdale transport, space station, Gilgamesh destroyer and the other Kilrathi ships) and the WC2 manuals.
 - **The MakeHuman community** (Manuel Bastioni, Data Collection AB, Joel Palmius, Jonas Hauquier and others) for the CC0 head meshes and assets.

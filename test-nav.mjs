@@ -20,7 +20,7 @@ for(const [i,system] of systems.entries()){
  send('speed',i===0?0:i===4?20:32)
  const visits=[],events=[]
  let replay
- for(let t=0;t<60*400&&s.routes.length;t++){
+ for(let t=0;t<60*480&&s.routes.length;t++){
   if(t===60*40)send('heading',132)
   step(w,e=>{
    events.push(e.type)
@@ -69,13 +69,13 @@ for(const [seconds,reason] of [[3,'Recalled'],[9,'Recalled'],[38,'Emergency'],[4
 }
 {
  const {w,s,wing,send}=scenario()
- for(let i=0;i<220&&s.routes[0].phase!=='return';i++)advance(w,1)
+ for(let i=0;i<270&&s.routes[0].phase!=='return';i++)advance(w,1)
  assert.equal(s.routes[0].phase,'return')
  assert(send('navPatrol'))
  assert.equal(s.routes[1].team,1)
  const replay=restore(JSON.stringify(w))
- advance(w,220)
- advance(replay,220)
+ advance(w,330)
+ advance(replay,330)
  assert.deepEqual(w,replay)
  assert.equal(s.debrief.reason,'Complete')
  assert.equal(s.routes.length,0)

@@ -62,43 +62,68 @@ function frame(front,back,size,side,aspect,shot){
  shot(eye,target,fov)
 }
 
-// What this ship's Director has been looking at. An explosion only earns
-// its own cut when the audience has been watching the ship that dies, and
-// one torpedo is followed from the rail to its end. Nothing here is saved:
-// it describes the screen, not the battle.
+// One torpedo is followed from the rail to its end. Nothing here is saved: it
+// describes the screen, not the battle.
 const memories=new WeakMap()
-const watched=60,rest=150
 function recall(s){
  const t=s.sectorTick
  let m=memories.get(s)
- if(!m||t<m.tick||t-m.tick>180||m.system!==s.system)memories.set(s,m={tick:t,system:s.system,seen:new Map(),blasts:new WeakMap(),free:-1e9})
- m.step=t-m.tick
+ if(!m||t<m.tick||t-m.tick>180||m.system!==s.system)memories.set(s,m={tick:t,system:s.system})
  m.tick=t
  return m
 }
-// Count the time each raider spends on screen at a readable size.
-function witness(m,s,eye,target,fov,aspect){
- const axis=target.clone().sub(eye).normalize(),tall=Math.tan(fov*Math.PI/360)
- const right=new Vector3().crossVectors(axis,up).normalize(),top=new Vector3().crossVectors(right,axis)
- for(const g of [s.raid,s.skirmish])for(const a of g?.system===s.system?g.ships:[]){
-  if(a.gone)continue
-  const to=point(a).sub(eye),d=to.dot(axis)*tall
-  const visible=d>0&&Math.abs(to.dot(right))<d*aspect*.92&&Math.abs(to.dot(top))<d*.92&&span(a)>d*.045
-  m.seen.set(a.name,MathUtils.clamp((m.seen.get(a.name)??0)+(visible?m.step:-m.step),0,150))
- }
+
+// The way a ship points, a moment ago: the lens swings after the ship, so a
+// turn shows on screen.
+function facing(a,lag=.2){
+ const h=(a.h-(a.yaw??a.turn??0)*lag)*Math.PI/180,p=(a.pitch??0)*.85*Math.PI/180
+ return new Vector3(Math.sin(h)*Math.cos(p),Math.sin(p),-Math.cos(h)*Math.cos(p))
 }
-function featured(m,group,t){
- return group.effects.findLast(e=>{
-  if(!e.blast)return false
-  if(!m.blasts.has(e)){
-   // Losing a transport or a capital ship decides the battle.
-   const major=e.blast>=70
-   const show=major||(m.seen.get(e.name)??0)>=watched&&t>=m.free&&!m.torpedo
-   m.blasts.set(e,show)
-   if(show)m.free=t+e.life+rest
-  }
-  return m.blasts.get(e)
- })
+const long=a=>a.length??(a.type===4?9:7.5)
+// Third person: over the tail of the ship that is shooting, with its guns and
+// its target ahead.
+function chaseShot(a,b,shot,side){
+ const ahead=facing(a),l=long(a),c=point(a)
+ const eye=c.clone().addScaledVector(ahead,-(l*(a.length?2.2:1.75)+3)).addScaledVector(up,l*.55+1)
+ const to=point(b).sub(c).normalize(),k=MathUtils.smoothstep(to.dot(facing(a,0)),-.15,.6)
+ const look=ahead.clone().lerp(to,.52*k).normalize()
+ eye.addScaledVector(new Vector3().crossVectors(ahead,up),side*l*.22)
+ shot(eye,c.addScaledVector(up,l*.3).addScaledVector(look,60),
+  // The lens closes in a little on a target further ahead.
+  54-12*k*MathUtils.smoothstep(point(a).distanceTo(point(b)),120,420))
+}
+// Ahead of the ship that is being chased, looking back at the pursuer.
+function frontShot(a,b,shot,side){
+ const ahead=facing(a,.12),l=long(a),c=point(a)
+ const eye=c.clone().addScaledVector(ahead,l*2.6+7).addScaledVector(up,l*.35+1)
+  .addScaledVector(new Vector3().crossVectors(ahead,up),side*(l*1.2+3))
+ const back=point(b).sub(eye).normalize(),near=c.clone().sub(eye).normalize()
+ const seen=MathUtils.smoothstep(back.dot(near),.3,.9)
+ shot(eye,eye.clone().add(near.lerp(back,.42*seen).multiplyScalar(40)),52)
+}
+// From well off to the side, travelling with the pair, so that the whole
+// manoeuvre can be read.
+function wideShot(a,b,f,t,aspect,shot){
+ const p=point(a),q=point(b),gap=p.distanceTo(q),d=Math.min(140,gap)
+ // Keep the nearer ship readable when the other one is far off.
+ const mid=p.clone().lerp(q,Math.min(.5,70/Math.max(1,gap)))
+ const h=(f.h+f.side*(95+5*(t-f.since)/60))*Math.PI/180
+ const out=Math.max(40,d*.9*Math.max(1,1.4/aspect)+12)
+ shot(mid.clone().add(new Vector3(Math.sin(h),.3,-Math.cos(h)).multiplyScalar(out)),mid,45)
+}
+// Alongside a dying ship until it goes up, then ease away on its old course.
+export function doomShot(b,blast,t,side,aspect,shot){
+ const v=new Vector3(b.vx??0,b.vy??0,b.vz??0),age=(t-b.hurtAt)/60
+ const after=blast?(blast.duration-blast.life)/60:0
+ const c=blast?new Vector3().fromArray(blast.to):point(b)
+ const drift=blast?.drift?new Vector3().fromArray(blast.drift):v
+ const wreck=blast?c.clone().addScaledVector(drift,after):c
+ const course=Math.atan2(v.x,-v.z)+side*(48+9*age)*Math.PI/180
+ const size=b.capital?b.length*1.45:long(b)*3.6+19
+ const eye=c.clone().add(new Vector3(Math.sin(course),.26,-Math.cos(course)).multiplyScalar(
+  size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35:.75)*(1-Math.exp(-after*1.6)))))
+ if(blast)eye.addScaledVector(drift,after).addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
+ shot(eye,wreck,42)
 }
 
 // Ride behind one torpedo until it hits or is shot down, then ease back and
@@ -149,7 +174,7 @@ function torpedoShot(m,s,craft,t,{raw:shot}){
 function grikathShot(s,craft,group,aspect,shot){
  const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
  if(withdrawing(group,raidAge(s,group)))return
- const bombers=group.ships.filter(a=>a.run&&!a.gone&&distance(a,s)<1450)
+ const bombers=group.ships.filter(a=>a.run&&!a.gone&&a.doom==null&&distance(a,s)<1450)
  const bomber=nearest(bombers.filter(a=>!a.run.breaking),s)??nearest(bombers,s)
  if(!bomber)return
  // Follow the fighter being driven off even after it drops the bomber
@@ -233,46 +258,57 @@ function strikeShot(s,craft,group,aspect,shot){
 export function combatShot(s,craft,aspect,raw){
  if(s.jump?.phase==='jump')return
  const m=recall(s),t=s.sectorTick
- const look=(eye,target,fov)=>{witness(m,s,eye,target,fov,aspect);raw(eye,target,fov)}
  // Fights now wind around the big ships, so keep the lens outside every hull.
  // The torpedo camera flies right up to the plating and skips this.
  let field
  const shot=(eye,target,fov)=>{
   field??=hulls(s)
   keepOut(eye,field,4,1e4)
-  look(eye,target,fov)
+  raw(eye,target,fov)
  }
- shot.raw=look
+ shot.raw=raw
  const groups=[s.skirmish,s.raid].filter(g=>g?.system===s.system)
- const kill=new Map(groups.map(g=>[g,featured(m,g,t)]))
- // A ship dying under its torpedo takes over the picture.
- if([...kill.values()].some(e=>e&&e.blast>=70))m.torpedo=null
- else{
-  const ride=torpedoShot(m,s,craft,t,shot)
-  if(ride)return ride
+ // The end of the ship in the story comes first, once a torpedo has run its
+ // course.
+ const ending=()=>{
+  for(const group of groups){
+   const f=group.focus,b=group.ships[f?.enemy]
+   if(f?.shot!=='doom'||!b||b.doom==null&&!b.destroyed)continue
+   const blast=group.effects.findLast(e=>e.blast&&e.name===b.name)
+   if(b.destroyed&&!blast)continue
+   doomShot(b,blast,t,f.side,aspect,shot)
+   const route=group===s.skirmish?s.routes?.find(r=>r.start===group.route):null
+   const caption=group.escort?'Convoy defense':group===s.skirmish?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
+   return {combat:true,focus:-1,escort:caption+'  ·  '+b.name.split(' / ')[0]+(blast?' destroyed':' hit'),
+    ...blast?{destruction:true}:{dying:true}}
+  }
  }
+ const riding=m.torpedo&&torpedoShot(m,s,craft,t,shot)
+ if(riding)return riding
+ const last=ending()
+ if(last)return last
+ const ride=torpedoShot(m,s,craft,t,shot)
+ if(ride)return ride
  for(const group of [s.skirmish,s.raid]){
   const fire=group?.turretShot
   if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue
-  if(kill.get(group))continue
   const enemy=group.ships[fire.enemy],pilot=craft[fire.fighter]
-  if(enemy.gone||enemy.destroyed||pilot.mode!=='patrol'||pilot.battle?.disabled)continue
+  if(enemy.gone||enemy.destroyed||enemy.doom!=null||pilot.mode!=='patrol'||pilot.battle?.disabled)continue
   const [gunner,target]=fire.hostile?[enemy,pilot]:[pilot,enemy]
   frame(gunner,target,gunner.length??7,fire.mount==='port'?-1:1,aspect,shot)
   const name=fire.hostile?'Grikath':'Broadsword'
   return {combat:true,turret:true,focus:pilot.i,escort:name+' '+fire.mount+' turret  ·  Defensive fire'}
  }
  if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
-  if(!kill.get(s.raid)){
-   const defense=grikathShot(s,craft,s.raid,aspect,shot)
-   if(defense)return defense
-  }
+  const defense=grikathShot(s,craft,s.raid,aspect,shot)
+  if(defense)return defense
  }
  for(const group of [s.skirmish,s.raid]){
   if(!group||group.system!==s.system)continue
   const mission=group===s.skirmish
   const salvo=group.exchange,elapsed=salvo?(t-salvo.tick)/60:Infinity
-  const blast=kill.get(group)
+  // A lost transport takes over the picture.
+  const blast=group.effects.findLast(e=>e.blast>=70&&!group.ships.some(a=>a.name===e.name))
   const wreck=blast??group.effects.findLast(e=>e.blast)
   const live=group.ships.filter(a=>!a.gone)
   if(!live.length&&!wreck)continue
@@ -314,6 +350,41 @@ export function combatShot(s,craft,aspect,raw){
    const eye=new Vector3(Math.sin(h),.34,-Math.cos(h))
    shot(eye.multiplyScalar((1.96+u*.88)*blast.blast).add(impact),impact,43)
    return {...cut,destruction:true,escort:caption+'  ·  '+blast.name.split(' / ')[0]+' destroyed'}
+  }
+  // The wing comes in as one formation: look back at all of it from ahead of
+  // the leader, then join your own flight on its way to meet it.
+  const wing=live.filter(a=>!a.capital&&a.type!=='grikath'&&a.doom==null)
+  const leader=wing[0]
+  if((group.split==null||t-group.split<66)&&leader&&wing.length>1&&!(group.spawnTick!=null&&live.some(a=>a.capital)&&age<1.6)&&distance(leader,s)<2600){
+   const met=pilot&&distance(pilot,leader)<1500
+   if(met&&group.split==null&&age>2.6&&Math.floor((age-2.6)/3.2)%2===0){
+    chaseShot(pilot,leader,shot,1)
+    return cut
+   }
+   const mid=wing.reduce((c,a)=>c.add(point(a)),new Vector3()).divideScalar(wing.length)
+   const width=Math.max(...wing.map(a=>point(a).distanceTo(mid)))
+   const h=leader.h*Math.PI/180+.62+.05*age,out=(width*1.9+leader.length*2.4+10)*Math.max(1,1.4/aspect)
+   shot(mid.clone().add(new Vector3(Math.sin(h)*out,out*.24,-Math.cos(h)*out)),mid,42)
+   cut.escort=caption+'  ·  '+leader.name.split(' / ')[0].replace(/ \d+$/,'')+' wing'
+   cut.attacker=leader.type
+   return cut
+  }
+  // Then the story of one fight.
+  const f=group.focus,foe=group.ships[f?.enemy]
+  if(foe&&!foe.gone&&f.shot!=='doom'){
+   const ace=craft[f.fighter]?.mode==='patrol'?craft[f.fighter]:null
+   const other=ace??transport??s
+   const who=ace?names[ace.i>>1]+' flight':foe.name.split(' / ')[0]
+   const kind=!ace&&f.shot!=='wide'?'foe':f.shot
+   cut.focus=ace?.i??-1
+   cut.escort=caption+'  ·  '+(kind==='foe'||kind==='front'?foe.name.split(' / ')[0]:who)
+   if(kind==='chase')chaseShot(ace,foe,shot,f.side)
+   else if(kind==='foe')chaseShot(foe,other,shot,f.side)
+   else if(kind==='front')frontShot(foe,ace,shot,f.side)
+   else if(kind==='escape')frontShot(ace,foe,shot,f.side)
+   else wideShot(foe,other,f,t,aspect,shot)
+   cut.shot=kind
+   return cut
   }
   // Show the actual attacker on approach, before changing to the
   // attack axis. At weapons range a fighter can be just a few pixels.

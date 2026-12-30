@@ -164,10 +164,10 @@ console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword tr
  const w=fresh(),heard=[]
  command(w,'cv',{type:'navPatrol'})
  const silent=structuredClone(w)
- advance(w,6,8,null,(s,e)=>{
+ advance(w,9,8,null,(s,e)=>{
   if(s.skirmish?.effects.includes(e))heard.push(e)
  })
- advance(silent,48)
+ advance(silent,72)
  assert.deepEqual(w,silent)
  assert(heard.some(e=>e.mounts)&&heard.some(e=>e.spark)&&heard.some(e=>e.blast))
  assert.equal(heard.filter(e=>e.blast).length,w.ships[0].routes[0].kills)

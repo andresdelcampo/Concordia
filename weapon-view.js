@@ -173,6 +173,15 @@ export function weapons(scene){
   let live=0
   for(const e of effects){
    end.fromArray(e.to)
+   // A wreck keeps some of the way that the ship had on.
+   if(e.drift)end.addScaledVector(fragment.fromArray(e.drift),(e.duration-e.life)/60)
+   if(e.ember){
+    // Burning gas and scraps left behind by a dying ship.
+    const t=1-e.life/e.duration
+    // It flares, then burns out: the ship itself stays in view.
+    draw(blasts[Math.min(16,5+Math.floor(t*12))],end,e.ember*(.8+.9*t-1.2*t*t*t))
+    continue
+   }
    if(e.impact||e.stoppedBlast){
     const t=1-e.life/(e.impact?42:48)
     draw(blasts[Math.min(16,Math.floor(t*17))],end,e.impact?86:39)
@@ -183,8 +192,8 @@ export function weapons(scene){
     continue
    }
    if(e.blast||e.spark){
-    const age=1-e.life/(e.spark?8:42)
-    draw(fire[Math.min(16,Math.floor(age*17))],end,e.spark?4:e.blast*2)
+    const age=1-e.life/(e.duration??(e.spark?8:42))
+    draw(fire[Math.min(16,Math.floor(age*17))],end,e.spark?e.size??4:e.blast*2)
     continue
    }
    const t=1-e.life/(e.duration??12)
@@ -205,13 +214,24 @@ export function weapons(scene){
    if(e.turret&&t<.2)draw(fire[Math.floor(t*36)],start.fromArray(e.from),1.3)
    if(e.defense&&t<.22)draw(fire[Math.floor(t*36)],start.fromArray(e.from),7)
    for(const [gun,x] of e.mounts??[['laser',0]]){
-    const h=(e.h??0)*Math.PI/180
+    // Out along the wing, which may be banked.
+    const h=(e.h??0)*Math.PI/180,b=(e.bank??0)*Math.PI/180
     start.fromArray(e.from)
-    start.x+=Math.cos(h)*x;start.z+=Math.sin(h)*x
+    start.x+=Math.cos(h)*Math.cos(b)*x;start.z+=Math.sin(h)*Math.cos(b)*x;start.y+=Math.sin(b)*x
+    if(!e.stray&&!e.defense&&e.duration-e.life<3)draw(fire[1+e.duration-e.life],start,gun==='flak'?5:.9)
     start.lerp(end,t)
     const d=camera?camera.position.distanceTo(start):100
     const diameter=gun==='mass'?.57:gun==='neutron'?.8:.63
-    draw(maps[gun],start,Math.min(d*.038,Math.max(diameter,Math.min(3,d*.0055))))
+    const size=Math.min(d*.038,Math.max(diameter,Math.min(4,d*.0075)))
+    draw(maps[gun],start,size)
+    // A bolt is a streak, so its line of flight shows where it came from.
+    if(gun==='flak')continue
+    fragment.fromArray(e.to).sub(end.fromArray(e.from))
+    const flown=e.stray?99:fragment.length()*t
+    fragment.normalize()
+    for(let k=1;k<5&&k*size*.6<flown;k++)
+     draw(maps[gun],start.addScaledVector(fragment,-size*.6),size*(1-.17*k))
+    end.fromArray(e.to)
    }
   }
   for(let i=used;i<pool.length;i++)pool[i].visible=false

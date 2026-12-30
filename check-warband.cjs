@@ -82,7 +82,7 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
    return
   }
   if(cover){
-   const cuts=screen?['covering Grikath','intercepting Grikath','Incoming torpedo']:
+   const cuts=screen?['covering Grikath','intercepting Grikath','Grikath 1 hit']:
     ['intercepting Broadsword','covering Broadsword','Torpedo away']
    for(const [text,name] of [[cuts[0],'pursuit'],[cuts[1],'defense'],[cuts[2],'release']]){
     await playTo(text,name!=='pursuit')

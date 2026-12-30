@@ -107,7 +107,7 @@ function formation(s,n,mission,nav,ids,origin){
   const type=byId[id],{name,kind,length,capital=false}=kilrathi[type]
   const num=count[type]=(count[type]??0)+1
   const side=origin&&capital?(i-(capitals-1)/2)*380:(i-(ids.length-1)/2)*(capital?190:65)
-  const approach=origin?(capital?1020:origin===s?850:560):capital?3600:6300
+  const approach=origin?(capital?1020:origin===s?850:900):capital?3600:6300
   const ahead=approach+(type==='grikath'?(num-1)*180:0)
   const {shield,armor}=specs[type]
   return {type,kind,length,capital,hostile:true,canJump:capital||type==='grikath',

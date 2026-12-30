@@ -31,7 +31,7 @@ export function coordinateStrike(s,craft,assign,emit){
  if(active){
   const g=strikeGroup(s)
   const bombers=active.bombers.map(i=>craft[i])
-  if(!s.jump&&g&&t-active.start<90*60&&g.ships.some(a=>a.capital&&!a.gone)&&
+  if(!s.jump&&g&&t-active.start<100*60&&g.ships.some(a=>a.capital&&!a.gone)&&
      (g.effects.some(e=>e.bomber!=null)||
       bombers.some(a=>a.mission==='patrol'&&!a.fault&&!a.battle?.disabled&&(a.battle?.torps??4)>0)))return
   for(const i of active.launched)assign(craft[i],'recover')
