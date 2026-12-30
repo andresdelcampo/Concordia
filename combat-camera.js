@@ -59,28 +59,36 @@ function frame(front,back,size,side,aspect,shot){
  shot(eye,target,fov)
 }
 
-function grikathShot(s,craft,group,aspect,shot){
- const incoming=group.effects.find(e=>e.grikath!=null)
- const impact=group.effects.findLast(e=>e.impact)
- const burst=group.effects.find(e=>e.defense)
- const stopped=group.effects.findLast(e=>e.stoppedBlast)
- const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
- if(burst&&!impact){
+function batteryShot(ship,burst,stopped,shot){
+ if(burst){
   const muzzle=new Vector3().fromArray(burst.from),end=new Vector3().fromArray(burst.to)
   const axis=end.clone().sub(muzzle).normalize()
   const side=new Vector3().crossVectors(axis,up).normalize()
   const p=muzzle.clone().lerp(end,1-burst.life/burst.duration)
-  const eye=p.clone().addScaledVector(axis,-19).addScaledVector(side,11).addScaledVector(up,muzzle.y<0?-10:10)
+  const eye=p.clone().addScaledVector(axis,-19).addScaledVector(side,11).addScaledVector(up,muzzle.y<ship.y?-10:10)
+  if(ship.hostile){
+   // Look across the line of fire, keeping the firing hull behind the flak.
+   eye.copy(p).addScaledVector(axis,39).addScaledVector(side,42).addScaledVector(up,16)
+  }
   shot(eye,p.lerp(end,.08),49)
-  return cut('Concordia point defense')
- }
- if(stopped&&!impact){
+ }else{
   const center=new Vector3().fromArray(stopped.to)
-  const axis=center.clone().sub(point(s)).normalize()
+  const axis=center.clone().sub(point(ship)).normalize()
   const side=new Vector3().crossVectors(axis,up).normalize()
   const eye=center.clone().addScaledVector(axis,70).addScaledVector(side,28).addScaledVector(up,19)
   shot(eye,center,41)
-  return cut('Torpedo destroyed')
+ }
+}
+
+function grikathShot(s,craft,group,aspect,shot){
+ const incoming=group.effects.find(e=>e.grikath!=null)
+ const impact=group.effects.findLast(e=>e.impact)
+ const burst=group.effects.find(e=>e.defense&&!e.enemy)
+ const stopped=group.effects.findLast(e=>e.stoppedBlast&&e.defender==null)
+ const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
+ if((burst||stopped)&&!impact){
+  batteryShot(s,burst,stopped,shot)
+  return cut(burst?'Concordia point defense':'Torpedo destroyed')
  }
  if(impact||incoming){
   const e=impact??incoming
@@ -150,6 +158,18 @@ function strikeShot(s,craft,group,aspect,shot){
 export function combatShot(s,craft,aspect,shot){
  if(s.jump?.phase==='jump')return
  const t=s.sectorTick
+ for(const group of [s.skirmish,s.raid]){
+  if(!group||group.system!==s.system)continue
+  const burst=group.effects.find(e=>e.defense&&e.enemy)
+  const stopped=group.effects.findLast(e=>e.stoppedBlast&&e.defender!=null)
+  const action=burst??stopped
+  if(!action)continue
+  const ship=group.ships[action.defender]
+  if(ship.gone)continue
+  batteryShot(ship,burst,stopped,shot)
+  const title=burst?'Kilrathi point defense':'Broadsword torpedo destroyed'
+  return {combat:true,strike:true,focus:action.source,escort:title+'  ·  '+ship.name.split(' / ')[0]}
+ }
  if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
   const urgent=s.raid.effects.some(e=>e.impact||e.stoppedBlast||e.grikath!=null)
   if(urgent||!s.raid.effects.some(e=>e.blast||e.bomber!=null)){

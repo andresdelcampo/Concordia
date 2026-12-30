@@ -121,6 +121,7 @@ function onEvent(event){
  if(type==='missionClear')return announce('Area clear / '+relay+' kills this sortie')
  if(type==='interceptBombers')return announce('Scramble fighters / Intercept Grikaths')
  if(type==='incomingTorpedo')return announce('Incoming torpedo / '+relay)
+ if(type==='strikeIntercepted')return announce(relay+' / Broadsword torpedo shot down')
  if(type==='torpedoStopped')return announce('Point defense / Torpedo destroyed')
  if(type==='torpedoImpact')return announce('Torpedo hit / Shields '+relay+'%')
  if(type==='scramble')return announce('Scramble Broadswords / Fighter escort assigned')

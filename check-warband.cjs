@@ -54,8 +54,9 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
    await page.waitForFunction(label=>document.querySelector('#location').textContent.includes(label),grikath?'Incoming torpedo':'Torpedo away',{timeout:60000})
    await click('pause')
    await shot('release')
-   if(grikath){
-    for(const [text,name] of [['Concordia point defense','turret'],['Torpedo destroyed','intercept']]){
+   {
+    const labels=grikath?['Concordia point defense','Torpedo destroyed']:['Kilrathi point defense','Broadsword torpedo destroyed']
+    for(const [text,name] of [[labels[0],'turret'],[labels[1],'intercept']]){
      await click('pause')
      await page.waitForFunction(label=>document.querySelector('#location').textContent.includes(label),text,{timeout:60000})
      await click('pause')

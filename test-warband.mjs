@@ -89,8 +89,10 @@ for(const pair of [0,1]){
  const cruiser=strike.ships[0].raid.ships[0]
  assert.equal(cruiser.type,'fralthra')
  assert(events.includes('scramble'))
- if(!pair)assert(events.includes('torpedoAway'))
- assert.equal(cruiser.armor,0)
+ const launched=events.filter(e=>e==='torpedoAway').length
+ const blocked=events.filter(e=>e==='strikeIntercepted').length
+ assert(launched>=2&&blocked>0&&blocked<=launched)
+ assert.equal(cruiser.armor,Math.max(0,850-450*(launched-blocked)))
 }
 const j=fresh()
 assert(command(j,'cv',{type:'loadout',value:'strike'}))
@@ -178,4 +180,29 @@ console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword tr
   assert.equal(cv.reactor.shields,stopped?100:72)
  }
  console.log('Turret travel time, replay, interception and depleted battery passed')
+}
+// A simultaneous volley against two hulls should draw one burst per hull.
+// A second torpedo on the same bearing must wait for that ship to reload.
+{
+ const w=fresh(),s=w.ships[0]
+ s.spawnIndex=1
+ assert(command(w,'cv',{type:'spawnKilrathi'}))
+ const r=s.raid
+ r.ships=[r.ships[0],{...r.ships[0],x:r.ships[0].x+500,name:'Kilrathi Fralthra 2'}]
+ for(const [bomber,target] of [[4,0],[5,1],[3,0]]){
+  const {x,y,z}=r.ships[target]
+  r.effects.push({born:0,bomber,target,torpedo:true,from:[x,y,z+520],to:[x,y,z],
+   duration:82,life:82,mounts:[['torpedo',0]],damage:450})
+ }
+ for(let i=0;i<18;i++)step(w)
+ const shots=r.effects.filter(e=>e.defense)
+ assert.deepEqual(shots.map(e=>e.defender),[0,1])
+ assert(shots.every(e=>e.enemy&&e.mounts.length===2))
+ assert.equal(s.reactor.weapons,100)
+ const replay=restore(JSON.stringify(w))
+ advance(w,1.2)
+ advance(replay,1.2)
+ assert.deepEqual(w,replay)
+ assert(r.ships[0].armor<=400)
+ console.log('Independent Kilrathi batteries, simultaneous torpedoes and replay passed')
 }

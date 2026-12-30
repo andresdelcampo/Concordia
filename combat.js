@@ -89,6 +89,7 @@ function hit(r,a,b,tick,damage,torpedo=false){
  const target=b.hostile?r.ships.indexOf(b):b.reactor?'carrier':b.kind==='freighter'?'freighter':b.kind==='tender'?'tender':'pilot'+b.i
  r.effects.push({born:tick,from:point(a),to,enemy:!!a.hostile,torpedo,life:duration,duration,target,
   damage,h:a.h,mounts})
+ if(torpedo&&b.capital&&a.type===4)r.effects.at(-1).bomber=a.i
  if(b.hostile&&b.run&&a.kind==='fighter')r.effects.at(-1).fromFighter=true
 }
 
@@ -107,14 +108,33 @@ const batteries=[
 const track=(e,ahead)=>e.from.map((v,i)=>v+(e.to[i]-v)*(1-(e.life-ahead)/e.duration))
 const separation=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
 
-function defendCarrier(s,r){
+// Approximate battery locations sampled from the packed hull surfaces,
+// in fractions of hull length. Mirror the outboard stations to port.
+const kilrathiBatteries={
+ dorkathi:[[.145,.106,-.379],[.178,.108,.5],[.391,.019,-.284],[0,-.203,-.468],[0,.235,.086]],
+ kamekh:[[0,-.031,-.5],[.16,.104,.399],[.53,-.007,.169],[.295,.23,.165],[.381,-.23,.169]],
+ ralatha:[[0,.034,-.499],[.192,.189,.422],[.337,.032,.104],[.198,.2,.181],[0,-.2,.181]],
+ fralthra:[[0,-.011,-.491],[0,.003,.498],[.237,.127,.172],[0,.275,.104],[0,-.275,.172]]
+}
+function pointDefense(s,r){
  const t=s.sectorTick
- if(s.reactor.weapons<8||r.flakCool>t)return
- const incoming=r.effects.filter(e=>e.grikath!=null&&!e.engaged&&t-e.born>=18)
+ const incoming=r.effects.filter(e=>(e.grikath!=null||e.bomber!=null)&&!e.engaged&&t-e.born>=18)
   .sort((a,b)=>a.life-b.life)
  for(const e of incoming){
-  const c=Math.cos(s.h*rad),b=Math.sin(s.h*rad),now=track(e,0)
-  const mounts=batteries.map(([x,y,z])=>[s.x+c*x-b*z,y,s.z+b*x+c*z])
+  const enemy=e.bomber!=null
+  const ship=enemy?r.ships[e.target]:s
+  const battery=enemy?ship:r
+  if(!ship||ship.gone||ship.destroyed||battery.flakCool>t)continue
+  if(enemy?!ship.capital:s.reactor.weapons<8)continue
+  const c=Math.cos(ship.h*rad),b=Math.sin(ship.h*rad),now=track(e,0)
+  const scale=enemy?ship.length:1
+  const layout=enemy?kilrathiBatteries[ship.type]:batteries
+  const mounts=[]
+  for(const [x,y,z] of layout){
+   const mount=u=>[ship.x+scale*(c*u-b*z),ship.y+scale*y,ship.z+scale*(b*u+c*z)]
+   mounts.push(mount(x))
+   if(enemy&&x)mounts.push(mount(-x))
+  }
   const from=mounts.reduce((p,q)=>separation(p,now)<separation(q,now)?p:q)
   // Find the first reachable point on the moving torpedo's flight path.
   let duration=1
@@ -124,44 +144,52 @@ function defendCarrier(s,r){
   const h=Math.atan2(to[0]-from[0],from[2]-to[2])
   // Deterministic tracking error increases with range. Each salvo is
   // resolved against the actual torpedo position when the flak arrives.
-  const roll=(Math.imul(e.born+e.grikath*379,2654435761)>>>0)/4294967296
-  const error=(2*roll-1)*(.85+duration*.24)
+  const source=e.bomber??e.grikath
+  const roll=(Math.imul(e.born+source*379,2654435761)>>>0)/4294967296
+  const spread=.85+duration*.24
+  const error=(2*roll-1)*spread
   to[0]+=Math.cos(h)*error
   to[2]+=Math.sin(h)*error
+  // The smaller Kilrathi batteries also have elevation scatter.
+  if(enemy){
+   const elevation=(Math.imul(e.born+source*73,2246822507)>>>0)/4294967296
+   to[1]+=(2*elevation-1)*spread
+  }
   r.effects.push({born:t,from,to,h:h/rad,life:duration,duration,mounts:[['flak',-.8],['flak',.8]],
-   defense:true,launch:e.born,source:e.grikath})
+   defense:true,launch:e.born,source,enemy,defender:enemy?e.target:null})
   e.engaged=true
-  s.reactor.weapons-=8
-  r.flakCool=t+54
-  return
+  if(!enemy)s.reactor.weapons-=8
+  battery.flakCool=t+54
  }
 }
 
 // Resolve the burst before advancing any projectiles so array order cannot
-// let an intercepted torpedo damage the carrier. Save only scalar references.
+// let an intercepted torpedo damage its target. Save only scalar references.
 function resolveDefense(r,emit,id){
  for(const shot of r.effects){
   if(!shot.defense||shot.life!==1)continue
-  const torp=r.effects.find(e=>e.grikath===shot.source&&e.born===shot.launch)
+  const torp=r.effects.find(e=>e.born===shot.launch&&(shot.enemy?
+   e.bomber===shot.source&&e.target===shot.defender:e.grikath===shot.source))
   if(!torp||torp.life<=1)continue
   const p=track(torp,1)
   if(separation(p,shot.to)>4)continue
   shot.hit=true
   torp.stopped=true
-  emit('torpedoStopped',id)
+  if(shot.enemy)emit('strikeIntercepted',id,r.ships[shot.defender].name)
+  else emit('torpedoStopped',id)
  }
 }
 
 // Ballistic volleys keep their lead solution. A hard turn during flight
 // can carry the target clear. Damage and the flash occur on arrival.
 function resolveShots(group,s,craft,emit,route){
- if(!route)resolveDefense(group,emit,s.id)
+ resolveDefense(group,emit,s.id)
  const flying=group.effects
  group.effects=[]
  let convoy
  for(const e of flying){
   if(e.stopped){
-   group.effects.push({born:s.sectorTick,to:track(e,1),from:e.from,stoppedBlast:true,life:48})
+   group.effects.push({born:s.sectorTick,to:track(e,1),from:e.from,stoppedBlast:true,life:48,defender:e.bomber!=null?e.target:null,source:e.bomber??e.grikath})
    continue
   }
   if(--e.life>0){group.effects.push(e);continue}
@@ -290,7 +318,7 @@ export function combat(s,craft,emit){
  if(s.jump?.phase==='jump')return
  const kills=r.kills
  resolveShots(r,s,craft,emit)
- defendCarrier(s,r)
+ pointDefense(s,r)
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
  const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
  const live=r.ships.filter(a=>!a.destroyed)
@@ -379,6 +407,7 @@ export function missionCombat(s,craft,emit){
  let group=s.skirmish
  if(group){
   resolveShots(group,s,craft,emit,r?.start===group.route?r:null)
+  if(!group.done&&group.system===s.system)pointDefense(s,group)
   if(group.system!==s.system||group.done&&!group.effects.length){
    delete s.skirmish
    group=null
@@ -501,7 +530,6 @@ export function flyStrike(s,craft,group,emit){
   run.lock=d<950&&aligned?run.lock+1:0
   if(run.lock>=90&&d<=540&&t>=state.cool){
    hit(group,a,b,t,450,true)
-   group.effects.at(-1).bomber=a.i
    state.torps--
    state.cool=t+240
    run.breaking=true

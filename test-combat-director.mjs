@@ -105,6 +105,7 @@ for(const type of ['patrol','navPatrol','fleet']){
   }
  }
  assert(cruiser.destroyed&&fired.size>=2)
+ assert(views.has('Kilrathi point defense')&&views.has('Broadsword torpedo destroyed'))
  assert(views.has('Torpedo')&&views.has('Torpedo away')&&views.has('Broadsword breakaway'))
  step(w)
  assert.deepEqual(replay,w)
