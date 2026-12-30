@@ -6,17 +6,35 @@ This is a free, non-commercial, unofficial fan project. It is a work in progress
 
 **Sneak peek:** [watch it on YouTube](https://youtu.be/jJjFzHlL7-o)
 
-## Install and play
+## Install and play (Windows, Mac and Linux)
 
-You need a Windows PC and [Google Chrome](https://www.google.com/chrome/).
+The game runs in [Google Chrome](https://www.google.com/chrome/) on Windows, Mac and Linux. Everyone uses the same download: **[Concordia-Preview-1.zip](https://github.com/andresdelcampo/Concordia/releases/download/preview-1/Concordia-Preview-1.zip)**, from the [Preview 1 release](https://github.com/andresdelcampo/Concordia/releases/tag/preview-1). Then follow the steps for your system.
 
-1. **Download** [Concordia-Preview-1.zip](https://github.com/andresdelcampo/Concordia/releases/download/preview-1/Concordia-Preview-1.zip) from the [Preview 1 release](https://github.com/andresdelcampo/Concordia/releases/tag/preview-1).
-2. **Extract it:** in your Downloads folder, right-click the ZIP and choose **Extract All...**
-3. **Play:** in the extracted **Concordia** folder, double-click **Launch Concordia**.
+### Windows
 
-If Windows shows "Windows protected your PC", click **More info** and then **Run anyway**. If the game is very slow or the screen stays black, turn on **Use graphics acceleration when available** in Chrome's settings, under **System**. On Mac or Linux, open **Concordia.html** from the same ZIP in Chrome.
+1. In your Downloads folder, right-click the ZIP and choose **Extract All...**
+2. In the extracted **Concordia** folder, double-click **Launch Concordia**. The game opens full screen.
+3. If Windows shows "Windows protected your PC", click **More info** and then **Run anyway**.
 
-Once it is running, press **P** to start a patrol, **H** to hide the controls and **D** to let the Director camera follow the action. **F11** leaves or returns to full screen, and **Alt+F4** quits. [Playing TCS Concordia](docs/playing.md) covers every control and system.
+### Mac
+
+1. In your Downloads folder, double-click the ZIP to extract it.
+2. In the extracted **Concordia** folder, right-click **Concordia.html** and choose **Open With > Google Chrome**.
+3. Press **Control+Command+F** for full screen.
+
+### Linux
+
+1. Extract the ZIP.
+2. In the extracted **Concordia** folder, open **Concordia.html** with Chrome.
+3. Press **F11** for full screen.
+
+**Launch Concordia** is only a Windows shortcut for opening the game full screen. Mac and Linux players don't need it: the whole game is in **Concordia.html**.
+
+### Once it is running
+
+Press **P** to start a patrol, **H** to hide the controls and **D** to let the Director camera follow the action. [Playing TCS Concordia](docs/playing.md) covers every control and system.
+
+If the game is very slow or the screen stays black, turn on **Use graphics acceleration when available** in Chrome's settings, under **System**.
 
 Want the latest changes, or to modify the game? See [how to build it yourself](docs/building.md).
 
