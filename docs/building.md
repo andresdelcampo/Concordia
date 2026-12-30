@@ -1,5 +1,7 @@
 # Building TCS Concordia yourself
 
+On Mac or Linux, go straight to [Mac, Linux and developers](#mac-linux-and-developers).
+
 ## Windows, step by step
 
 To just play, use the ready-made download in the [README](../README.md). Follow these steps only if you want changes made since that release. You don't need to know any programming.
@@ -52,7 +54,7 @@ Don't skip the extraction: the game can't be built from inside the ZIP.
 
 To update to a newer version, download the ZIP again and repeat steps 2 to 5.
 
-## For developers, Mac and Linux
+## Mac, Linux and developers
 
 You need [Node.js](https://nodejs.org/) 18 or later and a browser with hardware-accelerated WebGL 2.
 
@@ -63,4 +65,4 @@ npm ci
 npm run build
 ```
 
-Then open `Concordia.html` in your browser. The full-screen launcher is for Windows only.
+Then open `Concordia.html` in Chrome. The full-screen launcher is for Windows only.
