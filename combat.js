@@ -1,12 +1,13 @@
 import {arrives,cycle,stays,withdrawing,raidAge,spawnRaid,withBomberCover,shortcutGroup,jumpPose,missionGroup} from './warband.js'
 import {specs} from './wc2-data.js'
+import {screenGroup} from './campaign.js'
 import {traffic,convoyStage,transportHulls} from './traffic.js'
 import {systemOf} from './systems.js'
 import {pair} from './patrol.js'
 import {routeFor} from './missions.js'
 import {detection} from './reactor.js'
 import {think,tracking,situation,agility,topSpeed,keepStation,nose,dice,boltSpeed} from './dogfight.js'
-import {hulls,clearCourse,keepOut,berthOf,sidestep,skinPoint,bigHull} from './avoid.js'
+import {hulls,clearCourse,keepOut,berthOf,sidestep,platingPoint,bigHull} from './avoid.js'
 
 const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -180,13 +181,10 @@ function bomberPass(r,a,s,i,age,emit){
  hit(r,a,s,t,28,true)
  const round=r.effects.at(-1)
  round.grikath=i
- // Intersect the incoming path with Concordia's elongated shield envelope.
- const h=s.h*rad,dx=a.x-s.x,dz=a.z-s.z
- const across=dx*Math.cos(h)+dz*Math.sin(h),along=dx*Math.sin(h)-dz*Math.cos(h)
- const k=1/Math.hypot(across/90,along/235,(a.y-s.y)/55)
+ // Torpedoes go through shields and run all the way in to the plating.
  round.center=round.to
- round.to=round.center.map((v,j)=>v+(round.from[j]-point(s)[j])*k)
- // It only has to cover the distance to the shields.
+ const [x,y,z]=round.center
+ round.to=platingPoint({...s,x,y,z},round.from,.5*dice(t,i)-.25)
  round.life=round.duration=Math.round(60*separation(round.from,round.to)/160)
  run.torps--
  run.lock=0
@@ -273,13 +271,9 @@ function sighted(a,b,limit=11){
 
 // Where the guns are: ahead of the cockpit on a fighter, the closest battery
 // on a big ship. Friendly fighters still have to move this tick.
-function muzzle(a,to){
- if(a.reactor||kilrathiBatteries[a.type]){
-  const c=Math.cos(a.h*rad),b=Math.sin(a.h*rad),scale=a.reactor?1:a.length
-  const spots=(a.reactor?batteries:kilrathiBatteries[a.type]).flatMap(([x,y,z])=>(a.reactor||!x?[x]:[x,-x]).map(x=>
-   [a.x+scale*(c*x-b*z),a.y+scale*y,a.z+scale*(b*x+c*z)]))
-  return spots.reduce((p,q)=>separation(p,to)<separation(q,to)?p:q)
- }
+function muzzle(a,to,port=0){
+ const ports=gunPorts(a)
+ if(ports)return ports.sort((p,q)=>separation(p,to)-separation(q,to))[port%Math.min(4,ports.length)]
  const ahead=(a.length??7)*.3,n=nose(a),step=a.hostile?0:1/60
  return point(a).map((v,k)=>v+n[k]*ahead+step*([a.vx,a.vy,a.vz][k]??0))
 }
@@ -293,7 +287,7 @@ function alongNose(a,from,to,limit=a.hostile?4:6.5){
 
 // Slow enough to watch one run in, and for the batteries to answer.
 const torpedoSpeed=190
-function hit(r,a,b,tick,damage,torpedo=false,turret=null){
+function hit(r,a,b,tick,damage,torpedo=false,turret=null,port=0){
  // Record the participants in each sustained exchange, without model or
  // camera references. New volleys can change targets several times a second.
  const enemy=a.hostile?a:b,friend=a.hostile?b:a
@@ -311,8 +305,8 @@ function hit(r,a,b,tick,damage,torpedo=false,turret=null){
  const lead=[b.x+b.vx*duration/60,b.y+(b.vy??0)*duration/60,b.z+b.vz*duration/60]
  const big=bigHull(b)&&(!torpedo||b.capital)
  // Rounds burst on the plating, not in the middle of the ship.
- const from=turret?.from??muzzle(a,lead)
- const to=big?skinPoint({...b,x:lead[0],y:lead[1],z:lead[2]},from):lead
+ const from=turret?.from??muzzle(a,lead,port)
+ const to=big?platingPoint({...b,x:lead[0],y:lead[1],z:lead[2]},from,.6*dice(tick,a.i??a.slot??7)-.3):lead
  // Fixed guns fire where the nose points, give or take a few degrees.
  if(!torpedo&&!turret&&!a.capital&&!a.reactor)alongNose(a,from,to)
  if(!torpedo&&!big)scatter(a,b,tick,to)
@@ -343,6 +337,71 @@ const batteries=[
 ]
 const track=(e,ahead)=>e.from.map((v,i)=>v+(e.to[i]-v)*(1-(e.life-ahead)/e.duration))
 const separation=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
+const shellSpeed=420
+
+// Every battery on a big ship, in the world.
+function gunPorts(a){
+ const layout=a.reactor?batteries:kilrathiBatteries[a.type]
+ if(!layout)return null
+ const c=Math.cos(a.h*rad),b=Math.sin(a.h*rad),scale=a.reactor?1:a.length
+ return layout.flatMap(([x,y,z])=>(a.reactor||!x?[x]:[x,-x]).map(x=>
+  [a.x+scale*(c*x-b*z),(a.y??0)+scale*y,a.z+scale*(b*x+c*z)]))
+}
+// One flak shell, fused to burst near a point rather than to hit it. The
+// closest batteries that face the target take turns.
+function shell(group,a,to,t,n,enemy){
+ const ports=gunPorts(a)?.sort((p,q)=>separation(p,to)-separation(q,to))
+ const from=ports?ports[n%Math.min(3,ports.length)]:platingPoint(a,to)
+ const duration=Math.max(6,Math.round(60*separation(from,to)/shellSpeed))
+ group.effects.push({born:t,from,to:to.map(v=>+v.toFixed(2)),shell:true,enemy,life:duration,duration,
+  h:Math.atan2(to[0]-from[0],from[2]-to[2])/rad,mounts:[['flak',0]]})
+}
+const around3=(p,r,t,n)=>{
+ const u=2*Math.PI*dice(t,n+3),w=2*dice(t,n+19)-1,k=r*Math.sqrt(1-w*w)
+ return [p[0]+k*Math.cos(u),p[1]+r*w,p[2]+k*Math.sin(u)]
+}
+// WC2's capital ships fill the space around a fighter with flak. A burst only
+// scorches what it catches: it wears shields down and never finishes a ship.
+const flak={reach:600,every:11,firing:120,cycle:300,blast:20,damage:5}
+function flakScreen(group,s,craft){
+ const t=s.sectorTick,friends=craft.filter(a=>a.mode==='patrol'&&a.battle&&!a.battle.disabled)
+ const foes=group.ships.filter(a=>fit(a)&&!a.capital)
+ const guns=group.ships.filter(a=>a.capital&&fit(a)).map(a=>[a,friends,true])
+ if(!s.jump&&s.reactor.weapons>=20)guns.push([s,foes,false])
+ for(const a of screenGroup(s))if(!a.jump&&!a.gone)guns.push([a,foes,false])
+ for(const [n,[a,targets,enemy]] of guns.entries()){
+  const phase=(t+n*97)%flak.cycle
+  if(phase>=flak.firing||phase%flak.every)continue
+  const b=nearest(a,targets),d=b?range(a,b):1e9
+  if(d>flak.reach)continue
+  const lead=d/shellSpeed
+  const p=[b.x+lead*(b.vx??0),b.y+lead*(b.vy??0),b.z+lead*(b.vz??0)]
+  shell(group,a,around3(p,9+d*.055*dice(t,n+5),t,n),t,phase/flak.every,enemy)
+ }
+}
+function airburst(group,s,craft,e){
+ group.effects.push({born:s.sectorTick,to:e.to,airburst:+(11+7*dice(e.born,5)).toFixed(1),life:46,duration:46})
+ const caught=e.enemy?craft.filter(a=>a.mode==='patrol'&&a.battle&&!a.battle.disabled):group.ships.filter(a=>fit(a)&&!a.capital)
+ for(const b of caught){
+  const d=separation(point(b),e.to)
+  if(d>flak.blast)continue
+  const pool=b.battle??b,damage=flak.damage*(1-d/flak.blast),absorbed=Math.min(damage,pool.shield)
+  pool.shield-=absorbed
+  pool.armor=Math.max(1,pool.armor-damage+absorbed)
+ }
+}
+// The heavy guns fire ripples of eight at another big ship.
+const ripple={rounds:8,every:7}
+function broadside(group,a,b,t,damage,pause){
+ const n=(t-(a.salvo??-1e9))/ripple.every
+ if(n>=0&&n<ripple.rounds){
+  if(Number.isInteger(n))hit(group,a,b,t,damage/ripple.rounds,false,null,n)
+ }else if(armed(a,t)){
+  a.salvo=t
+  a.cool=t+pause
+  hit(group,a,b,t,damage/ripple.rounds,false,null,0)
+ }
+}
 
 // Approximate battery locations sampled from the packed hull surfaces,
 // in fractions of hull length. Mirror the outboard stations to port.
@@ -354,6 +413,15 @@ const kilrathiBatteries={
 }
 function pointDefense(s,r){
  const t=s.sectorTick
+ // A curtain of flak goes up along the torpedo's track. Only the aimed burst
+ // below can stop it.
+ for(const e of r.effects.filter(e=>(e.grikath!=null||e.bomber!=null)&&!e.stopped)){
+  const n=t-e.born,ship=e.bomber!=null?r.ships[e.target]:s
+  if(n<14||n%8||!ship||ship!==s&&(!fit(ship)||!ship.capital)||ship===s&&s.reactor.weapons<8)continue
+  const now=track(e,0),wait=Math.round(60*separation(point(ship),now)/(shellSpeed+torpedoSpeed))
+  if(wait+4>=e.life)continue
+  shell(r,ship,around3(track(e,wait),11+16*dice(t,8),t,2),t,n/8,e.bomber!=null)
+ }
  const incoming=r.effects.filter(e=>(e.grikath!=null||e.bomber!=null)&&!e.engaged&&e.life<=e.duration*.6)
   .sort((a,b)=>a.life-b.life)
  for(const e of incoming){
@@ -382,7 +450,7 @@ function pointDefense(s,r){
   // resolved against the actual torpedo position when the flak arrives.
   const source=e.bomber??e.grikath
   const roll=(Math.imul(e.born+source*379,2654435761)>>>0)/4294967296
-  const spread=.85+duration*(enemy?.25:.29)
+  const spread=.85+duration*(enemy?.27:.5)
   const error=(2*roll-1)*spread
   to[0]+=Math.cos(h)*error
   to[2]+=Math.sin(h)*error
@@ -419,9 +487,9 @@ function resolveDefense(r,emit,id){
 // A ship that has taken its last hit burns and tumbles for a few seconds
 // before it blows up, as in WC2, so that there is an end to watch.
 function condemn(b,t){
- b.doom=t+(b.capital?170:130+Math.round(70*dice(t,b.slot??1)))
+ b.doom=t+(b.capital?170:80+Math.round(45*dice(t,b.slot??1)))
  b.hurtAt=t
- for(const k of ['jink','pursuit','peel'])delete b[k]
+ for(const k of ['jink','pursuit','peel','fated'])delete b[k]
 }
 function burn(group,b,t,emit,id,route){
  const age=t-b.hurtAt,side=(b.slot??0)%2?1:-1
@@ -459,34 +527,57 @@ function burn(group,b,t,emit,id,route){
 // The story that the Director tells: one Kilrathi ship and the pilot it is up
 // against, followed from the chase to the end. Kept with the battle, so that
 // a saved fight resumes in the same shot.
+const crippled=.5,standing=150
+const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
+// The fatal hit on the ship in the Director's story does not take effect until
+// its last stand has been on screen for a moment. It is lost all the same.
+function spared(group,b,t){
+ const f=group.focus
+ if(group.ships[f?.enemy]!==b)return false
+ b.fated??=(f.shot==='last'?f.since:t)+standing
+ return t<b.fated
+}
 function spotlight(group,craft,t){
  const f=group.focus,b=f&&group.ships[f.enemy]
+ // The shot that has been following it runs on through the end.
  if(b?.doom!=null){
-  // A shot that has only just begun runs on for a moment.
-  if(f.shot!=='doom'&&t-f.since<55&&b.doom-t>70)return
-  if(f.shot!=='doom')Object.assign(f,{shot:'doom',since:t})
+  if(f.shot!=='doom')Object.assign(f,{was:f.shot,shot:'doom'})
   return
  }
  if(b?.destroyed&&t-b.lostAt<90)return
  const show=(i,fighter,shot,hold,begun)=>{
   group.focus={enemy:i,fighter,shot,since:t,hold,begun,n:(f?.n??-1)+1,side:dice(t,i)<.5?-1:1,
-   h:Math.round(group.ships[i].h),rest:f?.rest??0}
+   h:Math.round(group.ships[i].h)}
+  // Look past the ship at whoever is after it.
+  const ace=shot==='last'&&craft[fighter]
+  if(ace)group.focus.h=Math.round(bearing(ace,group.ships[i])+group.focus.side*28)
  }
- // Another ship is going down. There is time to see it burn first, and never
- // straight after the last explosion.
- const settled=!f||!fit(b)||t-f.since>=110&&b.shield+b.armor>.4*(specs[b.type].shield+specs[b.type].armor)
- const dying=settled&&t>=(f?.rest??0)?group.ships.findIndex(a=>a.doom!=null&&a.doom-t>=125):-1
- if(dying>=0){
-  show(dying,f?.fighter??null,'doom',0,t)
-  group.focus.rest=t+400
+ // A ship on its last legs gets one long shot, from here to the end. The kill
+ // itself is never a reason to cut to somebody else.
+ const weak=a=>fit(a)&&!a.capital&&health(a)<crippled
+ const chasing=a=>nearest(a,craft.filter(p=>p.mode==='patrol'&&!p.battle?.disabled&&(p.intercept||p.battle)&&range(p,a)<480))
+ if(f&&b&&weak(b)&&chasing(b))f.seen=t
+ // Once it has shaken off everybody there is nothing more to wait for.
+ if(b&&weak(b)&&t-(f.seen??-1e9)<200){
+  const p=chasing(b)
+  // A long chase is worth a look over the pursuer's shoulder in between.
+  if(f.shot!=='last'){if(t-f.since>=(f.spell??45))show(f.enemy,(p??craft[f.fighter])?.i??null,'last',0,f.begun);group.focus.seen=t}
+  else if(t-f.since>450&&p&&range(p,b)<300&&situation(p,b).facing>.6){
+   show(f.enemy,p.i,'chase',0,f.begun)
+   group.focus.spell=190
+   group.focus.seen=t
+  }
   return
+ }
+ if(!f||!fit(b)||t-f.since>=80){
+  const next=group.ships.filter(a=>a!==b&&weak(a)&&chasing(a)).sort((a,b)=>health(b)-health(a))[0]
+  if(next){show(group.ships.indexOf(next),chasing(next).i,'last',0,t);group.focus.seen=t;return}
  }
  if(group.split==null||t-group.split<62||group.leaving!=null)return
  // Leave the chase when the pilot has lost the target.
  const lost=f?.shot==='chase'&&fit(b)&&t-f.since>100&&craft[f.fighter]&&situation(craft[f.fighter],b).facing<.25
  if(f&&fit(b)&&!lost&&t-f.since<f.hold)return
  const hunters=b=>craft.filter(p=>p.mode==='patrol'&&!p.battle?.disabled&&p.intercept&&group.ships[p.battle?.prey]===b)
- const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
  let best=null,score=1e9
  for(const a of group.ships)if(fit(a)&&!a.capital){
   const p=nearest(a,hunters(a)),k=health(a)+(p?range(p,a)/500:1.2)
@@ -527,6 +618,7 @@ function resolveShots(group,s,craft,emit,route){
    if(!e.hit)group.effects.push({born:s.sectorTick,to:e.to,spark:true,life:8})
    continue
   }
+  if(e.shell){airburst(group,s,craft,e);continue}
   if(!e.mounts||group.done)continue
   const key=e.target
   let b,hull
@@ -560,7 +652,7 @@ function resolveShots(group,s,craft,emit,route){
    continue
   }
   const pool=hull??b.battle??b
-  group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:42,from:e.from,launch:e.born}:
+  group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born}:
    {born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8})
   // Whoever gets hit breaks hard, unless holding a bomb run or a pursuit.
   if(b.hostile&&!b.capital&&!b.run&&b.pursuit==null&&!(b.jink>s.sectorTick-70)){
@@ -574,7 +666,7 @@ function resolveShots(group,s,craft,emit,route){
    if(b.reactor.shields<e.damage)b.heat=Math.max(b.heat,98)
    b.reactor.shields=Math.max(0,b.reactor.shields-e.damage)
    if(e.grikath!=null){
-    group.effects.push({born:s.sectorTick,to:e.to,impact:true,life:42,from:e.from,launch:e.born})
+    group.effects.push({born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born})
     emit('torpedoImpact',s.id,Math.round(b.reactor.shields))
    }
    continue
@@ -582,6 +674,7 @@ function resolveShots(group,s,craft,emit,route){
   const absorbed=e.torpedo?0:Math.min(e.damage,pool.shield)
   pool.shield-=absorbed
   pool.armor=Math.max(0,pool.armor-e.damage+absorbed)
+  if(!pool.armor&&!b.capital&&b.hostile&&spared(group,b,s.sectorTick))pool.armor=1
   if(hull&&pool.armor&&!hull.warned){hull.warned=true;emit('transportHit',s.id,b.name)}
   if(pool.armor)continue
   if(b.hostile)condemn(b,s.sectorTick)
@@ -598,7 +691,19 @@ function resolveShots(group,s,craft,emit,route){
    emit('combatDamage',b.id)
   }
  }
- if(!group.done)spotlight(group,craft,s.sectorTick)
+ if(!group.done){
+  for(const b of group.ships)if(fit(b)&&s.sectorTick>=b.fated){
+   b.shield=b.armor=0
+   condemn(b,s.sectorTick)
+  }
+  // A crippled ship trails fire while it fights on.
+  for(const b of group.ships)if(fit(b)&&!b.capital&&health(b)<crippled*.7&&(s.sectorTick+7*(b.slot??0))%7===0){
+   const n=nose(b)
+   group.effects.push({born:s.sectorTick,to:point(b).map((v,k)=>v-n[k]*b.length*.4),
+    ember:+(b.length*(.22+.2*dice(s.sectorTick,b.slot??1))).toFixed(2),life:30,duration:30})
+  }
+  spotlight(group,craft,s.sectorTick)
+ }
 }
 
 const ready=a=>a.mode==='patrol'&&a.u>1.6&&!a.fault&&!a.battle?.disabled
@@ -745,6 +850,7 @@ export function combat(s,craft,emit){
  const kills=r.kills
  resolveShots(r,s,craft,emit)
  pointDefense(s,r)
+ flakScreen(r,s,craft)
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
  const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
  const live=r.ships.filter(fit)
@@ -774,8 +880,9 @@ export function combat(s,craft,emit){
    emit('hostiles',s.id,live.length)
   }
   if(b!==s)defendBomber(r,b,a,t)
-  if(bomber||!armed(a,t)||d>(a.capital?740:450)||(!a.capital&&(a.off||!sighted(a,b,b===s?14:11))))continue
-  if(b===s)burst(r,a,s,t,a.capital?3:1.2,a,a.capital?150:volley)
+  if(a.capital){if(b===s&&d<=740)broadside(r,a,s,t,5,250);continue}
+  if(bomber||!armed(a,t)||d>450||a.off||!sighted(a,b,b===s?14:11))continue
+  if(b===s)burst(r,a,s,t,1.2,a)
   else if(b.battle)burst(r,a,b,t,guns.foe.damage,a)
  }
  const pursuers=[]
@@ -888,7 +995,7 @@ export function missionCombat(s,craft,emit){
  let group=s.skirmish
  if(group){
   resolveShots(group,s,craft,emit,r?.start===group.route?r:null)
-  if(!group.done&&group.system===s.system)pointDefense(s,group)
+  if(!group.done&&group.system===s.system){pointDefense(s,group);flakScreen(group,s,craft)}
   if(group.system!==s.system||group.done&&!group.effects.length){
    delete s.skirmish
    group=null
@@ -943,9 +1050,10 @@ export function missionCombat(s,craft,emit){
   if(a.capital)steer(a,b,t,i,false,age+24)
   else fight(a,b,t,i)
   if(!group.escort)defendBomber(group,b,a,t)
-  if(!armed(a,t)||range(a,b)>(a.capital?740:420)||!a.capital&&(a.off||!sighted(a,b,b.battle?11:14)))continue
+  if(a.capital){if(!b.battle&&range(a,b)<=740)broadside(group,a,b,t,13,250);continue}
+  if(!armed(a,t)||range(a,b)>420||a.off||!sighted(a,b,b.battle?11:14))continue
   // With no fighters to worry about they press home every run.
-  if(!b.battle)burst(group,a,b,t,a.capital?4:defenders.length?5:18,a,a.capital?75:volley)
+  if(!b.battle)burst(group,a,b,t,defenders.length?5:18,a)
   else if(!b.battle.disabled)burst(group,a,b,t,guns.foe.damage,a)
  }
  for(const a of defenders){

@@ -136,7 +136,7 @@ console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword tr
   turns=Math.max(turns,Math.abs((lead.h-initial+540)%360-180))
   for(const e of group.effects){
    if(e.blast)burst=true
-   if(!e.mounts)continue
+   if(!e.mounts||e.shell)continue
    for(const [gun] of e.mounts)seen.add(gun)
    if(!shot&&!e.enemy){
     shot=e

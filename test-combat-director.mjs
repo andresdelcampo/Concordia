@@ -243,7 +243,8 @@ for(const airborne of [false,true]){
  assert(diverted)
  if(airborne)assert(views.has('gunner')&&views.has('twin guns')&&views.has('damage'))
  assert(defendedAgainst.size>=2)
- assert(raid.ships.filter(a=>a.type==='grikath').every(a=>a.destroyed))
+ // The attack is over once each bomber is shot down or has nothing left to fire.
+ assert(raid.ships.filter(a=>a.type==='grikath').every(a=>a.destroyed||!a.run.torps))
  assert.equal(raid.kills,raid.ships.filter(a=>a.destroyed).length)
  assert([...views].some(v=>v.includes('covering Grikath')))
  assert(views.has('Carrier defense  ·  Concordia point defense'))

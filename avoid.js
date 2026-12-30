@@ -1,5 +1,6 @@
 import {screenGroup} from './campaign.js'
 import {traffic,stationReach} from './traffic.js'
+import shapes from './hull-shapes.js'
 
 // Half width, height and length of each big hull, measured on the meshes at
 // their size in the game. A superellipsoid through them stands in for the
@@ -129,6 +130,35 @@ export function skinPoint(ship,p){
  if(!size)return c
  const {depth}=inside({ship,size},p,0,[0,0,0])
  return depth<=1?p.slice():c.map((v,i)=>v+(p[i]-v)/depth)
+}
+
+// The real shape of the hull, for whatever comes down on it. Cells of a few
+// units, sampled on the model by tools/hull-scan.cjs.
+const cells={}
+function filled(shape,name,p){
+ const c=p.map((v,i)=>Math.round(v/shape.step)-shape.low[i]),[n,m,l]=shape.size
+ if(c[0]<0||c[1]<0||c[2]<0||c[0]>=n||c[1]>=m||c[2]>=l)return false
+ const bits=cells[name]??=Uint8Array.from(atob(shape.bits),c=>c.charCodeAt(0))
+ const i=c[0]+n*(c[1]+m*c[2])
+ return !!(bits[i>>3]&1<<(i&7))
+}
+// Where a round from p, aimed at the ship, meets the plating. Aft shifts the
+// aim along the hull, in fractions of its length. Hulls without a sampled
+// shape use their outline.
+export function platingPoint(ship,p,aft=0){
+ const name=ship.type&&shapes[ship.type]?ship.type:ship.kind,shape=shapes[name]
+ if(!shape)return skinPoint(ship,p)
+ const h=ship.h*rad,c=Math.cos(h),b=Math.sin(h),x=p[0]-ship.x,z=p[2]-ship.z
+ const from=[x*c+z*b,p[1]-(ship.y??0),z*c-x*b],length=shape.size[2]*shape.step
+ const far=.6*Math.hypot(...shape.size)*shape.step
+ for(const k of [aft,aft/2,0,.1,-.1,.22,-.22]){
+  const v=[-from[0],-from[1],k*length-from[2]],d=Math.max(1e-6,Math.hypot(...v)),pace=shape.step*.45
+  for(let u=Math.max(0,d-far);u<d+far*.3;u+=pace){
+   const q=from.map((a,i)=>a+v[i]/d*u)
+   if(filled(shape,name,q))return [ship.x+c*q[0]-b*q[2],(ship.y??0)+q[1],ship.z+b*q[0]+c*q[2]]
+  }
+ }
+ return skinPoint(ship,p)
 }
 export const bigHull=a=>!!(extents[a.type]??extents[a.kind])
 // Below 1, the middle of ship a is inside hull o.

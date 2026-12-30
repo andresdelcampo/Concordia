@@ -99,6 +99,24 @@ function torpedoModel(){
  return g
 }
 
+// A flak puff after the flash: ragged grey smoke that thins into specks.
+function smoke(frame){
+ const t=frame/9
+ let seed=331
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const lobes=Array.from({length:13},(_,i)=>{
+  const a=i*2.4,r=(.18+.42*t)*Math.sqrt(random())
+  return [r*Math.cos(a),r*Math.sin(a),.2+.22*random()]
+ })
+ const grey=[0x221f26,0x35313a,0x4b4650,0x676069,0x877d80]
+ return texture(64,(x,y)=>{
+  let d=0
+  for(const [u,v,r] of lobes)d=Math.max(d,1-((x-u)**2+(y-v)**2)/(r*r))
+  const n=random()
+  if(d>0&&n<d*1.8+.35-1.35*t)return grey[Math.min(4,Math.floor((d*.75+(y-x)*.12+.25*n)*5*(1-.45*t)))]
+ })
+}
+
 export function weapons(scene){
  const torpedoes=[]
  const warhead=n=>{
@@ -108,6 +126,7 @@ export function weapons(scene){
  warhead(0)
  const maps=Object.fromEntries(Object.keys(colors).map(k=>[k,sphere(k)]))
  const fire=Array.from({length:17},(_,i)=>explosion(i))
+ const puffs=Array.from({length:10},(_,i)=>smoke(i))
  // The supplied sheet packs each cel at the top left of a 144 x 100
  // cell. Anchor the expanding fire at the impact point, then let it drift.
  const sheet=new TextureLoader().load(sheetURL)
@@ -182,8 +201,17 @@ export function weapons(scene){
     draw(blasts[Math.min(16,5+Math.floor(t*12))],end,e.ember*(.8+.9*t-1.2*t*t*t))
     continue
    }
-   if(e.impact||e.stoppedBlast){
-    const t=1-e.life/(e.impact?42:48)
+   if(e.airburst){
+   // A sharp flash, then a puff of smoke that spreads and hangs.
+   const n=e.duration-e.life,u=n/e.duration
+   // Smoke right on the lens would only hide the picture.
+   if(camera&&camera.position.distanceTo(end)<e.airburst*1.3)continue
+   draw(puffs[Math.min(9,Math.floor(u*10))],end,e.airburst*(.7+.6*Math.sqrt(u)))
+   if(n<17)draw(fire[Math.min(16,n)],end,e.airburst*(.65+.55*n/17))
+   continue
+  }
+  if(e.impact||e.stoppedBlast){
+    const t=1-e.life/(e.duration??48)
     draw(blasts[Math.min(16,Math.floor(t*17))],end,e.impact?86:39)
     continue
    }

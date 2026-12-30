@@ -58,12 +58,13 @@ export function combatAudio(audio){
  function effect(e){
   if(audio.state!=='running')return
   if(e.stoppedBlast)play('explosion',.32)
+  else if(e.airburst)play('impact',.07)
   else if(e.impact)play('heavy',.36)
   else if(e.blast)play(e.blast>40?'heavy':'explosion',.46)
   else if(e.spark)play('impact',.11)
   else if(e.mounts){
    const banks=new Set(e.mounts.map(([gun])=>gun))
-   for(const gun of banks)play(gun,(e.enemy?.13:.16)/banks.size)
+   for(const gun of banks)play(gun,(e.shell?.07:e.enemy?.13:.16)/banks.size)
   }
  }
  function stop(){

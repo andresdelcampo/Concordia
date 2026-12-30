@@ -18,7 +18,7 @@ function fly(label,setup,seconds){
    const f=seen.get(g)
    for(const e of g.effects){
     if(e.stray&&e.life===e.duration)strays++
-    if(e.born!==w.tick||!e.mounts||e.defense||e.torpedo)continue
+    if(e.born!==w.tick||!e.mounts||e.defense||e.torpedo||e.shell)continue
     f.first??=w.tick;f.last=w.tick;shots++
    }
    f.done=g.kills===g.ships.length

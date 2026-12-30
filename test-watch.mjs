@@ -141,7 +141,7 @@ for(let t=0;t<600;t++){
   if(disembarking.has(a.i))continue
   const elapsed=12-a.turnaround/60
   // A pair lands side by side, so the camera may still be on the other pilot.
-  if(elapsed>=3&&elapsed<4){
+  if(elapsed>=3&&elapsed<4&&!cut.combat){
    assert([a.i,a.i^1].includes(cut.focus))
    assert.equal(cut.deck,true)
    if(!disembarking.size)assert(['land','bay'].includes(wing[a.i^1].mode))

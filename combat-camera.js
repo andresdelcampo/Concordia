@@ -111,6 +111,27 @@ function wideShot(a,b,f,t,aspect,shot){
  const out=Math.max(40,d*.9*Math.max(1,1.4/aspect)+12)
  shot(mid.clone().add(new Vector3(Math.sin(h),.3,-Math.cos(h)).multiplyScalar(out)),mid,45)
 }
+// One continuous shot of a ship's last stand: travel with it at a steady
+// bearing while it twists and turns, with its pursuer beyond it, and stay
+// through the last hit, the fire and the explosion.
+function lastShot(f,b,blast,ace,t,aspect,shot){
+ const age=(t-f.since)/60,after=blast?(blast.duration-blast.life)/60:0
+ const drift=blast?.drift?new Vector3().fromArray(blast.drift):new Vector3()
+ const v=new Vector3(b.vx??0,b.vy??0,b.vz??0)
+ const c=blast?new Vector3().fromArray(blast.to).addScaledVector(drift,after):point(b)
+ const h=(f.h+f.side*5*age)*Math.PI/180
+ const size=(long(b)*3.1+15)*Math.max(1,1.3/aspect)*(1.25-.25*MathUtils.smoothstep(age,0,2.2)+.75*(1-Math.exp(-after*1.6)))
+ const eye=c.clone().add(new Vector3(Math.sin(h),.24,-Math.cos(h)).multiplyScalar(size))
+ // The wreck brakes as it breaks up. Let the lens run on a little.
+ if(blast)eye.addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
+ const look=c.clone()
+ if(ace){
+  const hold=b.hurtAt!=null?1-MathUtils.smoothstep(t-b.hurtAt,0,70):1
+  const to=point(ace).sub(eye).normalize(),out=c.clone().sub(eye).normalize()
+  look.addScaledVector(to.clone().sub(out),size*.26*hold*MathUtils.smoothstep(to.dot(out),-.2,.5))
+ }
+ shot(eye,look,44)
+}
 // Alongside a dying ship until it goes up, then ease away on its old course.
 export function doomShot(b,blast,t,side,aspect,shot){
  const v=new Vector3(b.vx??0,b.vy??0,b.vz??0),age=(t-b.hurtAt)/60
@@ -128,7 +149,7 @@ export function doomShot(b,blast,t,side,aspect,shot){
 
 // Ride behind one torpedo until it hits or is shot down, then ease back and
 // hold on the result. The bomber and any flak pass through the same shot.
-const linger=66
+const linger=92
 function torpedoShot(m,s,craft,t,{raw:shot}){
  let run=m.torpedo
  if(run&&run.end!=null&&t-run.end>=linger||run&&!run.group.effects)run=m.torpedo=null
@@ -154,7 +175,7 @@ function torpedoShot(m,s,craft,t,{raw:shot}){
  const flown=round.duration-round.life
  const p=run.end!=null?new Vector3().fromArray(run.at):from.lerp(to,flown/round.duration)
  const clear=1-MathUtils.smoothstep(flown,6,42)
- const back=run.end==null?0:MathUtils.smoothstep(t-run.end,0,run.stopped?24:32)
+ const back=run.end==null?0:MathUtils.smoothstep(t-run.end,0,24)
  const eye=p.clone().addScaledVector(axis,-8.5-6*clear-(run.stopped?62:105)*back)
   .addScaledVector(side,1.1+10*clear+16*back).addScaledVector(up,2.9+4*clear+12*back)
  // The torpedo rides low in the frame with its target just above it.
@@ -268,19 +289,24 @@ export function combatShot(s,craft,aspect,raw){
  }
  shot.raw=raw
  const groups=[s.skirmish,s.raid].filter(g=>g?.system===s.system)
- // The end of the ship in the story comes first, once a torpedo has run its
+ // The last stand of the ship in the story comes first, once a torpedo has run its
  // course.
  const ending=()=>{
   for(const group of groups){
-   const f=group.focus,b=group.ships[f?.enemy]
-   if(f?.shot!=='doom'||!b||b.doom==null&&!b.destroyed)continue
+   // A big ship going down is the event of the battle.
+   const giant=group.ships.find(a=>a.capital&&(a.doom!=null||a.destroyed&&group.effects.some(e=>e.blast&&e.name===a.name)))
+   const f=giant?{shot:'doom',side:1}:group.focus,b=giant??group.ships[f?.enemy]
+   const last=f?.shot==='last'||f?.shot==='doom'&&f.was==='last'
+   if(!b||f.shot!=='doom'&&!last||f.shot==='doom'&&b.doom==null&&!b.destroyed)continue
    const blast=group.effects.findLast(e=>e.blast&&e.name===b.name)
    if(b.destroyed&&!blast)continue
-   doomShot(b,blast,t,f.side,aspect,shot)
+   const ace=craft[f.fighter]?.mode==='patrol'?craft[f.fighter]:null
+   if(last)lastShot(f,b,blast,ace,t,aspect,shot)
+   else doomShot(b,blast,t,f.side,aspect,shot)
    const route=group===s.skirmish?s.routes?.find(r=>r.start===group.route):null
    const caption=group.escort?'Convoy defense':group===s.skirmish?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
-   return {combat:true,focus:-1,escort:caption+'  ·  '+b.name.split(' / ')[0]+(blast?' destroyed':' hit'),
-    ...blast?{destruction:true}:{dying:true}}
+   return {combat:true,focus:-1,escort:caption+'  ·  '+b.name.split(' / ')[0]+(blast?' destroyed':b.doom!=null?' hit':''),shot:last?'last':'doom',
+    ...blast?{destruction:true}:b.doom!=null?{dying:true}:{}}
   }
  }
  const riding=m.torpedo&&torpedoShot(m,s,craft,t,shot)
@@ -371,7 +397,7 @@ export function combatShot(s,craft,aspect,raw){
   }
   // Then the story of one fight.
   const f=group.focus,foe=group.ships[f?.enemy]
-  if(foe&&!foe.gone&&f.shot!=='doom'){
+  if(foe&&!foe.gone&&f.shot!=='doom'&&f.shot!=='last'){
    const ace=craft[f.fighter]?.mode==='patrol'?craft[f.fighter]:null
    const other=ace??transport??s
    const who=ace?names[ace.i>>1]+' flight':foe.name.split(' / ')[0]

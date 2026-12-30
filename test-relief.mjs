@@ -107,8 +107,9 @@ while(convoyStage(s).age<convoyStage(s).leave-2){
  assert.equal(outbound(s),escort)
  for(const j of [0,1]){
   const a=craft[escort.team*2+j],b=traffic(s)[1+j]
-  // Fighters circle at minimum speed while the transports are stationary.
-  const limit=convoyStage(s).stage==='docked'?230:200
+  // Fighters circle at minimum speed while the transports are stationary, and
+  // may still be on their way back from a fight.
+  const limit=convoyStage(s).stage==='docked'?270:200
   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<limit)
  }
  wait(1)
