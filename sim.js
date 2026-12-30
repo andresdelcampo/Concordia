@@ -1,4 +1,5 @@
-import {combat,missionCombat,spawnKilrathi} from './combat.js'
+import {coordinateStrike} from './strike.js'
+import {flyStrike,combat,missionCombat,spawnKilrathi} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
 import {systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
@@ -215,12 +216,15 @@ export function step(w,notify){
   const craft=complement(w,s.id)
   s.sectorTick=w.tick
   if(s.model===1)coordinate(s,craft,w.tick,assign,emit)
-  directWatch(s,craft,w.tick,assign,emit,crewFlight)
+  if(s.model===1)coordinateStrike(s,craft,assign,emit)
+  if(!s.strike)directWatch(s,craft,w.tick,assign,emit,crewFlight)
   flyCarrier(s,craft,1/hz,emit)
   flyEscorts(s,1/hz)
   if(s.model===1){
    combat(s,craft,emit)
    missionCombat(s,craft,emit)
+   const strike=s.skirmish?.strike?s.skirmish:s.raid?.strike?s.raid:null
+   if(s.strike&&strike&&!strike.done)flyStrike(s,craft,strike,emit)
    for(const a of craft)if(!routeFor(s,a)&&a.battle?.disabled&&a.mission==='patrol'&&a.mode==='patrol'){
     // Keep the watch covered while an early relief pair launches.
     if(s.watch)s.watch.due=w.tick

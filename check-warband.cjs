@@ -1,4 +1,4 @@
-// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3 | nav | convoy | spawn] [flags]
+// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3 | nav | convoy | spawn | strike] [flags]
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
@@ -8,12 +8,17 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
  const {cycle,raiders}=await import('./warband.js')
  // Start from a save with the chosen warband passing Concordia.
  const world=fresh()
- const spawn=band==='spawn'
- world.tick=mission||spawn?0:Number(band)*cycle*60
- if(!spawn)command(world,'cv',{type:band==='nav'?'navPatrol':band==='convoy'?'fleet':'patrol',value:band==='convoy'?true:undefined})
+ const spawn=band==='spawn',strike=band==='strike'
+ world.tick=mission||spawn||strike?0:Number(band)*cycle*60
+ if(strike){
+  world.ships[0].spawnIndex=1
+  command(world,'cv',{type:'spawnKilrathi'})
+  for(let i=0;i<60*90&&!world.ships.some(a=>a.run?.lock>=30);i++)step(world)
+  assert(world.ships.some(a=>a.run?.lock>=30))
+ }else if(!spawn)command(world,'cv',{type:band==='nav'?'navPatrol':band==='convoy'?'fleet':'patrol',value:band==='convoy'?true:undefined})
  const battle=()=>mission?world.ships[0].skirmish:world.ships[0].raid
- for(let t=0;!spawn&&t<220*60&&!battle()?.effects.length;t++)step(world)
- if(!spawn)assert(battle()?.effects.length)
+ for(let t=0;!spawn&&!strike&&t<220*60&&!battle()?.effects.length;t++)step(world)
+ if(!spawn&&!strike)assert(battle()?.effects.length)
  const ships=raiders(world.ships[0]),save=JSON.stringify(world)
  const browser=await chromium.launch({channel:'chrome',args:process.argv.slice(3).filter(arg=>arg!=='--engagement')})
  try{
@@ -42,6 +47,16 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
   await page.keyboard.press('h')
   if(spawn)await page.keyboard.press('Shift+k')
   else await click('director')
+  if(strike){
+   await shot('lock')
+   await click('pause')
+   await page.waitForFunction(()=>document.querySelector('#location').textContent.includes('Torpedo away'),null,{timeout:60000})
+   await click('pause')
+   await shot('release')
+   assert.deepEqual(errors,[])
+   console.log('Broadsword torpedo camera passed')
+   return
+  }
   await page.waitForFunction(text=>document.querySelector('#location').textContent.includes(text),
    band==='nav'?'Nav 1 intercept':band==='convoy'?'Convoy defense':'Carrier defense',{timeout:15000})
   await shot('director')

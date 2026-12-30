@@ -175,7 +175,7 @@ export function combat(s,craft,emit){
  }
  if(s.raid?.spawnTick!=null){
   const r=s.raid
-  if(raidAge(s,r)>=62||r.kills===r.ships.length&&!r.effects.length)delete s.raid
+  if(!r.effects.length&&(!r.strike&&raidAge(s,r)>=62||r.kills===r.ships.length))delete s.raid
  }
  if(s.raid?.spawnTick==null){
   if(seconds<0||seconds-n*cycle>=stays){delete s.raid;return}
@@ -191,7 +191,7 @@ export function combat(s,craft,emit){
  const kills=r.kills
  resolveShots(r,s,craft,emit)
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
- const wing=craft.filter(a=>a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
+ const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
  const live=r.ships.filter(a=>!a.destroyed)
  if(!live.length)return
  if(!r.warned&&age<25){
@@ -199,9 +199,11 @@ export function combat(s,craft,emit){
   emit('raidWarning',s.id)
  }
  const withdraw=withdrawing(r,age)
+ const defenders=r.strike?[...wing,...s.strike.members.map(i=>craft[i]).filter(ready)]:wing
+ const available=defenders.filter(f=>!f.battle?.disabled)
  for(const [i,a] of r.ships.entries()){
   if(a.destroyed)continue
-  const defender=nearest(a,wing.filter(f=>!f.battle?.disabled))
+  const defender=nearest(a,available)
   const b=!a.capital&&a.type!=='grikath'&&defender&&range(a,defender)<1050?defender:s
   steer(a,b,t,i,withdraw,age)
   if(jumpPose(a,age).gone||withdraw)continue
@@ -339,13 +341,68 @@ export function missionCombat(s,craft,emit){
   hit(group,a,b,t,torp?450:group.escort?40:20,torp)
   a.battle.cool=t+(torp?240:group.escort?21:15)
  }
- if(group.kills===group.ships.length||age>=(group.escort?30:20)){
+ if(group.kills===group.ships.length||!group.strike&&age>=(group.escort?30:20)){
   group.done=true
   for(const a of group.ships)a.gone=true
   if(active){
    r.fighting=false
    r.withdrawn=(r.withdrawn??0)+group.ships.length-group.kills
    emit('missionClear',flight[0].id,r.kills??0)
+  }
+ }
+}
+// Line up outside the hull, hold a steady nose-on lock, then break away
+// before turning back for a fresh pass. Guidance ends at weapon release.
+export function flyStrike(s,craft,group,emit){
+ const t=s.sectorTick
+ const live=group.ships.filter(a=>!a.gone)
+ const target=live.find(a=>a.capital)
+ if(!target)return
+ const members=s.strike.members.map(i=>craft[i]).filter(a=>ready(a)&&a.mission==='patrol')
+ const bombers=members.filter(a=>a.type===4)
+ for(const a of members){
+  const state=arm(a)
+  const bomber=a.type===4
+  const lead=bombers.length?bombers[a.i%bombers.length]:null
+  const threat=!bomber&&nearest(lead??a,live.filter(b=>!b.capital))
+  const b=bomber?target:threat&&(!lead||range(lead,threat)<850)?threat:lead??target
+  const d=range(a,b)
+  const side=a.i%2?1:-1
+  const approach=(x,y,z,speed)=>{
+   const scale=speed/Math.max(1,Math.hypot(x,y,z))
+   a.intercept=[x*scale-s.vx,y*scale,z*scale-s.vz]
+  }
+  if(!bomber){
+   const follow=b===lead
+   approach(b.x-a.x+(follow?side*85:0),b.y-a.y+(follow?30:0),b.z-a.z,follow&&d<160?70:130)
+   if(b===threat&&state.cool<=t&&d<470&&Math.abs(turn(a,b))<23){
+    hit(group,a,b,t,24)
+    state.cool=t+30
+   }
+   continue
+  }
+  const index=group.ships.indexOf(b)
+  if(a.run?.target!==index)a.run={target:index,lock:0}
+  const run=a.run
+  if(run.breaking&&d>740)run.breaking=false
+  if(d<260)run.breaking=true
+  if(run.breaking||!state.torps){
+   run.lock=0
+   approach(a.x-b.x+side*220,a.y-b.y+120,a.z-b.z,126)
+   continue
+  }
+  const leadTime=Math.min(2,d/380)
+  approach(b.x-a.x+b.vx*leadTime,b.y-a.y,b.z-a.z+b.vz*leadTime,d>820?126:64)
+  const aligned=Math.abs(turn(a,b))<16&&Math.abs(a.y-b.y)<d*.3
+  run.lock=d<950&&aligned?run.lock+1:0
+  if(run.lock>=90&&d<=540&&t>=state.cool){
+   hit(group,a,b,t,450,true)
+   group.effects.at(-1).bomber=a.i
+   state.torps--
+   state.cool=t+240
+   run.breaking=true
+   run.lock=0
+   emit('torpedoAway',a.id,b.name)
   }
  }
 }

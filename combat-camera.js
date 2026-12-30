@@ -59,6 +59,42 @@ function frame(front,back,size,side,aspect,shot){
  shot(eye,target,fov)
 }
 
+function strikeShot(s,craft,group,aspect,shot){
+ const target=group.ships.find(a=>a.capital&&!a.gone)
+ if(!target||!s.strike)return
+ const cut=(a,title)=>({focus:a.i,combat:true,strike:true,escort:title+'  ·  '+target.name.split(' / ')[0]})
+ const torpedo=group.effects.find(e=>e.bomber!=null)
+ if(torpedo){
+  const a=craft[torpedo.bomber],h=torpedo.h*Math.PI/180
+  const p=new Vector3().fromArray(torpedo.from).lerp(new Vector3().fromArray(torpedo.to),1-torpedo.life/torpedo.duration)
+  const eye=p.clone().add(new Vector3(15*Math.cos(h)-26*Math.sin(h),8,15*Math.sin(h)+26*Math.cos(h)))
+  shot(eye,p.lerp(point(group.ships[torpedo.target]),.08),45)
+  return cut(a,'Torpedo away')
+ }
+ const bombers=s.strike.bombers.map(i=>craft[i]).filter(a=>a.mission==='patrol')
+ const active=bombers.find(a=>a.mode==='launch')
+ if(active){
+  // Let the normal deck sequence handle taxi and catapult clearance.
+  return
+ }
+ const flying=bombers.filter(a=>a.mode==='patrol'&&!a.battle?.disabled)
+ const a=flying.sort((a,b)=>(b.run?.lock??0)-(a.run?.lock??0)||
+  Number(!!a.run?.breaking)-Number(!!b.run?.breaking)||distance(a,target)-distance(b,target))[0]
+ if(!a)return
+ if(a.run?.breaking){
+  const h=a.h*Math.PI/180,center=point(a)
+  shot(center.clone().add(new Vector3(23*Math.cos(h),8,23*Math.sin(h))),center,42)
+  return cut(a,'Broadsword breakaway')
+ }
+ const escort=s.strike.members.map(i=>craft[i]).find(f=>f.type!==4&&f.mode==='patrol'&&distance(f,a)<240)
+ if(escort&&!a.run?.lock&&Math.floor((s.sectorTick-s.strike.start)/180)%3===1){
+  frame(escort,a,9,1,aspect,shot)
+  return cut(escort,'Fighter escort')
+ }
+ frame(a,target,12,1,aspect,shot)
+ return cut(a,a.run?.lock?'Torpedo lock '+Math.min(100,Math.floor(a.run.lock*100/90))+'%':'Broadsword attack run')
+}
+
 // All timing comes from the fixed-tick encounter, so a pause, a reload or
 // switching away from Director cannot reset the cut or consume a sim event.
 export function combatShot(s,craft,aspect,shot){
@@ -71,6 +107,11 @@ export function combatShot(s,craft,aspect,shot){
   const blast=group.effects.findLast(e=>e.blast)
   const live=group.ships.filter(a=>!a.gone)
   if(!live.length&&!blast)continue
+  if(group.strike&&!blast){
+   const attack=strikeShot(s,craft,group,aspect,shot)
+   if(attack)return attack
+   if(s.strike?.bombers.some(i=>craft[i].mode==='launch'))return
+  }
   if(!mission){
    if(withdrawing(group,raidAge(s,group))&&!blast)continue
    if(group.pilot==null&&elapsed>3&&!blast&&!live.some(a=>distance(a,s)<1250))continue

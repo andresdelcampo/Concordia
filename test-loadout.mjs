@@ -26,7 +26,13 @@ function inventory(w){
  const o=ops(w),plan=expected[o.loadout]
  const aboard=[...wing(w).map(a=>a.frame),...o.storage,o.move?.frame].filter(Boolean)
  assert.equal(aboard.length,12)
- assert.deepEqual(tally(aboard.map(f=>f.type)),plan.aboard)
+ const assigned=[...plan.aboard]
+ for(const a of wing(w))if(a.stowed){
+  assert.equal(a.type,4)
+  assigned[o.hold.find(f=>f.id===a.stowed).type]--
+  assigned[4]++
+ }
+ assert.deepEqual(tally(aboard.map(f=>f.type)),assigned)
  const all=[...aboard,...o.hold]
  assert.deepEqual(tally(all.map(f=>f.type)),[4,4,4,0,4,4])
  assert.equal(new Set(all.map(f=>f.id)).size,all.length)

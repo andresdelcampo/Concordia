@@ -18,7 +18,7 @@ import {jumpTime} from './traffic.js'
  assert(spawn())
  assert.deepEqual(carrier.raid.ships.map(a=>a.type),warbands[3])
  assert(carrier.raid.ships.every(a=>Math.hypot(a.x-carrier.x,a.z-carrier.z)<1200))
- advance(world,39)
+ advance(world,95)
  assert.equal(carrier.raid,scheduled)
 }
 {
@@ -79,15 +79,18 @@ assert.equal(s.raid.kills,3)
 assert.equal(raiders(s).length,0)
 advance(w,stays)
 assert(!s.raid||s.raid.n===1)
-// Gwynedd slot 6, Nav 2. A Rapier pair cannot pierce phase shields.
+// Gwynedd slot 6, Nav 2. Rapiers require bomber support against phase shields.
 for(const pair of [0,1]){
  const strike=fresh()
  strike.tick=3*cycle*60
  assert(command(strike,'cv',{type:'launchPair',value:pair}))
- advance(strike,135)
+ const events=[]
+ advance(strike,135,1,e=>events.push(e.type))
  const cruiser=strike.ships[0].raid.ships[0]
  assert.equal(cruiser.type,'fralthra')
- assert.equal(cruiser.armor,pair?0:850)
+ assert(events.includes('scramble'))
+ if(!pair)assert(events.includes('torpedoAway'))
+ assert.equal(cruiser.armor,0)
 }
 const j=fresh()
 assert(command(j,'cv',{type:'loadout',value:'strike'}))

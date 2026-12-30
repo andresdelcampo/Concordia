@@ -1,0 +1,76 @@
+import {pair,ready} from './patrol.js'
+import {routeFor} from './missions.js'
+import {crewFlight} from './command-watch.js'
+import {history} from './storage.js'
+import {detection} from './reactor.js'
+import {raidAge,withdrawing} from './warband.js'
+
+// A temporary deck assignment exchanges real serial numbers with the hold.
+// Leave the selected loadout and every other flight's posts intact.
+function exchange(s,a,index){
+ const frame=s.ops.hold[index]
+ s.ops.hold[index]=a.frame
+ a.frame.location='hold'
+ a.frame.status='Stored'
+ a.frame=frame
+ a.type=frame.type
+ frame.location='stand/'+a.stand
+ frame.status='Ready'
+ a.pilot.assignment=frame.id
+ history(a.pilot,{tick:s.sectorTick,assigned:frame.id})
+}
+
+const strikeGroup=s=>[s.skirmish,s.raid].find(g=>g?.strike&&!g.done)
+export function coordinateStrike(s,craft,assign,emit){
+ const t=s.sectorTick
+ for(const a of craft)if(a.stowed&&ready(a)&&!a.deck.prep&&a.mission==='recover'){
+  exchange(s,a,s.ops.hold.findIndex(f=>f.id===a.stowed))
+  delete a.stowed
+ }
+ const active=s.strike
+ if(active){
+  const g=strikeGroup(s)
+  const bombers=active.bombers.map(i=>craft[i])
+  if(!s.jump&&g&&t-active.start<90*60&&g.ships.some(a=>a.capital&&!a.gone)&&
+     (g.effects.some(e=>e.bomber!=null)||
+      bombers.some(a=>a.mission==='patrol'&&!a.fault&&!a.battle?.disabled&&(a.battle?.torps??4)>0)))return
+  for(const i of active.launched)assign(craft[i],'recover')
+  for(const i of active.members)delete craft[i].run
+  if(g){delete g.strike;g.strikeEnded=true}
+  delete s.strike
+  return
+ }
+ if(s.jump||s.ops.incident||s.ops.move)return
+ const g=[s.skirmish,s.raid].find(g=>g&&!g.done&&!g.strikeEnded&&
+  (g===s.skirmish||!withdrawing(g,raidAge(s,g)))&&g.ships.some(a=>a.capital&&!a.gone&&
+   (a.local||g.spawnTick!=null||Math.hypot(a.x-s.x,a.z-s.z)<=detection(s))))
+ if(!g)return
+ const idle=a=>ready(a)&&!a.deck.prep&&a.mission==='recover'&&a.frame.id!==s.command?.repair
+ const teams=[0,1,2].map(n=>pair(craft,n)).filter(team=>team.every(a=>!routeFor(s,a)&&
+  (idle(a)||a.mission==='patrol'&&!a.fault&&!a.battle?.disabled&&a.mode!=='away'&&a.frame)))
+ let flights=teams.filter(team=>team.some(a=>a.type===4)).slice(0,2)
+ const borrow=!flights.length&&s.ops.loadout==='standard'
+ if(borrow){
+  const idlePair=teams.findLast(team=>team.every(idle))
+  if(!idlePair||s.ops.hold.filter(f=>f.type===4&&f.condition>=80).length<2)return
+  flights=[idlePair]
+ }
+ if(!flights.length)return
+ if(flights.length===1){
+  const cover=teams.find(team=>team!==flights[0]&&team.every(a=>a.mission==='patrol'))??
+   teams.find(team=>team!==flights[0])
+  if(!cover)return
+  flights.push(cover)
+ }
+ for(const team of flights)if(team.every(idle)&&!crewFlight(s,craft,[team[0].i>>1],t,'defense'))return
+ if(borrow)for(const a of flights[0]){
+  a.stowed=a.frame.id
+  exchange(s,a,s.ops.hold.findIndex(f=>f.type===4&&f.condition>=80))
+ }
+ const members=flights.flat(),launched=members.filter(idle)
+ for(const a of launched)assign(a,'patrol')
+ g.strike=true
+ s.strike={start:t,members:members.map(a=>a.i),launched:launched.map(a=>a.i),
+  bombers:members.filter(a=>a.type===4).map(a=>a.i)}
+ emit('scramble',s.id)
+}

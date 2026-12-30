@@ -20,7 +20,7 @@ const byId=Object.fromEntries(Object.keys(kilrathi).map(k=>[specs[k].id,k]))
 const series=[[1,12],[2],[3,9],[5],[4,10],[6,11]]
 const pools=series.map(list=>encounters.filter(([m])=>list.includes(m>>2)))
 export const warbands=encounters.map(([, ,ids])=>ids.map(id=>byId[id]))
-export const withdrawing=(r,age)=>r.spawnTick!=null?age>54:age>110
+export const withdrawing=(r,age)=>r.strike?false:r.spawnTick!=null?age>54:age>110
 export const raidAge=(s,r)=>r.spawnTick==null?s.sectorTick/60-arrives-r.n*cycle:24+((s.sectorTick??0)-r.spawnTick)/60
 
 // Shift+K samples whole encounter records. Repeated compositions across

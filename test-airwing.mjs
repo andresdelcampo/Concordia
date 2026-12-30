@@ -140,8 +140,9 @@ for(let i=0;i<3600*60;i++){
  if(established)assert(flights.filter(a=>a.mode==='patrol').length>=2)
  if(i%1301===0)copy(watch)
 }
-// The two off-plan fighters stay in storage throughout the watch.
-assert.equal(tails.size,10)
+// Ten rotating watch aircraft plus a pair of Broadswords from the hold.
+assert.equal(tails.size,12)
+assert.equal([...tails].filter(id=>watch.ships[0].ops.hold.some(f=>f.id===id&&f.type===4)).length,2)
 assert.deepEqual(racks,new Set([0,2,4,5,6,7]))
 assert.deepEqual([1,3].map(i=>watch.ships[0].ops.storage[i].type),[4,5])
 console.log('Airframe exchange, crew duty, lift paths, service, v5 emergency migration and replay passed')

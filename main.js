@@ -119,6 +119,8 @@ function onEvent(event){
  if(type==='transportHit')return announce(relay+' / Taking fire')
  if(type==='transportLost')return announce(relay+' destroyed / Escort failed')
  if(type==='missionClear')return announce('Area clear / '+relay+' kills this sortie')
+ if(type==='scramble')return announce('Scramble Broadswords / Fighter escort assigned')
+ if(type==='torpedoAway')return announce('Torpedo away / '+relay)
  if(type==='raidWarning')return announce('Inbound Kilrathi raid / '+(deployed(craft)?'Flight ops alerted':'P for carrier defence'))
  if(type==='hostiles')return announce('Red alert / '+relay+' Kilrathi contacts')
  if(type==='combatKill')return announce(relay?'Kill confirmed / '+relay+' hostiles remaining':'Kilrathi group destroyed')
@@ -1089,6 +1091,7 @@ function positionModels(){
  const p=ship.g.position.set(s.x,0,s.z)
  ship.g.rotation.y=-s.h*rad
  light.target.position.copy(p);light.position.copy(p).add(new V(-495,292,-236))
+ if(wing.some((m,i)=>m.userData.type!==craft[i].type))assignDeck()
  wing.forEach((m,i)=>{
   const a=craft[i]
   m.visible=!!a.frame&&!a.away

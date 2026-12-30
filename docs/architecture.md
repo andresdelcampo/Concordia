@@ -77,6 +77,8 @@ Run `python tools/wc2_encounters.py "<GAMEDAT>" > wc2-data.js` in a UTF-8 shell 
 
 `warband.js` cycles through each system’s matching series every 400 seconds, starting at 20 seconds. Pembroke uses Novaya Kiev. Enigma and K’Tithrak Mang are absent from this sector. Each carrier stores the current raid and the other visited systems’ outcomes until the cycle changes. Off-system combat pauses. Surviving ships withdraw after 110 seconds and leave the simulation after 340. Only jump-capable hulls receive jump poses.
 
+`strike.js` coordinates a single anti-ship flight package across carrier raids and mission encounters. It borrows Broadswords by serial number from the hold for a standard deck. The displaced frame stays in the hold until that pilot post is ready again. The flight uses the normal launch queue, and only posts launched for the strike receive recovery orders from it. `node check-warband.cjs strike` starts offline Chrome at a saved lock and follows the release.
+
 `combat.js` handles targeting, damage and transient weapon effects at 60 Hz. `flight.js` uses intercept vectors within normal flight constraints. Return orders take precedence. Run `node test-warband.mjs` and, after a build, `node check-warband.cjs 0` for the offline camera check.
 
 The simulation timestamps combat effects. The optional effect callback on advance delivers new sounds even for a projectile that expires between frames. The mixer in combat-audio.js synthesizes short FM and noise samples per weapon bank. Mute and pause stop active voices. Destroyed hulls leave targeting immediately, but the renderer keeps a tumbling hull for the first part of the 96-tick breakup.

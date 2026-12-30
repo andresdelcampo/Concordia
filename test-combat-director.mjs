@@ -74,3 +74,43 @@ for(const type of ['patrol','navPatrol','fleet']){
  assert(g.exchange,type)
  console.log('Shortcut capital group and live engagement passed',type)
 }
+{
+ const w=fresh(),s=w.ships[0],craft=complement(w,s.id)
+ const frames=craft.map(a=>a.frame.id)
+ s.spawnIndex=1
+ assert(command(w,'cv',{type:'spawnKilrathi'}))
+ const group=s.raid,cruiser=group.ships[0]
+ step(w)
+ assert.equal(s.strike.bombers.length,2)
+ assert.equal(s.strike.members.filter(i=>craft[i].type!==4).length,2)
+ const fired=new Set(),views=new Set()
+ let replay
+ for(let i=0;i<60*95;i++){
+  step(w)
+  const cut=render(w)
+  if(cut.strike)views.add(cut.escort.split('  ·')[0].split(' lock')[0])
+  for(const round of group.effects)if(round.bomber!=null){
+   assert(round.torpedo&&craft[round.bomber].type===4)
+   assert(craft[round.bomber].run.breaking)
+   fired.add(round.born)
+   if(!replay){
+    replay=restore(JSON.stringify(w))
+    assert.deepEqual(render(replay),cut)
+   }
+  }
+  if(replay)step(replay)
+  if(cruiser.destroyed){
+   assert(cut.destruction&&cut.escort.includes('Fralthra'))
+   break
+  }
+ }
+ assert(cruiser.destroyed&&fired.size>=2)
+ assert(views.has('Torpedo')&&views.has('Torpedo away')&&views.has('Broadsword breakaway'))
+ step(w)
+ assert.deepEqual(replay,w)
+ for(let i=0;i<60*105&&craft.some(a=>a.stowed||a.mode!=='bay');i++)step(w)
+ assert.deepEqual(craft.map(a=>a.frame.id),frames)
+ assert(!s.strike)
+ restore(JSON.stringify(w))
+ console.log('Broadsword scramble, torpedo camera, cruiser kill, replay and deck restoration passed')
+}

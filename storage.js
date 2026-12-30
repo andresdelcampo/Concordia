@@ -67,7 +67,7 @@ export function stockConcordia(s){
 export function configure(s,craft,tick,value){
  const o=s.ops
  if(s.model!==1||typeof value!=='string'||!Object.hasOwn(loadouts,value)||s.watch||o.incident||o.move||
-  craft.some(a=>a.mode!=='bay'||a.mission!=='recover'||!a.frame||a.fault||a.turnaround||a.deck.prep||!a.pilot.available)||
+  craft.some(a=>a.stowed||a.mode!=='bay'||a.mission!=='recover'||!a.frame||a.fault||a.turnaround||a.deck.prep||!a.pilot.available)||
   o.storage.some(f=>f&&(f.travel||f.status!=='Ready')))return false
  if(o.loadout===value&&!craft.every(a=>a.type===a.i%3))return true
  const {types,stands}=loadouts[value]
@@ -168,7 +168,11 @@ export function checkInventory(s,craft,ids,pilots){
  const plan=loadouts[loadout],standard=loadout==='standard'
  const aboard=[...new Set(plan.types)]
  // Standard flights may exchange types. Their stands accept the original fittings.
- const fits=a=>standard?[a.stand%3,[0,1,0,2,1,2][a.stand]].includes(a.type):
+ const borrowed=craft.filter(a=>a.stowed)
+ const parked=a=>hold.find(f=>f.id===a.stowed)
+ if(borrowed.some(a=>!standard||a.type!==4||!parked(a)||parked(a).type===4)||
+    new Set(borrowed.map(a=>a.stowed)).size!==borrowed.length)throw Error('Invalid strike assignment')
+ const fits=a=>standard?[a.stand%3,[0,1,0,2,1,2][a.stand]].includes(a.stowed?parked(a).type:a.type):
   a.type===plan.types[a.i]&&a.type===plan.types[plan.stands.indexOf(a.stand)]
  const valid=f=>f&&typeof f.id==='string'&&f.id&&[0,1,2,4,5].includes(f.type)&&
   Number.isInteger(f.travel)&&f.travel>=0&&f.travel<=travelTicks&&Number.isInteger(f.condition)&&
@@ -186,12 +190,13 @@ export function checkInventory(s,craft,ids,pilots){
    m.rack!==(m.inbound?e.source:e.destination)||storage[m.rack]||!Number.isInteger(m.elapsed)||
    m.elapsed<0||m.elapsed>=legTicks)))throw Error('Invalid storage')
  const all=[...storage,...craft.map(a=>a.frame),m?.frame].filter(Boolean)
- const legacy=aboard.every(type=>all.filter(f=>f.type===type).length===4)
+ const legacy=!borrowed.length&&aboard.every(type=>all.filter(f=>f.type===type).length===4)
  if(storage.some((f,i)=>f&&f.location!=='rack/'+i)||
     all.length!==12||!all.every(valid))throw Error('Invalid airframes')
  if((hold.length||!standard||!legacy)&&(hold.length!==8||!hold.every(f=>valid(f)&&f.location==='hold'&&f.status==='Stored'&&!f.travel)))throw Error('Invalid hold')
  for(const type of [0,1,2,4,5]){
-  const expected=legacy?(aboard.includes(type)?4:0):plan.types.filter(t=>t===type).length+(type===0?2:1)
+  const expected=legacy?(aboard.includes(type)?4:0):plan.types.filter(t=>t===type).length+(type===0?2:1)+
+   borrowed.filter(a=>a.type===type).length-borrowed.filter(a=>parked(a).type===type).length
   if(all.filter(f=>f.type===type).length!==expected||
    (hold.length&&hold.filter(f=>f.type===type).length!==4-expected))throw Error('Invalid complement')
  }
