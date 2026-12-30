@@ -1,4 +1,4 @@
-import {arrives,cycle,stays,withdrawing,raidAge,spawnRaid,shortcutGroup,jumpPose,missionGroup} from './warband.js'
+import {arrives,cycle,stays,withdrawing,raidAge,spawnRaid,withBomberCover,shortcutGroup,jumpPose,missionGroup} from './warband.js'
 import {specs} from './wc2-data.js'
 import {traffic,convoyStage,transportHulls} from './traffic.js'
 import {systemOf} from './systems.js'
@@ -217,6 +217,7 @@ function resolveShots(group,s,craft,emit,route){
   if(miss>(hull||b.reactor||b.capital?85:13))continue
   if(b.run&&!b.run.breaking&&(b.hostile?e.fromFighter:e.enemy))b.run.lock=0
   if(b.hostile&&b.pursuit!=null&&e.cover)b.evadeUntil=s.sectorTick+90
+  if(e.screenFire!=null)(group.counterfire??={})[b.i]={enemy:e.screenFire,until:s.sectorTick+90}
   const pool=hull??b.battle??b
   group.effects.push({born:s.sectorTick,to:point(b),spark:true,life:8})
   if(b.reactor){
@@ -282,7 +283,7 @@ export function spawnKilrathi(s,tick,craft){
  const origin=wing.length?wing[(s.spawnIndex??0)%wing.length]:s
  // Park a distant scheduled raid until the shortcut encounter clears.
  if(r)s.raids.records[s.system]=r
- const group=s.raid=shortcutGroup(s,tick,origin)
+ const group=s.raid=withBomberCover(s,shortcutGroup(s,tick,origin))
  group.warned=true
  if(origin!==s){
   group.pilot=origin.i
@@ -297,7 +298,7 @@ export function spawnKilrathi(s,tick,craft){
 // the screen when the bombers approach.
 function capitalScreen(s,craft,group,age){
  const capital=group.ships.find(a=>a.capital&&!a.gone)
- const fighters=group.ships.filter(a=>!a.capital&&a.type!=='grikath'&&!a.gone)
+ const fighters=group.ships.filter(a=>!a.capital&&a.type!=='grikath'&&!a.screenSide&&!a.gone)
  const handled=new Set()
  const previous=group.duel
  delete group.duel
@@ -331,6 +332,43 @@ function capitalScreen(s,craft,group,age){
   }
  }
  return handled
+}
+
+// Fly ahead of the bomber pair and engage the fighters actually chasing
+// them. If a burst hits, the interceptor turns to defend itself briefly.
+function coverGrikaths(s,r,live,pursuers,age,withdraw){
+ const t=s.sectorTick,previous=r.screenFight
+ delete r.screenFight
+ const bombers=live.filter(a=>a.type==='grikath'&&a.run?.torps!==0)
+ const assigned=new Set()
+ for(const a of live){
+  if(!a.screenSide)continue
+  const i=r.ships.indexOf(a)
+  if(withdraw||!bombers.length){
+   steer(a,s,t,i,true,age,true)
+   continue
+  }
+  const lead=bombers[a.screenSide<0?0:bombers.length-1]
+  const threats=pursuers.filter(p=>range(p.pilot,p.bomber)<1100&&range(a,p.pilot)<1400)
+  const threat=threats.find(p=>p.bomber===lead&&!assigned.has(p.pilot))??
+   threats.find(p=>!assigned.has(p.pilot))??threats[0]
+  if(!threat){
+   const h=lead.h*rad,side=a.screenSide*110
+   const station={x:lead.x+side*Math.cos(h)+150*Math.sin(h),y:lead.y+40,
+    z:lead.z+side*Math.sin(h)-150*Math.cos(h)}
+   steer(a,station,t,i,false,age,true)
+   continue
+  }
+  const {pilot,bomber}=threat
+  assigned.add(pilot)
+  if(!r.screenFight)r.screenFight={escort:i,pilot:pilot.i,bomber:r.ships.indexOf(bomber),since:previous?.since??t}
+  const look=Math.min(.8,range(a,pilot)/500)
+  steer(a,{x:pilot.x+look*pilot.vx,y:pilot.y+look*pilot.vy,z:pilot.z+look*pilot.vz},t,i,false,age)
+  if(t<a.cool||range(a,pilot)>470||Math.abs(turn(a,pilot))>23)continue
+  hit(r,a,pilot,t,12)
+  r.effects.at(-1).screenFire=i
+  a.cool=t+45
+ }
 }
 
 export function combat(s,craft,emit){
@@ -374,7 +412,7 @@ export function combat(s,craft,emit){
  const available=defenders.filter(f=>!f.battle?.disabled)
  const guards=!withdraw&&capitalScreen(s,craft,r,age)
  for(const [i,a] of r.ships.entries()){
-  if(a.destroyed||guards&&guards.has(a))continue
+  if(a.destroyed||a.screenSide||guards&&guards.has(a))continue
   const defender=nearest(a,available)
   const bomber=a.type==='grikath'
   const b=!a.capital&&!bomber&&defender&&range(a,defender)<1050?defender:s
@@ -395,14 +433,18 @@ export function combat(s,craft,emit){
    a.cool=t+60
   }
  }
+ const pursuers=[]
  for(const a of wing){
   const state=arm(a)
   if(state.disabled||withdraw)continue
   const targets=live.filter(b=>!jumpPose(b,age).gone&&(!protectedHull(b)||state.torps))
   const inbound=targets.filter(b=>b.run&&!b.run.breaking&&range(b,s)<1450)
-  const b=nearest(s,inbound)??nearest(a,targets.filter(b=>!b.capital))??nearest(a,targets)
+  const response=r.counterfire?.[a.i]
+  const attacker=response?.until>t?r.ships[response.enemy]:null
+  const b=attacker&&!attacker.gone?attacker:nearest(s,inbound)??nearest(a,targets.filter(b=>!b.capital))??nearest(a,targets)
   if(!b||r.pilot==null&&range(b,s)>1450||range(a,b)>1600)continue
   const d=range(a,b),lead=Math.min(.9,d/480)
+  if(b.run&&b.run.torps)pursuers.push({pilot:a,bomber:b})
   if(b.run&&r.interceptor?.tick!==t)r.interceptor={pilot:a.i,enemy:r.ships.indexOf(b),tick:t}
   a.intercept=point(b).map((v,i)=>v-point(a)[i]+lead*([b.vx,b.vy,b.vz][i]-[s.vx,0,s.vz][i]))
   if(state.cool>t||d>480||Math.abs(turn(a,b))>22)continue
@@ -411,6 +453,7 @@ export function combat(s,craft,emit){
   hit(r,a,b,t,torp?450:24,torp)
   state.cool=t+(torp?240:30)
  }
+ if(r.screenFight||live.some(a=>a.screenSide))coverGrikaths(s,r,live,pursuers,age,withdraw)
  const target=nearest(s,live.filter(a=>!jumpPose(a,age).gone&&!protectedHull(a)))
  if(target&&range(s,target)<620&&s.reactor.weapons>=8&&!(r.cool>t)){
   s.reactor.weapons-=8

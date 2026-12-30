@@ -26,7 +26,10 @@ import {jumpTime} from './traffic.js'
  while(remaining.size){
   assert(command(w,'cv',{type:'spawnKilrathi'}))
   const {mission,nav,ships}=s.raid
-  const types=ships.map(a=>a.type)
+  const types=ships.filter(a=>!a.screenSide).map(a=>a.type)
+  const cover=ships.filter(a=>a.screenSide)
+  assert.equal(cover.length,types.includes('grikath')?2:0)
+  assert(cover.every(a=>!a.canJump&&!a.capital))
   assert(remaining.delete(types.join()))
   assert(encounters.some(([m,n],i)=>m===mission&&n===nav&&warbands[i].join()===types.join()))
   delete s.raid
@@ -42,6 +45,12 @@ for(const system of systems.keys())for(let n=0;n<20;n++){
  const s={system,x:0,z:0,h:0,sectorTick:(arrives+n*cycle+1)*60}
  s.raid=spawnRaid(s,n)
  const ships=warband(s)
+ if(ships.some(a=>a.type==='grikath')){
+  const cover=ships.filter(a=>a.screenSide)
+  assert.equal(cover.length,2)
+  assert(cover.every(a=>!a.jump&&!a.canJump))
+  assert(encounters.some(([m],i)=>m===s.raid.mission&&warbands[i].includes(cover[0].type)))
+ }
  assert.equal(new Set(ships.map(a=>a.name)).size,ships.length)
  for(const [i,a] of ships.entries()){
   seen.add(a.type)

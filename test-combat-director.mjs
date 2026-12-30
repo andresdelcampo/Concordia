@@ -148,13 +148,24 @@ for(const airborne of [false,true]){
  s.spawnIndex=8
  assert(command(w,'cv',{type:'spawnKilrathi'}))
  const raid=s.raid,events=[],views=new Set()
- assert(raid.ships.every(a=>a.type==='grikath'))
- let replay,seenHit=false
+ assert.deepEqual(raid.ships.map(a=>a.type),['grikath','grikath','jalkehi','jalkehi'])
+ const defendedAgainst=new Set()
+ let replay,seenHit=false,diverted=false
  for(let i=0;i<60*60&&s.raid===raid;i++){
   const before=s.reactor.shields
   step(w,e=>events.push(e.type))
   const cut=render(w)
   if(cut.attacker==='grikath')views.add(cut.escort)
+  const shots=raid.effects.filter(e=>e.screenFire!=null)
+  for(const e of shots){
+   assert(raid.ships[e.screenFire].screenSide)
+   assert(e.target.startsWith('pilot'))
+   defendedAgainst.add(e.target)
+  }
+  if(!diverted&&craft.some(a=>raid.counterfire?.[a.i]?.until>w.tick&&a.intercept)){
+   diverted=true
+   assert.deepEqual(render(restore(JSON.stringify(w))),cut)
+  }
   if(!replay&&raid.effects.some(e=>e.grikath!=null)){
    assert.equal(s.reactor.shields,100)
    replay=restore(JSON.stringify(w))
@@ -167,8 +178,13 @@ for(const airborne of [false,true]){
    seenHit=true
   }
  }
+ assert(diverted)
+ assert(defendedAgainst.size>=2)
  assert.equal(seenHit,!airborne)
- assert.equal(raid.kills,2)
+ assert(raid.ships.filter(a=>a.type==='grikath').every(a=>a.destroyed))
+ assert.equal(raid.kills,raid.ships.filter(a=>a.destroyed).length)
+ assert([...views].some(v=>v.includes('covering Grikath')))
+ assert([...views].some(v=>v.includes('turning on Kilrathi Jalkehi')))
  assert(views.has('Carrier defense  ·  Concordia point defense'))
  assert(views.has('Carrier defense  ·  Torpedo destroyed'))
  assert(events.includes('interceptBombers')===!airborne)

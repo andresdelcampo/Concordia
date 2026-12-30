@@ -106,6 +106,30 @@ function grikathShot(s,craft,group,aspect,shot){
  const bombers=group.ships.filter(a=>a.run&&!a.gone&&distance(a,s)<1450)
  const bomber=nearest(bombers.filter(a=>!a.run.breaking),s)??nearest(bombers,s)
  if(!bomber)return
+ // Follow the fighter being driven off even after it drops the bomber
+ // as its target. Torpedo flight and point defense still take precedence.
+ const response=craft.find(a=>{
+  const fire=group.counterfire?.[a.i]
+  return fire?.until>s.sectorTick&&a.mode==='patrol'&&!group.ships[fire.enemy].gone
+ })
+ if(response){
+  const guard=group.ships[group.counterfire[response.i].enemy]
+  frame(response,guard,9,1,aspect,shot)
+  return cut(names[response.i>>1]+' turning on '+guard.name.split(' / ')[0],response.i)
+ }
+ const fight=group.screenFight
+ if(fight){
+  const guard=group.ships[fight.escort],victim=craft[fight.pilot]
+  const phase=(s.sectorTick-fight.since)%360
+  if(!guard.gone&&victim.mode==='patrol'&&phase<120){
+   frame(guard,victim,guard.length,-1,aspect,shot)
+   return cut(guard.name+' covering Grikath',victim.i)
+  }
+  if(phase<240){
+   frame(victim,group.ships[fight.bomber],9,1,aspect,shot)
+   return cut(names[victim.i>>1]+' intercepting Grikath',victim.i)
+  }
+ }
  const intercept=group.interceptor
  const pilot=craft[intercept?.pilot]
  if(pilot&&intercept.tick===s.sectorTick&&(bomber.run.lock<60||bomber.run.breaking)){

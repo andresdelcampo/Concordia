@@ -56,7 +56,29 @@ export const detectedRaiders=s=>raiders(s).filter(a=>a.local||Math.hypot(a.x-s.x
 
 export function spawnRaid(s,n){
  const pool=pools[s.system], [mission,nav,ids]=pool[n%pool.length]
- return formation(s,n,mission,nav,ids)
+ return withBomberCover(s,formation(s,n,mission,nav,ids))
+}
+
+// The WC2 bomber records have no fighter wing. For a carrier attack,
+// detach a local pair from another nav in the same mission slot.
+export function withBomberCover(s,group){
+ const bombers=group.ships.filter(a=>a.type==='grikath')
+ if(!bombers.length)return group
+ const id=encounters.filter(([m])=>m===group.mission).flatMap(e=>e[2])
+  .find(id=>byId[id]!=='grikath'&&!kilrathi[byId[id]].capital)
+ if(id==null)return group
+ const pair=formation(s,group.n,group.mission,group.nav,[id,id]).ships
+ for(const [i,a] of pair.entries()){
+  const lead=bombers[i%bombers.length],h=lead.h*Math.PI/180
+  const side=i?1:-1
+  a.screenSide=side
+  a.x=lead.x+side*110*Math.cos(h)+90*Math.sin(h)
+  a.y=lead.y+40
+  a.z=lead.z+side*110*Math.sin(h)-90*Math.cos(h)
+  a.h=lead.h
+  group.ships.push(a)
+ }
+ return group
 }
 
 // Use fighter-only records for local interceptions. Keep a quiet point

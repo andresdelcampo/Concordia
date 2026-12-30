@@ -1,4 +1,4 @@
-// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3 | nav | convoy | spawn | strike | grikath | cover] [flags]
+// Kilrathi warbands in offline Chrome. Usage: node check-warband.cjs [warband 0-3 | nav | convoy | spawn | strike | grikath | cover | screen] [flags]
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
@@ -8,12 +8,17 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
  const {cycle,raiders}=await import('./warband.js')
  // Start from a save with the chosen warband passing Concordia.
  const world=fresh()
- const spawn=band==='spawn',grikath=band==='grikath',cover=band==='cover',strike=band==='strike'||grikath||cover
+ const screen=band==='screen',spawn=band==='spawn',grikath=band==='grikath'||screen,cover=band==='cover'||screen
+ const strike=band==='strike'||grikath||cover
  world.tick=mission||spawn||strike?0:Number(band)*cycle*60
  if(strike){
+  if(screen){
+   assert(command(world,'cv',{type:'watch'}))
+   for(let i=0;i<1800;i++)step(world)
+  }
   world.ships[0].spawnIndex=grikath?8:1
   command(world,'cv',{type:'spawnKilrathi'})
-  const locked=()=>cover?world.ships[0].raid.duel:
+  const locked=()=>screen?world.ships[0].raid.screenFight:cover?world.ships[0].raid.duel:
    (grikath?world.ships[0].raid.ships:world.ships).some(a=>a.run?.lock>=30&&(grikath||a.battle.torps<4))
   for(let i=0;i<60*90&&!locked();i++)step(world)
   assert(locked())
@@ -50,14 +55,16 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
   if(spawn)await page.keyboard.press('Shift+k')
   else await click('director')
   if(cover){
-   for(const [text,name] of [['intercepting Broadsword','pursuit'],['covering Broadsword','defense'],['Torpedo away','release']]){
+   const cuts=screen?['covering Grikath','intercepting Grikath','Incoming torpedo']:
+    ['intercepting Broadsword','covering Broadsword','Torpedo away']
+   for(const [text,name] of [[cuts[0],'pursuit'],[cuts[1],'defense'],[cuts[2],'release']]){
     if(name!=='pursuit')await click('pause')
     await page.waitForFunction(label=>document.querySelector('#location').textContent.includes(label),text,{timeout:60000})
     if(name!=='pursuit')await click('pause')
     await shot(name)
    }
    assert.deepEqual(errors,[])
-   console.log('Broadsword interception and fighter cover passed')
+   console.log(band,'interception and fighter cover passed')
    return
   }
   if(strike){
