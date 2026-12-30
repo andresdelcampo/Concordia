@@ -4,6 +4,8 @@ import {names} from './patrol.js'
 import {hulls,keepOut} from './avoid.js'
 import {raidAge,withdrawing} from './warband.js'
 
+const span=a=>a.length??120
+
 const point=a=>new Vector3(a.x,a.y,a.z)
 const up=new Vector3(0,1,0)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -60,49 +62,92 @@ function frame(front,back,size,side,aspect,shot){
  shot(eye,target,fov)
 }
 
-function batteryShot(ship,burst,stopped,{raw:shot}){
- if(burst){
-  const muzzle=new Vector3().fromArray(burst.from),end=new Vector3().fromArray(burst.to)
-  const axis=end.clone().sub(muzzle).normalize()
-  const side=new Vector3().crossVectors(axis,up).normalize()
-  const p=muzzle.clone().lerp(end,1-burst.life/burst.duration)
-  const eye=p.clone().addScaledVector(axis,-19).addScaledVector(side,11).addScaledVector(up,muzzle.y<ship.y?-10:10)
-  if(ship.hostile){
-   // Look across the line of fire, keeping the firing hull behind the flak.
-   eye.copy(p).addScaledVector(axis,39).addScaledVector(side,42).addScaledVector(up,16)
-  }
-  shot(eye,p.lerp(end,.08),49)
- }else{
-  const center=new Vector3().fromArray(stopped.to)
-  const axis=center.clone().sub(point(ship)).normalize()
-  const side=new Vector3().crossVectors(axis,up).normalize()
-  const eye=center.clone().addScaledVector(axis,70).addScaledVector(side,28).addScaledVector(up,19)
-  shot(eye,center,41)
+// What this ship's Director has been looking at. An explosion only earns
+// its own cut when the audience has been watching the ship that dies, and
+// one torpedo is followed from the rail to its end. Nothing here is saved:
+// it describes the screen, not the battle.
+const memories=new WeakMap()
+const watched=60,rest=150
+function recall(s){
+ const t=s.sectorTick
+ let m=memories.get(s)
+ if(!m||t<m.tick||t-m.tick>180||m.system!==s.system)memories.set(s,m={tick:t,system:s.system,seen:new Map(),blasts:new WeakMap(),free:-1e9})
+ m.step=t-m.tick
+ m.tick=t
+ return m
+}
+// Count the time each raider spends on screen at a readable size.
+function witness(m,s,eye,target,fov,aspect){
+ const axis=target.clone().sub(eye).normalize(),tall=Math.tan(fov*Math.PI/360)
+ const right=new Vector3().crossVectors(axis,up).normalize(),top=new Vector3().crossVectors(right,axis)
+ for(const g of [s.raid,s.skirmish])for(const a of g?.system===s.system?g.ships:[]){
+  if(a.gone)continue
+  const to=point(a).sub(eye),d=to.dot(axis)*tall
+  const visible=d>0&&Math.abs(to.dot(right))<d*aspect*.92&&Math.abs(to.dot(top))<d*.92&&span(a)>d*.045
+  m.seen.set(a.name,MathUtils.clamp((m.seen.get(a.name)??0)+(visible?m.step:-m.step),0,150))
  }
+}
+function featured(m,group,t){
+ return group.effects.findLast(e=>{
+  if(!e.blast)return false
+  if(!m.blasts.has(e)){
+   // Losing a transport or a capital ship decides the battle.
+   const major=e.blast>=70
+   const show=major||(m.seen.get(e.name)??0)>=watched&&t>=m.free&&!m.torpedo
+   m.blasts.set(e,show)
+   if(show)m.free=t+e.life+rest
+  }
+  return m.blasts.get(e)
+ })
+}
+
+// Ride behind one torpedo until it hits or is shot down, then ease back and
+// hold on the result. The bomber and any flak pass through the same shot.
+const linger=66
+function torpedoShot(m,s,craft,t,{raw:shot}){
+ let run=m.torpedo
+ if(run&&run.end!=null&&t-run.end>=linger||run&&!run.group.effects)run=m.torpedo=null
+ if(!run)for(const group of [s.skirmish,s.raid]){
+  if(group?.system!==s.system)continue
+  const round=group.effects.find(e=>e.torpedo&&e.life>Math.max(45,e.duration*.55))
+  if(!round)continue
+  run=m.torpedo={round,group}
+  break
+ }
+ if(!run)return
+ const {round,group}=run
+ if(run.end==null&&!group.effects.includes(round)){
+  const over=group.effects.find(e=>e.launch===round.born&&(e.stoppedBlast||e.impact))
+  // Nothing to see: the target is gone, or it slipped the torpedo.
+  if(!over){m.torpedo=null;return}
+  run.end=over.born
+  run.stopped=!!over.stoppedBlast
+  run.at=over.to
+ }
+ const from=new Vector3().fromArray(round.from),to=new Vector3().fromArray(round.to)
+ const axis=to.clone().sub(from).normalize(),side=new Vector3().crossVectors(axis,up).normalize()
+ const flown=round.duration-round.life
+ const p=run.end!=null?new Vector3().fromArray(run.at):from.lerp(to,flown/round.duration)
+ const clear=1-MathUtils.smoothstep(flown,6,42)
+ const back=run.end==null?0:MathUtils.smoothstep(t-run.end,0,run.stopped?24:32)
+ const eye=p.clone().addScaledVector(axis,-8.5-6*clear-(run.stopped?62:105)*back)
+  .addScaledVector(side,1.1+10*clear+16*back).addScaledVector(up,2.9+4*clear+12*back)
+ // The torpedo rides low in the frame with its target just above it.
+ const ahead=(1-clear)*(1-back)
+ const aim=p.clone().addScaledVector(axis,26*ahead).addScaledVector(up,-1.3*ahead)
+ shot(eye,aim,50)
+ const flak=group.effects.some(e=>e.defense&&e.launch===round.born)
+ if(round.enemy){
+  const title=run.end==null?flak?'Concordia point defense':'Incoming torpedo':run.stopped?'Torpedo destroyed':'Torpedo impact'
+  return {combat:true,attacker:'grikath',torpedo:true,focus:-1,escort:'Carrier defense  ·  '+title}
+ }
+ const title=run.end==null?flak?'Kilrathi point defense':'Torpedo away':run.stopped?'Broadsword torpedo destroyed':'Torpedo hit'
+ const pilot=round.bomber??group.pilot??-1
+ return {combat:true,strike:true,torpedo:true,focus:pilot,escort:title+'  ·  '+group.ships[round.target].name.split(' / ')[0]}
 }
 
 function grikathShot(s,craft,group,aspect,shot){
- const incoming=group.effects.find(e=>e.grikath!=null)
- const impact=group.effects.findLast(e=>e.impact)
- const burst=group.effects.find(e=>e.defense&&!e.enemy)
- const stopped=group.effects.findLast(e=>e.stoppedBlast&&e.defender==null)
  const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
- if((burst||stopped)&&!impact){
-  batteryShot(s,burst,stopped,shot)
-  return cut(burst?'Concordia point defense':'Torpedo destroyed')
- }
- if(impact||incoming){
-  const e=impact??incoming
-  const end=new Vector3().fromArray(e.to),from=new Vector3().fromArray(e.from)
-  const axis=from.clone().sub(end).normalize(),side=new Vector3().crossVectors(axis,up).normalize()
-  if(impact){
-   shot(end.clone().addScaledVector(axis,135).addScaledVector(side,95).addScaledVector(up,65),end,47)
-   return cut('Torpedo impact')
-  }
-  const p=from.lerp(end,1-e.life/e.duration)
-  shot(p.clone().addScaledVector(axis,42).addScaledVector(side,15).addScaledVector(up,12),p.lerp(end,.06),46)
-  return cut('Incoming torpedo')
- }
  if(withdrawing(group,raidAge(s,group)))return
  const bombers=group.ships.filter(a=>a.run&&!a.gone&&distance(a,s)<1450)
  const bomber=nearest(bombers.filter(a=>!a.run.breaking),s)??nearest(bombers,s)
@@ -146,14 +191,6 @@ function strikeShot(s,craft,group,aspect,shot){
  const target=group.ships.find(a=>a.capital&&!a.gone)
  if(!target||!s.strike)return
  const cut=(a,title)=>({focus:a.i,combat:true,strike:true,escort:title+'  ·  '+target.name.split(' / ')[0]})
- const torpedo=group.effects.find(e=>e.bomber!=null)
- if(torpedo){
-  const a=craft[torpedo.bomber],h=torpedo.h*Math.PI/180
-  const p=new Vector3().fromArray(torpedo.from).lerp(new Vector3().fromArray(torpedo.to),1-torpedo.life/torpedo.duration)
-  const eye=p.clone().add(new Vector3(15*Math.cos(h)-26*Math.sin(h),8,15*Math.sin(h)+26*Math.cos(h)))
-  shot(eye,p.lerp(point(group.ships[torpedo.target]),.08),45)
-  return cut(a,'Torpedo away')
- }
  const bombers=s.strike.bombers.map(i=>craft[i]).filter(a=>a.mission==='patrol')
  const duel=group.duel
  if(duel){
@@ -194,33 +231,30 @@ function strikeShot(s,craft,group,aspect,shot){
 // All timing comes from the fixed-tick encounter, so a pause, a reload or
 // switching away from Director cannot reset the cut or consume a sim event.
 export function combatShot(s,craft,aspect,raw){
+ if(s.jump?.phase==='jump')return
+ const m=recall(s),t=s.sectorTick
+ const look=(eye,target,fov)=>{witness(m,s,eye,target,fov,aspect);raw(eye,target,fov)}
  // Fights now wind around the big ships, so keep the lens outside every hull.
- // Turret shots sit close to the plating on purpose and skip this.
+ // The torpedo camera flies right up to the plating and skips this.
  let field
  const shot=(eye,target,fov)=>{
   field??=hulls(s)
   keepOut(eye,field,4,1e4)
-  raw(eye,target,fov)
+  look(eye,target,fov)
  }
- shot.raw=raw
- if(s.jump?.phase==='jump')return
- const t=s.sectorTick
- for(const group of [s.skirmish,s.raid]){
-  if(!group||group.system!==s.system)continue
-  const burst=group.effects.find(e=>e.defense&&e.enemy)
-  const stopped=group.effects.findLast(e=>e.stoppedBlast&&e.defender!=null)
-  const action=burst??stopped
-  if(!action)continue
-  const ship=group.ships[action.defender]
-  if(ship.gone)continue
-  batteryShot(ship,burst,stopped,shot)
-  const title=burst?'Kilrathi point defense':'Broadsword torpedo destroyed'
-  return {combat:true,strike:true,focus:action.source,escort:title+'  ·  '+ship.name.split(' / ')[0]}
+ shot.raw=look
+ const groups=[s.skirmish,s.raid].filter(g=>g?.system===s.system)
+ const kill=new Map(groups.map(g=>[g,featured(m,g,t)]))
+ // A ship dying under its torpedo takes over the picture.
+ if([...kill.values()].some(e=>e&&e.blast>=70))m.torpedo=null
+ else{
+  const ride=torpedoShot(m,s,craft,t,shot)
+  if(ride)return ride
  }
  for(const group of [s.skirmish,s.raid]){
   const fire=group?.turretShot
   if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue
-  if(group.effects.some(e=>e.impact||e.blast||e.torpedo||e.defense||e.stoppedBlast))continue
+  if(kill.get(group))continue
   const enemy=group.ships[fire.enemy],pilot=craft[fire.fighter]
   if(enemy.gone||enemy.destroyed||pilot.mode!=='patrol'||pilot.battle?.disabled)continue
   const [gunner,target]=fire.hostile?[enemy,pilot]:[pilot,enemy]
@@ -229,8 +263,7 @@ export function combatShot(s,craft,aspect,raw){
   return {combat:true,turret:true,focus:pilot.i,escort:name+' '+fire.mount+' turret  ·  Defensive fire'}
  }
  if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
-  const urgent=s.raid.effects.some(e=>e.impact||e.stoppedBlast||e.grikath!=null)
-  if(urgent||!s.raid.effects.some(e=>e.blast||e.bomber!=null)){
+  if(!kill.get(s.raid)){
    const defense=grikathShot(s,craft,s.raid,aspect,shot)
    if(defense)return defense
   }
@@ -239,17 +272,18 @@ export function combatShot(s,craft,aspect,raw){
   if(!group||group.system!==s.system)continue
   const mission=group===s.skirmish
   const salvo=group.exchange,elapsed=salvo?(t-salvo.tick)/60:Infinity
-  const blast=group.effects.findLast(e=>e.blast)
+  const blast=kill.get(group)
+  const wreck=blast??group.effects.findLast(e=>e.blast)
   const live=group.ships.filter(a=>!a.gone)
-  if(!live.length&&!blast)continue
-  if(group.strike&&(!blast||group.effects.some(e=>e.bomber!=null))){
+  if(!live.length&&!wreck)continue
+  if(group.strike&&!blast){
    const attack=strikeShot(s,craft,group,aspect,shot)
    if(attack)return attack
    if(s.strike?.bombers.some(i=>craft[i].mode==='launch'))return
   }
   if(!mission){
-   if(withdrawing(group,raidAge(s,group))&&!blast)continue
-   if(group.pilot==null&&elapsed>3&&!blast&&!live.some(a=>distance(a,s)<1250))continue
+   if(withdrawing(group,raidAge(s,group))&&!wreck)continue
+   if(group.pilot==null&&elapsed>3&&!wreck&&!live.some(a=>distance(a,s)<1250))continue
   }
   const route=mission?s.routes?.find(r=>r.start===group.route):null
   const victim=group.escort?traffic(s):null
@@ -257,10 +291,10 @@ export function combatShot(s,craft,aspect,raw){
   const enemy=!selected.gone?selected:nearest(live,selected)
   // If the attack shifts to the other flank, cut to that escort. A pan
   // across both transports would spend the shot looking at empty space.
-  const impact=blast&&new Vector3().fromArray(blast.to)
+  const impact=wreck&&new Vector3().fromArray(wreck.to)
   const flank=enemy?.victim??(impact&&group.ships.find(a=>distance(a,impact)<1)?.victim)
   const changeSide=group.escort&&flank!=null&&flank!==selected.victim
-  const target=changeSide?(enemy??new Vector3().fromArray(blast.to)):aim(group,live,selected,blast)
+  const target=changeSide?(enemy??new Vector3().fromArray(wreck.to)):aim(group,live,selected,wreck)
   const team=route?.team
   const pilots=craft.filter(a=>a.mode==='patrol'&&(mission?team===(a.i>>1):a.intercept))
   const firing=craft[salvo?.fighter??group.pilot]
@@ -298,6 +332,10 @@ export function combatShot(s,craft,aspect,raw){
    cut.attacker=enemy.type
   }else if(transport&&!transport.gone&&age<1.6){
    frame(transport,target,125,1,aspect,shot)
+  }else if(enemy&&!enemy.capital&&friend===s&&salvo&&salvo.pass%4!==3){
+   // Raiders are specks beside the carrier. Fly with the one under fire and
+   // keep Concordia behind it, with a wide view now and then.
+   frame(enemy,s,enemy.length,-1,aspect,shot)
   }else if(enemy&&((!mission&&!salvo)||salvo?.pass%2===1)&&(friend!==s||distance(enemy,s)>310)){
    frame(enemy,friend,enemy.length,-1,aspect,shot)
   }else{

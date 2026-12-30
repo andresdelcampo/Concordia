@@ -27,6 +27,7 @@ for(const [type,caption] of [['watch','Carrier defense'],['navPatrol','Nav 1 int
  if(type)assert(command(w,'cv',{type,value:type==='fleet'||undefined}))
  const mission=type==='fleet'||type==='navPatrol'
  let shots=0,flash=false,resumed=false,framed=0
+ const alive=new Map()
  for(let i=0;i<60*200;i++){
   step(w)
   const group=mission?s.skirmish:s.raid
@@ -42,12 +43,19 @@ for(const [type,caption] of [['watch','Carrier defense'],['navPatrol','Nav 1 int
    assert.deepEqual(render(restore(snapshot)),cut)
    assert(lens.position.equals(pos)&&lens.quaternion.equals(q))
   }
-  if(group?.effects.some(e=>e.blast)){
-   assert(cut.destruction&&cut.escort.includes('destroyed'))
-   flash=true
-  }
   lens.updateProjectionMatrix()
   lens.updateMatrixWorld()
+  for(const a of group.ships)if(!a.gone){
+   const p=new Vector3().copy(a).project(lens)
+   if(Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=1)alive.set(a.name.split(' / ')[0],(alive.get(a.name.split(' / ')[0])??0)+1)
+  }
+  if(cut.destruction){
+   // Never cut to the end of a ship that has not been on screen.
+   const name=cut.escort.split('  ·  ')[1].replace(' destroyed','')
+   assert(group.effects.some(e=>e.blast&&e.name.startsWith(name)))
+   assert(alive.get(name)>=60,cut.escort)
+   flash=true
+  }
   const subjects=group.ships.filter(a=>!a.gone).map(a=>new Vector3().copy(a))
   for(const e of group.effects)if(e.blast)subjects.push(new Vector3().fromArray(e.to))
   if(subjects.some(p=>{
@@ -208,7 +216,8 @@ for(const airborne of [false,true]){
    assert(e.target.startsWith('pilot'))
    defendedAgainst.add(e.target)
   }
-  if(!diverted&&craft.some(a=>raid.counterfire?.[a.i]?.until>w.tick&&a.intercept)){
+  // A torpedo or a wreck stays on screen after the divert begins.
+  if(!diverted&&!cut.torpedo&&!cut.destruction&&craft.some(a=>raid.counterfire?.[a.i]?.until>w.tick&&a.intercept)){
    diverted=true
    assert.deepEqual(render(restore(JSON.stringify(w))),cut)
   }

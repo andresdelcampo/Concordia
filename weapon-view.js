@@ -1,5 +1,7 @@
 import sheetURL from './art/combat-fire.png'
-import {TextureLoader,DataTexture,NearestFilter,SRGBColorSpace,Sprite,SpriteMaterial,Vector3} from 'three'
+import {TextureLoader,DataTexture,NearestFilter,SRGBColorSpace,Sprite,SpriteMaterial,Vector3,
+ Group,Mesh,MeshStandardMaterial,LatheGeometry,BoxGeometry,Vector2,
+ ConeGeometry,MeshBasicMaterial,AdditiveBlending} from 'three'
 
 // Original palette-stepped sprites. Neutral metal catches a small specular
 // highlight, energy rounds have a bright core and a saturated outer edge.
@@ -61,7 +63,49 @@ function explosion(frame){
  })
 }
 
+// A heavy anti-ship torpedo, nose along +Z: pale casing, red warhead,
+// dark guidance band, four tail fins and a nozzle. About five metres long.
+const casing=[[0,2.6],[.13,2.52],[.27,2.25],[.36,1.8],[.38,1.35]]
+function torpedoModel(){
+ const g=new Group(),part=(geometry,color,extra)=>{
+  const m=new Mesh(geometry,new MeshStandardMaterial({color,metalness:.35,roughness:.5,...extra}))
+  g.add(m)
+  return m
+ }
+ const lathe=(points,color,extra)=>part(new LatheGeometry(points.map(([r,z])=>new Vector2(r,z)).reverse(),20),color,extra).rotation.x=Math.PI/2
+ lathe(casing,0xa3221a)
+ lathe([[.38,1.35],[.395,1.33],[.395,1.12],[.38,1.1]],0x24262c)
+ lathe([[.38,1.1],[.38,-1.55]],0xb9bdc4)
+ lathe([[.395,-.35],[.4,-.37],[.4,-.63],[.395,-.65]],0xd9a520)
+ lathe([[.38,-1.55],[.31,-2.05],[.34,-2.3],[.27,-2.3]],0x3a3d45)
+ lathe([[.29,-2.22],[0,-2.12]],0xffb050,{emissive:0xff8a30,emissiveIntensity:3,side:2})
+ for(let i=0;i<4;i++){
+  const fin=part(new BoxGeometry(.05,.62,.85),0x7d2620)
+  const a=Math.PI/4+i*Math.PI/2
+  fin.position.set(-Math.sin(a)*.62,Math.cos(a)*.62,-1.6)
+  fin.rotation.z=a
+ }
+ // Nested cones of burning gas, hottest in the middle.
+ g.plume=new Group()
+ g.plume.position.z=-2.25
+ for(const [r,length,color,opacity] of [[.31,6.5,0xff4a12,.3],[.23,4.2,0xff8a30,.5],[.13,2.4,0xfff0c0,.9]]){
+  const m=new Mesh(new ConeGeometry(r,length,18,1,true),new MeshBasicMaterial({color,opacity,transparent:true,blending:AdditiveBlending,depthWrite:false,side:2}))
+  m.rotation.x=-Math.PI/2
+  m.position.z=-length/2
+  g.plume.add(m)
+ }
+ g.add(g.plume)
+ g.visible=false
+ return g
+}
+
 export function weapons(scene){
+ const torpedoes=[]
+ const warhead=n=>{
+  if(!torpedoes[n])scene.add(torpedoes[n]=torpedoModel())
+  return torpedoes[n]
+ }
+ warhead(0)
  const maps=Object.fromEntries(Object.keys(colors).map(k=>[k,sphere(k)]))
  const fire=Array.from({length:17},(_,i)=>explosion(i))
  // The supplied sheet packs each cel at the top left of a 144 x 100
@@ -126,6 +170,7 @@ export function weapons(scene){
  }
  return (effects,camera)=>{
   used=0
+  let live=0
   for(const e of effects){
    end.fromArray(e.to)
    if(e.impact||e.stoppedBlast){
@@ -143,6 +188,20 @@ export function weapons(scene){
     continue
    }
    const t=1-e.life/(e.duration??12)
+   if(e.torpedo){
+    start.fromArray(e.from).lerp(end,t)
+    const g=warhead(live++),d=camera?camera.position.distanceTo(start):100
+    g.visible=true
+    g.position.copy(start)
+    g.lookAt(end)
+    // Exhaust flickers over the nozzle and trails off behind. From a
+    // distance the glow is all there is to see, so keep it a few pixels wide.
+    fragment.copy(end).sub(start).normalize()
+    const burn=1+.14*Math.sin(e.life*2.3),glow=Math.max(.8,Math.min(4,d*.0075))*burn
+    if(d>30)draw(maps.torpedo,start.addScaledVector(fragment,-2.45),glow)
+    g.plume.scale.set(burn,burn,.85+.3*burn+.1*Math.sin(e.life*5.1))
+    continue
+   }
    if(e.turret&&t<.2)draw(fire[Math.floor(t*36)],start.fromArray(e.from),1.3)
    if(e.defense&&t<.22)draw(fire[Math.floor(t*36)],start.fromArray(e.from),7)
    for(const [gun,x] of e.mounts??[['laser',0]]){
@@ -151,10 +210,11 @@ export function weapons(scene){
     start.x+=Math.cos(h)*x;start.z+=Math.sin(h)*x
     start.lerp(end,t)
     const d=camera?camera.position.distanceTo(start):100
-    const diameter=gun==='torpedo'?2.3:gun==='mass'?.57:gun==='neutron'?.8:.63
+    const diameter=gun==='mass'?.57:gun==='neutron'?.8:.63
     draw(maps[gun],start,Math.min(d*.038,Math.max(diameter,Math.min(3,d*.0055))))
    }
   }
   for(let i=used;i<pool.length;i++)pool[i].visible=false
+  for(let i=live;i<torpedoes.length;i++)torpedoes[i].visible=false
  }
 }

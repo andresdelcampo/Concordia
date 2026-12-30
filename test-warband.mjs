@@ -194,7 +194,11 @@ console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword tr
  reversed.ships[0].raid.effects.reverse()
  for(const world of [w,reversed,drained]){
   const events=[]
-  while(world.tick<until)step(world,e=>events.push(e.type))
+  while(world.tick<until){
+   // Keep the batteries flat; the reactor would recharge them on the way in.
+   if(world===drained)world.ships[0].reactor.weapons=0
+   step(world,e=>events.push(e.type))
+  }
   const cv=world.ships[0],stopped=world!==drained
   assert.equal(events.includes('torpedoStopped'),stopped)
   assert.equal(events.includes('torpedoImpact'),!stopped)
@@ -215,7 +219,7 @@ console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword tr
   r.effects.push({born:0,bomber,target,torpedo:true,from:[x,y,z+520],to:[x,y,z],
    duration:82,life:82,mounts:[['torpedo',0]],damage:450})
  }
- for(let i=0;i<18;i++)step(w)
+ for(let i=0;i<34;i++)step(w)
  const shots=r.effects.filter(e=>e.defense)
  assert.deepEqual(shots.map(e=>e.defender),[0,1])
  assert(shots.every(e=>e.enemy&&e.mounts.length===2))

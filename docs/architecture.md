@@ -87,6 +87,8 @@ Run `node test-warband.mjs` and, after a build, `node check-warband.cjs 0` for t
 
 The simulation timestamps combat effects. The optional effect callback on advance delivers new sounds even for a projectile that expires between frames. The mixer in combat-audio.js synthesizes short FM and noise samples per weapon bank. Mute and pause stop active voices. Destroyed hulls leave targeting immediately, but the renderer keeps a tumbling hull for the first part of the 96-tick breakup.
 
+combat-camera.js keeps a small unsaved memory per ship: how long each raider has been on screen, and which torpedo the lens is following. A fighter's destruction gets its own cut only after a second on screen, and not right after another one. Transports and capital ships always do. weapon-view.js draws torpedoes as models with an exhaust plume; all other rounds are sprites.
+
 The Director asks `combat-camera.js` for a shot before selecting a routine cut. Each encounter records the participants of a volley for three simulation seconds. The camera reads those IDs and the remaining impact flashes, so the shot can be reconstructed after a reload without a render clock. Mission combat has priority over carrier defense. Run `node test-combat-director.mjs` for camera and replay checks.
 
 ## Autonomous nav patrol
