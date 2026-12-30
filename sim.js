@@ -1,5 +1,5 @@
 import {coordinateStrike,coordinateIntercept} from './strike.js'
-import {flyStrike,combat,missionCombat,spawnKilrathi} from './combat.js'
+import {flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
 import {systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
@@ -12,6 +12,7 @@ import {dock,flyCarrier,flyFighter,relays} from './flight.js'
 import {pilotFor,startWatch,recallPair,directWatch,pair} from './patrol.js'
 import {deckState,preflight} from './deck.js'
 import {separation} from './formation.js'
+import {sidestep} from './avoid.js'
 import {dispatch,progressRoutes,returnFlight,validateRoutes,routeFor} from './missions.js'
 export {deck,deployed,driveLimit,overheated,local,rad,relays,wrap} from './flight.js'
 
@@ -237,7 +238,12 @@ export function step(w,notify){
   const transfer=s.routes?.find(r=>r.cruiser&&r.visit)
   if(transfer)trackCruiser(transfer.visit,localCruiser(s))
   const offsets=s.model===1&&craft.some(a=>a.mode!=='bay')?separation(craft):null
-  for(const a of craft)if(a.mode!=='away')flyFighter(a,s,craft,elapsed(w),1/hz,emit,offsets?.[a.i])
+  const flying=s.model===1&&craft.some(a=>a.mode==='patrol')?lookAround(s,craft):null
+  if(flying&&offsets)for(const a of craft)if(a.intercept){
+   const foes=flying.fighters.filter(b=>b.hostile)
+   sidestep(a,foes).forEach((v,i)=>{offsets[a.i][i]+=v})
+  }
+  for(const a of craft)if(a.mode!=='away')flyFighter(a,s,craft,elapsed(w),1/hz,emit,offsets?.[a.i],flying?.hulls)
   // Each visit starts a fresh survey: the nav points are swept again.
   const from=s.system
   progressJump(s,craft,emit)

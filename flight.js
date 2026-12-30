@@ -7,6 +7,7 @@ import {navVelocity} from './navigation.js'
 import {flyVisit} from './station-flight.js'
 import {runway,advanceDeck,preflight,service,occupied,holdOff,deckState,railStop,railRelease,launchEnd,laneClear,emergencyHold} from './deck.js'
 import {station,response} from './formation.js'
+import {clearCourse,keepOut} from './avoid.js'
 import {parkedOrbit,limpSpeed,orbitPace,turnsIn,planFinal,flyFinal,crosses,gate,axis,approachSpeed,turnLimit} from './approach.js'
 export const rad=Math.PI/180, wrap=a=>(a%360+360)%360
 
@@ -202,15 +203,20 @@ export function flyCarrier(s,craft,dt,emit){
 
 // Free flight steers relative to the moving carrier. The velocity response
 // rounds corners while the attitude controller follows the shortest arc.
-export function flyFighter(a,s,craft,time,dt,emit,avoid){
+export function flyFighter(a,s,craft,time,dt,emit,avoid,hulls=[]){
  const deck=s.power[1],side=sideOf(a.i)
  const patrol=a.mission==='patrol'
  const {x,y,z}=a
  if(a.mode!=='bay'&&a.visit?.power!==0){
-  a.fuel=Math.max(0,(a.fuel??100)-dt*(.08+Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz)*.002))
+  // Turning on a target is flown throttled back, so a longer dogfight does
+  // not cost the flight the rest of its patrol.
+  a.fuel=Math.max(0,(a.fuel??100)-dt*(.08+Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz)*.002)*(a.intercept?.35:1))
  }
  let heading=s.h,pitch=0,bank=0,free=false,deckYaw=null
  const place=p=>Object.assign(a,local(s,...p))
+ // Launch and recovery fly set paths through Concordia. Out on patrol, every
+ // big hull is an obstacle.
+ const space=a.mode==='patrol'&&a.u>1.6?hulls:[]
  // Fighters always fly the way they point. The course swings at a limited
  // rate with its own momentum, so a reversal takes a banked arc, not a pivot.
  function fly([vx,vy,vz],lead=0){
@@ -220,6 +226,10 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid){
   // Slow aircraft turn slower still, which keeps every arc at least 57 m wide.
   limit=Math.min(limit,Math.max(15,pace))
   const course=pace>1?Math.atan2(a.dx,-a.dz)/rad:a.h
+  if(space.length){
+   const [x,y,z]=clearCourse(a,[vx+s.vx,vy,vz+s.vz],space)
+   vx=x-s.vx;vy=y;vz=z-s.vz
+  }
   const wish=Math.min(137,Math.hypot(vx,vz))
   const error=wish>1?wrap(Math.atan2(vx,-vz)/rad-course+180)-180:0
   const swing=a.swing??0
@@ -229,6 +239,7 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid){
   a.dx=pace*Math.sin(heading*rad);a.dz=-pace*Math.cos(heading*rad)
   a.dy=(a.dy??0)+clamp((clamp(vy,-pace*.6,pace*.6)-(a.dy??0))*3,-90,90)*dt
   a.x+=(s.vx+a.dx)*dt;a.y+=a.dy*dt;a.z+=(s.vz+a.dz)*dt
+  keepOut(a,space)
   pitch=clamp(Math.atan2(a.dy,pace)/rad,-40,40)
  }
  function steer(target,speed){

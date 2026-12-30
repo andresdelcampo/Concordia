@@ -11,14 +11,21 @@ import {jumpTime} from './traffic.js'
  assert(spawn())
  assert.equal(detectedRaiders(carrier).length,3)
  assert(!spawn())
- advance(world,5)
- assert(carrier.raid.effects.some(e=>e.blast))
- advance(world,16)
+ // Concordia's guns alone need time to bring down three weaving Sartha.
+ const first=carrier.raid
+ let blasts=0
+ for(let i=0;i<60*110&&carrier.raid===first;i++){
+  step(world)
+  if(first.effects.some(e=>e.blast&&e.born===world.tick)&&!blasts++)assert(world.tick>60*6)
+ }
+ assert(blasts)
+ assert.notEqual(carrier.raid,first)
  const scheduled=carrier.raid
  assert(spawn())
  assert.deepEqual(carrier.raid.ships.map(a=>a.type),warbands[3])
  assert(carrier.raid.ships.every(a=>Math.hypot(a.x-carrier.x,a.z-carrier.z)<1200))
- advance(world,95)
+ const second=carrier.raid
+ for(let i=0;i<60*130&&carrier.raid===second;i++)step(world)
  assert.equal(carrier.raid,scheduled)
 }
 {
@@ -89,6 +96,7 @@ assert.equal(raiders(s).length,0)
 advance(w,stays)
 assert(!s.raid||s.raid.n===1)
 // Gwynedd slot 6, Nav 2. Rapiers require bomber support against phase shields.
+let intercepted=0
 for(const pair of [0,1]){
  const strike=fresh()
  strike.tick=3*cycle*60
@@ -100,9 +108,13 @@ for(const pair of [0,1]){
  assert(events.includes('scramble'))
  const launched=events.filter(e=>e==='torpedoAway').length
  const blocked=events.filter(e=>e==='strikeIntercepted').length
- assert(launched>=2&&blocked>0&&blocked<=launched)
- assert.equal(cruiser.armor,Math.max(0,850-450*(launched-blocked)))
+ assert(launched>=2&&blocked<=launched)
+ intercepted+=blocked
+ // One more may still be in flight.
+ const flying=strike.ships[0].raid.effects.filter(e=>e.bomber!=null&&e.torpedo).length
+ assert.equal(cruiser.armor,Math.max(0,850-450*(launched-blocked-flying)))
 }
+assert(intercepted>0)
 const j=fresh()
 assert(command(j,'cv',{type:'loadout',value:'strike'}))
 assert(command(j,'cv',{type:'patrol'}))

@@ -22,9 +22,9 @@ const pools=series.map(list=>encounters.filter(([m])=>list.includes(m>>2)))
 export const warbands=encounters.map(([, ,ids])=>ids.map(id=>byId[id]))
 export function withdrawing(r,age){
  if(r.strike)return false
- if(r.spawnTick==null)return age>110
+ if(r.spawnTick==null)return age>150
  // Shortcut raids start at age 24. Give the scramble time to intercept a return pass.
- return age>24+(r.ships.some(a=>a.type==='grikath')?50:30)
+ return age>24+(r.ships.some(a=>a.capital||a.type==='grikath')?85:70)
 }
 export const raidAge=(s,r)=>r.spawnTick==null?s.sectorTick/60-arrives-r.n*cycle:24+((s.sectorTick??0)-r.spawnTick)/60
 

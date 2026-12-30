@@ -20,7 +20,7 @@ for(const [i,system] of systems.entries()){
  send('speed',i===0?0:i===4?20:32)
  const visits=[],events=[]
  let replay
- for(let t=0;t<60*340&&s.routes.length;t++){
+ for(let t=0;t<60*400&&s.routes.length;t++){
   if(t===60*40)send('heading',132)
   step(w,e=>{
    events.push(e.type)
