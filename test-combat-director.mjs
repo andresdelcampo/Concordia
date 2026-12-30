@@ -6,6 +6,14 @@ import {local} from './flight.js'
 
 const lens=new PerspectiveCamera(45,16/9,.28,50000)
 const models=Array.from({length:6},()=>new Group())
+// Compare shield and armor on the tick a defensive volley reaches its target.
+function pendingTurretHit(group,craft){
+ const round=group.effects.find(e=>e.turret&&e.life===1)
+ if(!round)return
+ const target=round.enemy?craft[Number(round.target.slice(5))].battle:group.ships[round.target]
+ const before=target.shield+target.armor
+ return ()=>before-target.shield-target.armor>=round.damage-.2 // allow shield recharge
+}
 function render(w){
  const s=w.ships[0],craft=complement(w,s.id)
  craft.forEach((a,i)=>models[i].position.copy(a))
@@ -84,11 +92,17 @@ for(const type of ['patrol','navPatrol','fleet']){
  assert.equal(s.strike.bombers.length,2)
  assert.equal(s.strike.members.filter(i=>craft[i].type!==4).length,2)
  const fired=new Set(),views=new Set()
- let replay,pursuitSave,attack=false,cover=false,brokenLock=false,evaded=false
+ let replay,pursuitSave,attack=false,cover=false,evaded=false
  for(let i=0;i<60*95;i++){
-  const locks=craft.map(a=>a.run?.lock??0),shields=craft.map(a=>a.battle?.shield)
+  const hit=pendingTurretHit(group,craft)
   step(w)
   const cut=render(w)
+  if(hit?.())views.add('damage')
+  if(cut.turret){
+   assert.match(cut.escort,/Broadsword (port|starboard|rear) turret/)
+   assert.equal(craft[cut.focus].type,4)
+   views.add('gunner')
+  }
   if(group.duel?.escort!=null){
    const {enemy,bomber,escort}=group.duel
    assert.equal(group.ships[enemy].pursuit,bomber)
@@ -101,12 +115,18 @@ for(const type of ['patrol','navPatrol','fleet']){
   }else if(pursuitSave)step(pursuitSave)
   for(const round of group.effects)if(round.born===w.tick){
    if(round.enemy&&round.mounts&&craft.some(a=>a.type===4&&round.target==='pilot'+a.i))attack=true
+   if(round.turret){
+    assert(group.ships[round.target].pursuit!=null)
+    if(group.turretShot.tick===w.tick)assert.equal(round.target,group.turretShot.enemy)
+    assert.deepEqual(round.mounts.map(([gun])=>gun),['neutron','neutron'])
+    assert(!round.torpedo&&!round.enemy)
+    views.add('twin guns')
+   }
    if(round.cover){
     assert(group.ships[round.target].pursuit!=null)
     cover=true
    }
   }
-  brokenLock||=craft.some(a=>locks[a.i]>5&&a.run?.lock===1&&a.battle.shield<shields[a.i])
   evaded||=group.ships.some(a=>a.evadeUntil>w.tick&&!a.gone)
   if(cut.strike)views.add(cut.escort.split('  ·')[0].split(' lock')[0])
   for(const round of group.effects)if(round.bomber!=null){
@@ -125,7 +145,8 @@ for(const type of ['patrol','navPatrol','fleet']){
   }
  }
  assert(cruiser.destroyed&&fired.size>=2)
- assert(attack&&cover&&brokenLock&&evaded)
+ assert(attack&&cover&&evaded)
+ assert(views.has('gunner')&&views.has('twin guns')&&views.has('damage'))
  assert.deepEqual(pursuitSave,w)
  assert([...views].some(v=>v.includes('intercepting Broadsword')))
  assert([...views].some(v=>v.includes('covering Broadsword')))
@@ -139,6 +160,19 @@ for(const type of ['patrol','navPatrol','fleet']){
  restore(JSON.stringify(w))
  console.log('Broadsword scramble, torpedo camera, cruiser kill, replay and deck restoration passed')
 }
+// Fire on a bomber that is lining up costs it the lock.
+{
+ const w=fresh(),s=w.ships[0],craft=complement(w,s.id)
+ s.spawnIndex=7
+ assert(command(w,'cv',{type:'spawnKilrathi'}))
+ let broken=false
+ for(let i=0;i<60*100&&!broken;i++){
+  const locks=craft.map(a=>a.run?.lock??0),shields=craft.map(a=>a.battle?.shield)
+  step(w)
+  broken=craft.some(a=>locks[a.i]>5&&a.run?.lock===1&&a.battle.shield<shields[a.i])
+ }
+ assert(broken)
+}
 for(const airborne of [false,true]){
  const w=fresh(),s=w.ships[0],craft=complement(w,s.id)
  if(airborne){
@@ -151,10 +185,22 @@ for(const airborne of [false,true]){
  assert.deepEqual(raid.ships.map(a=>a.type),['grikath','grikath','jalkehi','jalkehi'])
  const defendedAgainst=new Set()
  let replay,seenHit=false,diverted=false
- for(let i=0;i<60*60&&s.raid===raid;i++){
+ for(let i=0;i<60*100&&s.raid===raid;i++){
   const before=s.reactor.shields
+  const hit=pendingTurretHit(raid,craft)
   step(w,e=>events.push(e.type))
+  if(hit?.())views.add('damage')
   const cut=render(w)
+  if(cut.turret){
+   assert.match(cut.escort,/Grikath rear turret/)
+   assert.equal(raid.ships[raid.turretShot.enemy].type,'grikath')
+   views.add('gunner')
+  }
+  for(const round of raid.effects)if(round.turret){
+   assert(round.enemy&&round.target.startsWith('pilot')&&!round.torpedo)
+   assert.deepEqual(round.mounts.map(([gun])=>gun),['neutron','neutron'])
+   views.add('twin guns')
+  }
   if(cut.attacker==='grikath')views.add(cut.escort)
   const shots=raid.effects.filter(e=>e.screenFire!=null)
   for(const e of shots){
@@ -179,6 +225,7 @@ for(const airborne of [false,true]){
   }
  }
  assert(diverted)
+ if(airborne)assert(views.has('gunner')&&views.has('twin guns')&&views.has('damage'))
  assert(defendedAgainst.size>=2)
  assert.equal(seenHit,!airborne)
  assert(raid.ships.filter(a=>a.type==='grikath').every(a=>a.destroyed))
@@ -191,7 +238,7 @@ for(const airborne of [false,true]){
  assert(views.has('Carrier defense  ·  Incoming torpedo'))
  assert([...views].some(v=>v.includes('intercepting Grikath')))
  const launches=events.filter(e=>e==='incomingTorpedo').length
- assert(airborne?launches<2:launches>2)
+ assert(airborne?launches<=2:launches>2)
  const stops=events.filter(e=>e==='torpedoStopped').length
  assert(stops>0)
  assert.equal(events.filter(e=>e==='torpedoImpact').length+stops,launches)

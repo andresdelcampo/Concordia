@@ -1,6 +1,7 @@
 import {Vector3,MathUtils} from 'three'
 import {traffic} from './traffic.js'
 import {names} from './patrol.js'
+import {hulls,keepOut} from './avoid.js'
 import {raidAge,withdrawing} from './warband.js'
 
 const point=a=>new Vector3(a.x,a.y,a.z)
@@ -59,7 +60,7 @@ function frame(front,back,size,side,aspect,shot){
  shot(eye,target,fov)
 }
 
-function batteryShot(ship,burst,stopped,shot){
+function batteryShot(ship,burst,stopped,{raw:shot}){
  if(burst){
   const muzzle=new Vector3().fromArray(burst.from),end=new Vector3().fromArray(burst.to)
   const axis=end.clone().sub(muzzle).normalize()
@@ -192,7 +193,16 @@ function strikeShot(s,craft,group,aspect,shot){
 
 // All timing comes from the fixed-tick encounter, so a pause, a reload or
 // switching away from Director cannot reset the cut or consume a sim event.
-export function combatShot(s,craft,aspect,shot){
+export function combatShot(s,craft,aspect,raw){
+ // Fights now wind around the big ships, so keep the lens outside every hull.
+ // Turret shots sit close to the plating on purpose and skip this.
+ let field
+ const shot=(eye,target,fov)=>{
+  field??=hulls(s)
+  keepOut(eye,field,4,1e4)
+  raw(eye,target,fov)
+ }
+ shot.raw=raw
  if(s.jump?.phase==='jump')return
  const t=s.sectorTick
  for(const group of [s.skirmish,s.raid]){
@@ -206,6 +216,17 @@ export function combatShot(s,craft,aspect,shot){
   batteryShot(ship,burst,stopped,shot)
   const title=burst?'Kilrathi point defense':'Broadsword torpedo destroyed'
   return {combat:true,strike:true,focus:action.source,escort:title+'  ·  '+ship.name.split(' / ')[0]}
+ }
+ for(const group of [s.skirmish,s.raid]){
+  const fire=group?.turretShot
+  if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue
+  if(group.effects.some(e=>e.impact||e.blast||e.torpedo||e.defense||e.stoppedBlast))continue
+  const enemy=group.ships[fire.enemy],pilot=craft[fire.fighter]
+  if(enemy.gone||enemy.destroyed||pilot.mode!=='patrol'||pilot.battle?.disabled)continue
+  const [gunner,target]=fire.hostile?[enemy,pilot]:[pilot,enemy]
+  frame(gunner,target,gunner.length??7,fire.mount==='port'?-1:1,aspect,shot)
+  const name=fire.hostile?'Grikath':'Broadsword'
+  return {combat:true,turret:true,focus:pilot.i,escort:name+' '+fire.mount+' turret  ·  Defensive fire'}
  }
  if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
   const urgent=s.raid.effects.some(e=>e.impact||e.stoppedBlast||e.grikath!=null)

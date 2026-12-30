@@ -143,6 +143,7 @@ export function weapons(scene){
     continue
    }
    const t=1-e.life/(e.duration??12)
+   if(e.turret&&t<.2)draw(fire[Math.floor(t*36)],start.fromArray(e.from),1.3)
    if(e.defense&&t<.22)draw(fire[Math.floor(t*36)],start.fromArray(e.from),7)
    for(const [gun,x] of e.mounts??[['laser',0]]){
     const h=(e.h??0)*Math.PI/180
