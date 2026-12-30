@@ -48,7 +48,7 @@ export function delay(s,craft){
  if(!aboard(craft))return 'Waiting for '+craft.filter(a=>a.mode!=='bay'&&a.mode!=='away'||a.deck.prep).map(a=>a.pilot.callsign).join(', ')+'. Reserve the approach lane.'
  if(s.ops.incident)return s.ops.incident.stage+' under way. Wait for Sparks to release the deck.'
  if(s.command.repair)return 'Priority service pending. Hold departure.'
- if(s.reactor.jump<100)return 'Jump drive charging. '+Math.floor(s.reactor.jump)+' percent.'
+ if(s.reactor.jump<100)return 'Jump drive charging. '+Math.floor(s.reactor.jump/10)*10+' percent.'
  if(s.heat>85)return 'Drive too hot. Reduce drive power.'
  if(craft.some(a=>a.away))return 'Pilots stranded. Return to '+systems[craft.find(a=>a.away).away.system].name+' for recovery.'
  return cleared

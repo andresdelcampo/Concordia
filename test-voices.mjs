@@ -64,9 +64,6 @@ for(const [i,{station}] of systems.entries())if(i&&station)for(const flight of [
  for(const type of ['stationParked','stationLaunch',...Object.keys(messages).filter(k=>k.startsWith('gettysburg'))])call(type)
  for(const [,callsign] of pilots)if(messages.gettysburgInbound){a.pilot={callsign};call('gettysburgInbound')}
 }
-// Not recorded yet: these appear as text only. Drop them from here once the
-// voice kit has made them.
-const unrecorded=/^(Jump drive charging\. \d+ percent|Combat damage|Transport lost)\./
-const missing=[...heard.values()].filter(([who,text])=>!unrecorded.test(text)&&!lines.has(who+'|'+text)&&!compose(lines,who,text))
+const missing=[...heard.values()].filter(([who,text])=>!lines.has(who+'|'+text)&&!compose(lines,who,text))
 console.log(heard.size+' different messages, '+missing.length+' without a recording')
 assert.deepEqual(missing,[])

@@ -23,3 +23,5 @@ Costa is now a woman (`phrases/references/CostaF-1.wav`). Her earlier male voice
 `scripts/landings.json` (takes 704 to 856, 18 December 2026) holds landings on TCS Gettysburg and at Mirage and Keel Terminals. Gettysburg's flight controller was designed with the last entry of `scripts/cast.json`; his reference is `references/Gettysburg-2.wav`.
 
 `scripts/reactor.json` (takes 857 to 879, 19 December 2026) holds Iqbal's reactor power lines and Costa's "Debris inbound. Point defence active." The shield percentages are recorded in steps of ten.
+
+`scripts/charging.json` (takes 880 to 891, 30 December 2026) holds Shaw's jump drive charge in steps of ten and Angel's "Combat damage." and "Transport lost."

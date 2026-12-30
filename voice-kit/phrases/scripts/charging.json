@@ -1,0 +1,62 @@
+[
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 0 percent.",
+  "say": "Jump drive charging. zero percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 10 percent.",
+  "say": "Jump drive charging. ten percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 20 percent.",
+  "say": "Jump drive charging. twenty percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 30 percent.",
+  "say": "Jump drive charging. thirty percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 40 percent.",
+  "say": "Jump drive charging. forty percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 50 percent.",
+  "say": "Jump drive charging. fifty percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 60 percent.",
+  "say": "Jump drive charging. sixty percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 70 percent.",
+  "say": "Jump drive charging. seventy percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 80 percent.",
+  "say": "Jump drive charging. eighty percent."
+ },
+ {
+  "who": "Shaw",
+  "text": "Jump drive charging. 90 percent.",
+  "say": "Jump drive charging. ninety percent."
+ },
+ {
+  "who": "Angel",
+  "text": "Combat damage.",
+  "say": "Combat damage."
+ },
+ {
+  "who": "Angel",
+  "text": "Transport lost.",
+  "say": "Transport lost."
+ }
+]
