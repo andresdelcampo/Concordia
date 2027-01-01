@@ -652,8 +652,12 @@ function resolveShots(group,s,craft,emit,route){
    continue
   }
   const pool=hull??b.battle??b
-  group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born}:
-   {born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8})
+  // Which ship, which side, which gun and whether the shield held: drawn as a
+  // flare on the shield or as sparks on bare plating.
+  const flash={on:key,from:e.from}
+  if(!e.torpedo)Object.assign(flash,{shield:(b.reactor?b.reactor.shields:pool.shield)>0,gun:e.mounts[0][0]})
+  group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,launch:e.born,...flash}:
+   {born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8,...flash})
   // Whoever gets hit breaks hard, unless holding a bomb run or a pursuit.
   if(b.hostile&&!b.capital&&!b.run&&b.pursuit==null&&!(b.jink>s.sectorTick-70)){
    b.jink=s.sectorTick+50
@@ -666,7 +670,7 @@ function resolveShots(group,s,craft,emit,route){
    if(b.reactor.shields<e.damage)b.heat=Math.max(b.heat,98)
    b.reactor.shields=Math.max(0,b.reactor.shields-e.damage)
    if(e.grikath!=null){
-    group.effects.push({born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born})
+    group.effects.push({born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born,on:key})
     emit('torpedoImpact',s.id,Math.round(b.reactor.shields))
    }
    continue
