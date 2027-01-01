@@ -11,6 +11,7 @@ import {hulls,clearCourse,keepOut,berthOf,sidestep,platingPoint,bigHull,within} 
 import {guide,closest,fuse,consider,counter} from './missiles.js'
 import {atStick,wingTarget} from './stick.js'
 import {temperOf,skillOf,clawsOf} from './temper.js'
+import {honour} from './flypast.js'
 import {strikeHome} from './cannon.js'
 
 const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
@@ -795,6 +796,7 @@ export function resolveShots(group,s,craft,emit,route){
  for(const [by,name] of group.credit??[]){
   const c=craft[by]?.pilot?.career
   if(c)c.kills=(c.kills??0)+1
+  ;(group.tally??={})[by]=(group.tally[by]??0)+1
   if(s.stick&&s.stick.i===by)s.stick.kills++
   emit('kill',craft[by]?.id??s.id,name)
  }
@@ -918,6 +920,8 @@ function coverGrikaths(s,r,live,pursuers,age,withdraw){
 
 // Wrecks keep burning for a while, and the lens stays to watch.
 export const mourned=b=>b.capital?500:180
+// Who shot down how many, best first.
+const tallyOf=(group,craft)=>Object.entries(group.tally??{}).sort((a,b)=>b[1]-a[1]).map(([by,n])=>(craft[by]?.pilot.callsign??'Concordia')+' '+n).join('  ·  ')
 const smoking=(group,t)=>group.ships.some(b=>b.destroyed&&t-b.lostAt<mourned(b))
 
 export function combat(s,craft,emit){
@@ -953,6 +957,11 @@ export function combat(s,craft,emit){
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
  const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
  const live=r.ships.filter(fit)
+ if(r.kills===r.ships.length&&!r.over&&r.kills>1){
+  r.over=true
+  emit('battleOver',s.id,tallyOf(r,craft))
+  honour(s,craft,r.tally??{},t)
+ }
  if(!live.length)return
  if(!r.warned&&age<25){
   r.warned=true

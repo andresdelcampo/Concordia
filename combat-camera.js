@@ -200,6 +200,24 @@ function torpedoShot(m,s,craft,t,{raw:shot}){
  return {combat:true,strike:true,torpedo:true,focus:pilot,escort:title+'  ·  '+group.ships[round.target].name.split(' / ')[0]}
 }
 
+// The winners come home down the deck: first with them, the ship growing ahead,
+// then from the roof of the bridge as they roll past overhead.
+function flypastShot(s,craft,{raw}){
+ const f=s.flypast,a=craft[f.lead],b=craft[f.lead^1],ahead=facing(s,0),right=new Vector3().crossVectors(ahead,up)
+ const local=(x,y,z)=>point(s).addScaledVector(right,x).addScaledVector(up,y).addScaledVector(ahead,-z)
+ const z=-point(a).sub(point(s)).dot(ahead),cut={focus:a.i,combat:true,flypast:true,escort:names[a.i>>1]+' flight  ·  Flyby'}
+ if(z<-520){
+  const mid=point(a),back=facing(a,.1)
+  raw(mid.clone().addScaledVector(back,-19).addScaledVector(up,5.5).addScaledVector(right,-5),mid.clone().addScaledVector(right,1).addScaledVector(back,60),40)
+  return cut
+ }
+ const eye=local(-30,52,96),mid=point(a).lerp(point(b),.4)
+ // Hold the line of the deck in the picture until they are nearly overhead.
+ const near=MathUtils.smoothstep(z,-330,-60)
+ raw(eye,mid.lerp(local(0,30,-150),.3*(1-near)),44)
+ return cut
+}
+
 // The Phase-Transit Cannon: the ship swings onto her target, the battle goes
 // on while it charges, then the bow lights up and the lens goes with the bolt.
 function cannonShot(s,groups,aspect,{raw},shot){
@@ -399,6 +417,7 @@ export function combatShot(s,craft,aspect,raw){
     ...blast?{destruction:true}:b.doom!=null?{dying:true}:{}}
   }
  }
+ if(s.flypast?.stage==='run')return flypastShot(s,craft,shot)
  const cannon=s.ptc&&cannonShot(s,groups,aspect,shot,shot)
  if(cannon)return cannon
  const riding=m.torpedo&&torpedoShot(m,s,craft,t,shot)

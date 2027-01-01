@@ -133,6 +133,8 @@ function onEvent(event){
   killTick=event.tick
   return announce((ace?ace.pilot.callsign+(s.stick?.i===ace.i?' (you)':'')+' / '+ace.pilot.career.kills+(ace.pilot.career.kills===1?' kill':' kills')+' · ':'TCS Concordia / ')+relay.replace('Kilrathi ','')+' destroyed')
  }
+ if(type==='battleOver')return showBeat('Raid destroyed',relay)
+ if(type==='flypast')return announce(craft.find(a=>a.id===id)?.pilot.callsign+' / Requesting a flyby')
  if(type==='ptcCharging'){showBeat('Phase-Transit Cannon','Charging · target '+relay);return announce('Iqbal / Phase-Transit Cannon charging · '+relay)}
  if(type==='ptcFired')return announce('Phase-Transit Cannon / Fired at the '+relay)
  if(type==='ptcFault')return announce('Iqbal / Cannon fault · the coils burnt out before the shot')
