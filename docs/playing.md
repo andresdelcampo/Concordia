@@ -94,6 +94,8 @@ Press **Z** to fly a fighter that is out on patrol. Your wingman stays with you,
 
 Heat seekers need the target's engines in front of them, image recognition missiles need a lock, and a chaff pod can draw either away. Torpedoes need a steady aim before they will leave the rail, and nothing else from a fighter gets through a cruiser's phase shields.
 
+The two Kilrathi closest to you come after you, and the other flights leave them to you and your wingman. Four white ticks around the sight mean your rounds are hitting. The sight steadies a little near the lead cross, so small corrections are enough. An amber warning tells you when somebody is on your tail and which way to turn. In the outside view a round radar shows what is ahead in the middle and what is behind along the rim. When the sky is clear you get your score and your hit rate. If you are beaten, the pilot takes the fighter home, and **Z** puts you in another one.
+
 ### Battle view
 
 Press **A** to follow the fighting yourself, and again for the next ship. Press **S** to change the camera: chase, tactical, battle, nose and missile. **D** returns to the Director.
