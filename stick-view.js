@@ -112,10 +112,11 @@ export function stickView(){
    }
    // The cat behind you, and the way to turn to face it.
    const cat=tailing(s,a)
-   if(cat&&cat!==aim?.b||cat&&now%700<480){
+   if(cat){
     const v=[cat.x-a.x,cat.y-a.y,cat.z-a.z],{right:r,up:v1}=axes(a),on=q=>q[0]*v[0]+q[1]*v[1]+q[2]*v[2]
     const at=Math.atan2(-on(v1),on(r)),R=Math.min(w,h)*.27,x=w/2+Math.cos(at)*R,y=h/2+Math.sin(at)*R
-    c.save();c.translate(x,y);c.rotate(at);c.strokeStyle=amber;c.lineWidth=3*u;c.beginPath();for(const q of [0,9]){c.moveTo((q-6)*u,-11*u);c.lineTo((q+4)*u,0);c.lineTo((q-6)*u,11*u)}c.stroke();c.restore()
+    // The locked target already has its own arrow.
+    if(cat!==aim?.b){c.save();c.translate(x,y);c.rotate(at);c.strokeStyle=amber;c.lineWidth=3*u;c.beginPath();for(const q of [0,9]){c.moveTo((q-6)*u,-11*u);c.lineTo((q+4)*u,0);c.lineTo((q-6)*u,11*u)}c.stroke();c.restore()}
     text('ON YOUR TAIL  ·  '+Math.round(Math.hypot(...v)*1.97/10)*10+' m',w/2,h*.255,15*u,amber,'center')
    }
    // The cockpit has its own radar. Outside, WC2's round scope: what is ahead

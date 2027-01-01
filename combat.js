@@ -1003,7 +1003,8 @@ export function combat(s,craft,emit){
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
  const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
  const live=r.ships.filter(fit)
- if(r.kills===r.ships.length&&!r.over&&r.kills>1){
+ // Let the last wreck burn before anybody talks about the score.
+ if(r.kills===r.ships.length&&!r.over&&r.kills>1&&r.ships.every(b=>t-(b.lostAt??0)>(b.capital?270:110))){
   r.over=true
   emit('battleOver',s.id,tallyOf(r,craft))
   honour(s,craft,r.tally??{},t)
