@@ -1438,5 +1438,59 @@
   "text": "Concordia, requesting a flyby.",
   "say": "Concordia, requesting a flyby.",
   "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "That is the last of them. Good shooting.",
+  "say": "That is the last of them. Good shooting.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Raid broken. Form up and come home.",
+  "say": "Raid broken. Form up and come home.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Nothing left out there but wreckage. Nicely done.",
+  "say": "Nothing left out there but wreckage. Nicely done.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "All contacts destroyed. Concordia is safe for now.",
+  "say": "All contacts destroyed. Concordia is safe for now.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Target destroyed. Sparks will want a word about those fighters.",
+  "say": "Target destroyed. Sparks will want a word about those fighters.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Mission done. Get those fighters down to Sparks.",
+  "say": "Mission done. Get those fighters down to Sparks.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "The starbase is still there. Next wave, man your fighters.",
+  "say": "The starbase is still there. Next wave, man your fighters.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "We hurt it. Rearm, and go back in.",
+  "say": "We hurt it. Rearm, and go back in.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Not enough torpedoes got through. We try again.",
+  "say": "Not enough torpedoes got through. We try again.",
+  "whole": true
  }
 ]
