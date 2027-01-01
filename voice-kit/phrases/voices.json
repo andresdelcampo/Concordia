@@ -184,5 +184,17 @@
   "ref": "references/Gettysburg-2.wav",
   "ref_text": "Alpha flight, Gettysburg. Both lanes clear. You are cleared to land.",
   "batch": 32
+ },
+ "Olympus Station": {
+  "engine": "qwen",
+  "ref": "references/TermA-2.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
+ },
+ "Pembroke Station": {
+  "engine": "qwen",
+  "ref": "references/TermA-2.wav",
+  "ref_text": "The convoy is secured at the terminal. Beginning transfer.",
+  "batch": 32
  }
 }

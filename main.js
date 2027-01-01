@@ -238,7 +238,7 @@ function listen(){
  $('signal').firstChild.textContent=line.by+'   /   '+line.channel
  $('signal').lastChild.textContent=line.said??line.text
  if(radioOn()&&!paused)
-  voices?.report({...line,text:line.voice??line.said??line.text},Object.keys(s.command.staff).indexOf(line.role))
+  voices?.report({...line,text:line.said??line.text,short:line.voice},Object.keys(s.command.staff).indexOf(line.role))
 }
 if(stage)await stage('Loading star system…')
 const jumpShot=jumpEffect(scene)

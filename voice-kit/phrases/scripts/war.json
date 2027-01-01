@@ -1,1442 +1,707 @@
 [
  {
-  "who": "Hobbes",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Hobbes",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Hobbes",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Spirit",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Spirit",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Spirit",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "who": "Stingray",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
  },
  {
   "who": "Stingray",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
  },
  {
   "who": "Stingray",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
  },
  {
   "who": "Stingray",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
  },
  {
-  "who": "Jazz",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "who": "Stingray",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
  },
  {
-  "who": "Jazz",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "who": "Stingray",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
  },
  {
-  "who": "Jazz",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "who": "Stingray",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
  },
  {
-  "who": "Doomsday",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "who": "Stingray",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
  },
  {
-  "who": "Doomsday",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Doomsday",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay One.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay One.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Two.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Two.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Three.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Three.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Four.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Four.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Five.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Five.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Six.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Six.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Seven.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Seven.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Eight.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Eight.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Nine.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Nine.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Ten.",
-  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Ten.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Welcome aboard Olympus Station, Alpha flight.",
-  "say": "Welcome aboard Olympus Station, Alpha flight.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
-  "say": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay One.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay One.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Two.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Two.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Three.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Three.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Four.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Four.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Five.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Five.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Six.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Six.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Seven.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Seven.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Eight.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Eight.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Nine.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Nine.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Ten.",
-  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Ten.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Welcome aboard Olympus Station, Bravo flight.",
-  "say": "Welcome aboard Olympus Station, Bravo flight.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
-  "say": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay One.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay One.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Two.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Two.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Three.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Three.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Four.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Four.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Five.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Five.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Six.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Six.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Seven.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Seven.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Eight.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Eight.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Nine.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Nine.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold One, Olympus Station. You are cleared to land in Bay Ten.",
-  "say": "Gold One, Olympus Station. You are cleared to land in Bay Ten.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Welcome aboard Olympus Station, Gold flight.",
-  "say": "Welcome aboard Olympus Station, Gold flight.",
-  "whole": true
- },
- {
-  "who": "Olympus Station",
-  "text": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
-  "say": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
-  "whole": true
+  "who": "Stingray",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
  },
  {
   "who": "Hobbes",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
  },
  {
   "who": "Hobbes",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
  },
  {
   "who": "Hobbes",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
  },
  {
-  "who": "Spirit",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "who": "Hobbes",
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
  },
  {
-  "who": "Spirit",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "who": "Hobbes",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
  },
  {
-  "who": "Spirit",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "who": "Hobbes",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
  },
  {
-  "who": "Stingray",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "who": "Hobbes",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
  },
  {
-  "who": "Stingray",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "who": "Hobbes",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
  },
  {
-  "who": "Stingray",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Jazz",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Jazz",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
- },
- {
-  "who": "Jazz",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "who": "Hobbes",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
  },
  {
   "who": "Doomsday",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
  },
  {
   "who": "Doomsday",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
  },
  {
   "who": "Doomsday",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
  },
  {
-  "who": "Downtown",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "who": "Doomsday",
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
  },
  {
-  "who": "Downtown",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "who": "Doomsday",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
  },
  {
-  "who": "Downtown",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "who": "Doomsday",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
+ },
+ {
+  "who": "Doomsday",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
+ },
+ {
+  "who": "Doomsday",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
+ },
+ {
+  "who": "Doomsday",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
+ },
+ {
+  "who": "Spirit",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
+ },
+ {
+  "who": "Spirit",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
+ },
+ {
+  "who": "Spirit",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
+ },
+ {
+  "who": "Spirit",
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
+ },
+ {
+  "who": "Spirit",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
+ },
+ {
+  "who": "Spirit",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
+ },
+ {
+  "who": "Spirit",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
+ },
+ {
+  "who": "Spirit",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
  },
  {
   "who": "Shadow",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
  },
  {
   "who": "Shadow",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
  },
  {
   "who": "Shadow",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
+ },
+ {
+  "who": "Shadow",
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
+ },
+ {
+  "who": "Shadow",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
+ },
+ {
+  "who": "Shadow",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
+ },
+ {
+  "who": "Shadow",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
+ },
+ {
+  "who": "Shadow",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
  },
  {
   "who": "Maverick",
-  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
-  "whole": true
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
  },
  {
   "who": "Maverick",
-  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
-  "whole": true
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
  },
  {
   "who": "Maverick",
-  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
-  "whole": true
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay One.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay One.",
-  "whole": true
+  "who": "Maverick",
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Two.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Two.",
-  "whole": true
+  "who": "Maverick",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Three.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Three.",
-  "whole": true
+  "who": "Maverick",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Four.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Four.",
-  "whole": true
+  "who": "Maverick",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Five.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Five.",
-  "whole": true
+  "who": "Maverick",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Six.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Six.",
-  "whole": true
+  "who": "Maverick",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Seven.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Seven.",
-  "whole": true
+  "who": "Jazz",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Eight.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Eight.",
-  "whole": true
+  "who": "Jazz",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Nine.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Nine.",
-  "whole": true
+  "who": "Jazz",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Ten.",
-  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Ten.",
-  "whole": true
+  "who": "Jazz",
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Welcome aboard Pembroke Station, Alpha flight.",
-  "say": "Welcome aboard Pembroke Station, Alpha flight.",
-  "whole": true
+  "who": "Jazz",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
-  "say": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
-  "whole": true
+  "who": "Jazz",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay One.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay One.",
-  "whole": true
+  "who": "Jazz",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Two.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Two.",
-  "whole": true
+  "who": "Jazz",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Three.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Three.",
-  "whole": true
+  "who": "Jazz",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Four.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Four.",
-  "whole": true
+  "who": "Downtown",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Five.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Five.",
-  "whole": true
+  "who": "Downtown",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Six.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Six.",
-  "whole": true
+  "who": "Downtown",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Seven.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Seven.",
-  "whole": true
+  "who": "Downtown",
+  "text": "Bringing the convoy in to Olympus Station.",
+  "say": "Bringing the convoy in to Olympus Station."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Eight.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Eight.",
-  "whole": true
+  "who": "Downtown",
+  "text": "Bringing the convoy in to Pembroke Station.",
+  "say": "Bringing the convoy in to Pembroke Station."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Nine.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Nine.",
-  "whole": true
+  "who": "Downtown",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Ten.",
-  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Ten.",
-  "whole": true
+  "who": "Downtown",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Welcome aboard Pembroke Station, Bravo flight.",
-  "say": "Welcome aboard Pembroke Station, Bravo flight.",
-  "whole": true
+  "who": "Downtown",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired."
  },
  {
-  "who": "Pembroke Station",
-  "text": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
-  "say": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay One.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay One.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Two.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Two.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Three.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Three.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Four.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Four.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Five.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Five.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Six.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Six.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Seven.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Seven.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Eight.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Eight.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Nine.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Nine.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Ten.",
-  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Ten.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Welcome aboard Pembroke Station, Gold flight.",
-  "say": "Welcome aboard Pembroke Station, Gold flight.",
-  "whole": true
- },
- {
-  "who": "Pembroke Station",
-  "text": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
-  "say": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
-  "whole": true
+  "who": "Downtown",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here."
  },
  {
   "who": "Tolwyn",
   "text": "The Kilrathi are attacking in force.",
-  "say": "The Kilrathi are attacking in force.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Set course for K’tithrak Mang. This is what we came for.",
-  "say": "Set course for K’tithrak Mang. This is what we came for.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Good work. Those traces point to Ghorah Khar.",
-  "say": "Good work. Those traces point to Ghorah Khar.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Olympus Station is still ours. The rebels will not forget it.",
-  "say": "Olympus Station is still ours. The rebels will not forget it.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault.",
-  "say": "We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia.",
-  "say": "K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Break off. We are too deep in enemy space to stay. We will be back.",
-  "say": "Break off. We are too deep in enemy space to stay. We will be back.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "We lost the trail. Keep looking.",
-  "say": "We lost the trail. Keep looking.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "There are no stealth fighters. I suggest you have those flight recorders checked.",
-  "say": "There are no stealth fighters. I suggest you have those flight recorders checked.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Fralthra is destroyed. Gwynedd can breathe again.",
-  "say": "The Fralthra is destroyed. Gwynedd can breathe again.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Kamekh is destroyed. Ghorah Khar can breathe again.",
-  "say": "The Kamekh is destroyed. Ghorah Khar can breathe again.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Kamekh is destroyed. Heaven’s Gate can breathe again.",
-  "say": "The Kamekh is destroyed. Heaven’s Gate can breathe again.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Fralthra is destroyed. Pembroke can breathe again.",
-  "say": "The Fralthra is destroyed. Pembroke can breathe again.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Ralatha is destroyed. Tesla can breathe again.",
-  "say": "The Ralatha is destroyed. Tesla can breathe again.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Ralatha is destroyed. K’tithrak Mang can breathe again.",
-  "say": "The Ralatha is destroyed. K’tithrak Mang can breathe again.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Fralthra got away. We cannot afford many more like that.",
-  "say": "The Fralthra got away. We cannot afford many more like that.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Kamekh got away. We cannot afford many more like that.",
-  "say": "The Kamekh got away. We cannot afford many more like that.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Ralatha got away. We cannot afford many more like that.",
-  "say": "The Ralatha got away. We cannot afford many more like that.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "That is Rakti Blooddrinker. Nobody takes him alone.",
-  "say": "That is Rakti Blooddrinker. Nobody takes him alone.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Rakti Blooddrinker survived. Finish it this time.",
-  "say": "Rakti Blooddrinker survived. Finish it this time.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "That is Kur Human-Killer. Nobody takes him alone.",
-  "say": "That is Kur Human-Killer. Nobody takes him alone.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Kur Human-Killer survived. Finish it this time.",
-  "say": "Kur Human-Killer survived. Finish it this time.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "That is Khasra Redclaw. Nobody takes him alone.",
-  "say": "That is Khasra Redclaw. Nobody takes him alone.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Khasra Redclaw survived. Finish it this time.",
-  "say": "Khasra Redclaw survived. Finish it this time.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "That is Prince Thrakhath. Nobody takes him alone.",
-  "say": "That is Prince Thrakhath. Nobody takes him alone.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Prince Thrakhath survived. Finish it this time.",
-  "say": "Prince Thrakhath survived. Finish it this time.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.",
-  "say": "A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase.",
-  "say": "This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "A strike fleet passed through here. Sweep the nav points and find its jump traces.",
-  "say": "A strike fleet passed through here. Sweep the nav points and find its jump traces.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.",
-  "say": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.",
-  "whole": true
- },
- {
-  "who": "Hobbes",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Hobbes",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Hobbes",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Hobbes",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
- },
- {
-  "who": "Spirit",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Spirit",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Spirit",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Spirit",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
- },
- {
-  "who": "Stingray",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Stingray",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Stingray",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Stingray",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
- },
- {
-  "who": "Jazz",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Jazz",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Jazz",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Jazz",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
- },
- {
-  "who": "Doomsday",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Doomsday",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Doomsday",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Doomsday",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "Target destroyed. Looking for survivors before we head home.",
-  "say": "Target destroyed. Looking for survivors before we head home.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "They are still out there. We did what we could.",
-  "say": "They are still out there. We did what we could.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "Nothing left on the scopes. Returning to Concordia.",
-  "say": "Nothing left on the scopes. Returning to Concordia.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
-  "whole": true
+  "say": "The Kilrathi are attacking in force."
  },
  {
   "who": "Tolwyn",
   "text": "The Kilrathi want Enigma, Concordia. Win it back, one system at a time.",
-  "say": "The Kilrathi want Enigma, Concordia. Win it back, one system at a time.",
-  "whole": true
+  "say": "The Kilrathi want Enigma, Concordia. Win it back, one system at a time."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Ralatha is destroyed.",
+  "say": "The Ralatha is destroyed."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kamekh is destroyed.",
+  "say": "The Kamekh is destroyed."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Fralthra is destroyed.",
+  "say": "The Fralthra is destroyed."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Gwynedd can breathe again.",
+  "say": "Gwynedd can breathe again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Ghorah Khar can breathe again.",
+  "say": "Ghorah Khar can breathe again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Heaven’s Gate can breathe again.",
+  "say": "Heaven’s Gate can breathe again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Pembroke can breathe again.",
+  "say": "Pembroke can breathe again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Tesla can breathe again.",
+  "say": "Tesla can breathe again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The way to the starbase is open.",
+  "say": "The way to the starbase is open."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 1 is ours again.",
+  "say": "Nav One is ours again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 2 is ours again.",
+  "say": "Nav Two is ours again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 3 is ours again.",
+  "say": "Nav Three is ours again."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Niven owes you one.",
+  "say": "Niven owes you one."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Heaven’s Gate owes you one.",
+  "say": "Heaven’s Gate owes you one."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Tesla owes you one.",
+  "say": "Tesla owes you one."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Those troops will never land in Ghorah Khar. Well done.",
+  "say": "Those troops will never land in Ghorah Khar. Well done."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Those troops will never land in Pembroke. Well done.",
+  "say": "Those troops will never land in Pembroke. Well done."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Those troops will never land in Tesla. Well done.",
+  "say": "Those troops will never land in Tesla. Well done."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Set course for K’tithrak Mang. This is what we came for.",
+  "say": "Set course for K’tithrak Mang. This is what we came for."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Good work. Those traces point to Ghorah Khar.",
+  "say": "Good work. Those traces point to Ghorah Khar."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault.",
+  "say": "We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia.",
+  "say": "K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Break off. We are too deep in enemy space to stay. We will be back.",
+  "say": "Break off. We are too deep in enemy space to stay. We will be back."
+ },
+ {
+  "who": "Tolwyn",
+  "text": "There are no stealth fighters. I suggest you have those flight recorders checked.",
+  "say": "There are no stealth fighters. I suggest you have those flight recorders checked."
  },
  {
   "who": "Tolwyn",
   "text": "Well done. One of ours is home tonight.",
-  "say": "Well done. One of ours is home tonight.",
-  "whole": true
+  "say": "Well done. One of ours is home tonight."
  },
  {
   "who": "Tolwyn",
   "text": "The beacon has gone silent. Write it down as missing in action.",
-  "say": "The beacon has gone silent. Write it down as missing in action.",
-  "whole": true
+  "say": "The beacon has gone silent. Write it down as missing in action."
  },
  {
-  "who": "Shaw",
-  "text": "Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters.",
-  "say": "Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "Olympus Station is still ours.",
+  "say": "Olympus Station is still ours."
  },
  {
-  "who": "Edmond",
-  "text": "Distress beacon at Nav 1, Captain. Confederation pilot, adrift in the seat.",
-  "say": "Distress beacon at Nav 1, Captain. Confederation pilot, adrift in the seat.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "Pembroke Station is still ours.",
+  "say": "Pembroke Station is still ours."
  },
  {
-  "who": "Edmond",
-  "text": "Distress beacon at Nav 2, Captain. Confederation pilot, adrift in the seat.",
-  "say": "Distress beacon at Nav 2, Captain. Confederation pilot, adrift in the seat.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "Caernarvon Station is still ours.",
+  "say": "Caernarvon Station is still ours."
  },
  {
-  "who": "Edmond",
-  "text": "Distress beacon at Nav 3, Captain. Confederation pilot, adrift in the seat.",
-  "say": "Distress beacon at Nav 3, Captain. Confederation pilot, adrift in the seat.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The rebels will not forget it.",
+  "say": "The rebels will not forget it."
  },
  {
-  "who": "Angel",
-  "text": "We have a distress beacon at Nav 1. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
-  "say": "We have a distress beacon at Nav 1. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "Good flying.",
+  "say": "Good flying."
  },
  {
-  "who": "Angel",
-  "text": "We have a distress beacon at Nav 2. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
-  "say": "We have a distress beacon at Nav 2. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "We lost the trail. Keep looking.",
+  "say": "We lost the trail. Keep looking."
  },
  {
-  "who": "Angel",
-  "text": "We have a distress beacon at Nav 3. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
-  "say": "We have a distress beacon at Nav 3. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Ralatha got away.",
+  "say": "The Ralatha got away."
  },
  {
-  "who": "Angel",
-  "text": "They took a beating, but the target is gone and everyone is home.",
-  "say": "They took a beating, but the target is gone and everyone is home.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Kamekh got away.",
+  "say": "The Kamekh got away."
  },
  {
-  "who": "Angel",
-  "text": "We were too late.",
-  "say": "We were too late.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Fralthra got away.",
+  "say": "The Fralthra got away."
  },
  {
-  "who": "Angel",
-  "text": "They had to turn back. That beacon is still out there.",
-  "say": "They had to turn back. That beacon is still out there.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "We cannot afford many more like that.",
+  "say": "We cannot afford many more like that."
  },
  {
-  "who": "Hobbes",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Kilrathi still hold Nav 1.",
+  "say": "The Kilrathi still hold Nav One."
  },
  {
-  "who": "Hobbes",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Kilrathi still hold Nav 2.",
+  "say": "The Kilrathi still hold Nav Two."
  },
  {
-  "who": "Spirit",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Kilrathi still hold Nav 3.",
+  "say": "The Kilrathi still hold Nav Three."
  },
  {
-  "who": "Spirit",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Kilrathi own the space around Olympus Station.",
+  "say": "The Kilrathi own the space around Olympus Station."
  },
  {
-  "who": "Stingray",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Kilrathi own the space around Pembroke Station.",
+  "say": "The Kilrathi own the space around Pembroke Station."
  },
  {
-  "who": "Stingray",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The Kilrathi own the space around Caernarvon Station.",
+  "say": "The Kilrathi own the space around Caernarvon Station."
  },
  {
-  "who": "Jazz",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "We will have to come back.",
+  "say": "We will have to come back."
  },
  {
-  "who": "Jazz",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The transports got through. Expect Kilrathi troops in Ghorah Khar.",
+  "say": "The transports got through. Expect Kilrathi troops in Ghorah Khar."
  },
  {
-  "who": "Doomsday",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The transports got through. Expect Kilrathi troops in Pembroke.",
+  "say": "The transports got through. Expect Kilrathi troops in Pembroke."
  },
  {
-  "who": "Doomsday",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
- },
- {
-  "who": "Downtown",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
- },
- {
-  "who": "Shadow",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
-  "whole": true
- },
- {
-  "who": "Maverick",
-  "text": "No beacon. Nobody here.",
-  "say": "No beacon. Nobody here.",
-  "whole": true
+  "who": "Tolwyn",
+  "text": "The transports got through. Expect Kilrathi troops in Tesla.",
+  "say": "The transports got through. Expect Kilrathi troops in Tesla."
  },
  {
   "who": "Tolwyn",
   "text": "We are losing Enigma. Thrakhath will send everything he has at you now, Concordia. Hold the line.",
-  "say": "We are losing Enigma. Thrakhath will send everything he has at you now, Concordia. Hold the line.",
-  "whole": true
+  "say": "We are losing Enigma. Thrakhath will send everything he has at you now, Concordia. Hold the line."
  },
  {
   "who": "Tolwyn",
   "text": "The line is holding. You bought us this sector back, Concordia.",
-  "say": "The line is holding. You bought us this sector back, Concordia.",
-  "whole": true
+  "say": "The line is holding. You bought us this sector back, Concordia."
  },
  {
   "who": "Tolwyn",
-  "text": "Caernarvon Station is still ours. Good flying.",
-  "say": "Caernarvon Station is still ours. Good flying.",
-  "whole": true
+  "text": "Resume relief operations in K’tithrak Mang.",
+  "say": "Resume relief operations in K’tithrak Mang."
  },
  {
-  "who": "Tolwyn",
-  "text": "Pembroke Station is still ours. Good flying.",
-  "say": "Pembroke Station is still ours. Good flying.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Kilrathi still hold Nav 1. We will have to come back.",
-  "say": "The Kilrathi still hold Nav 1. We will have to come back.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Kilrathi still hold Nav 2. We will have to come back.",
-  "say": "The Kilrathi still hold Nav 2. We will have to come back.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "The Kilrathi still hold Nav 3. We will have to come back.",
-  "say": "The Kilrathi still hold Nav 3. We will have to come back.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 1 is ours again. Niven owes you one.",
-  "say": "Nav 1 is ours again. Niven owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 1 is ours again. Heaven’s Gate owes you one.",
-  "say": "Nav 1 is ours again. Heaven’s Gate owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 1 is ours again. Tesla owes you one.",
-  "say": "Nav 1 is ours again. Tesla owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 2 is ours again. Niven owes you one.",
-  "say": "Nav 2 is ours again. Niven owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 2 is ours again. Heaven’s Gate owes you one.",
-  "say": "Nav 2 is ours again. Heaven’s Gate owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 2 is ours again. Tesla owes you one.",
-  "say": "Nav 2 is ours again. Tesla owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 3 is ours again. Niven owes you one.",
-  "say": "Nav 3 is ours again. Niven owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 3 is ours again. Heaven’s Gate owes you one.",
-  "say": "Nav 3 is ours again. Heaven’s Gate owes you one.",
-  "whole": true
- },
- {
-  "who": "Tolwyn",
-  "text": "Nav 3 is ours again. Tesla owes you one.",
-  "say": "Nav 3 is ours again. Tesla owes you one.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Kilrathi fighters hold Nav 1. No capital ships with them. Go and take it back.",
-  "say": "Kilrathi fighters hold Nav 1. No capital ships with them. Go and take it back.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Kilrathi fighters hold Nav 2. No capital ships with them. Go and take it back.",
-  "say": "Kilrathi fighters hold Nav 2. No capital ships with them. Go and take it back.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Kilrathi fighters hold Nav 3. No capital ships with them. Go and take it back.",
-  "say": "Kilrathi fighters hold Nav 3. No capital ships with them. Go and take it back.",
-  "whole": true
- },
- {
-  "who": "Angel",
-  "text": "Scopes are clear. Well flown, all of you.",
-  "say": "Scopes are clear. Well flown, all of you.",
-  "whole": true
+  "who": "Shaw",
+  "text": "Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters.",
+  "say": "Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters."
  },
  {
   "who": "Shaw",
   "text": "Approved. You have earned it.",
-  "say": "Approved. You have earned it.",
-  "whole": true
+  "say": "Approved. You have earned it."
  },
  {
-  "who": "Hobbes",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "Distress beacon at Nav 1, Captain.",
+  "say": "Distress beacon at Nav One, Captain."
  },
  {
-  "who": "Spirit",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "Distress beacon at Nav 2, Captain.",
+  "say": "Distress beacon at Nav Two, Captain."
  },
  {
-  "who": "Stingray",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "Distress beacon at Nav 3, Captain.",
+  "say": "Distress beacon at Nav Three, Captain."
  },
  {
-  "who": "Jazz",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "Confederation pilot, adrift in the seat.",
+  "say": "Confederation pilot, adrift in the seat."
  },
  {
-  "who": "Doomsday",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "TCS Wayfarer is closer to that beacon.",
+  "say": "TCS Wayfarer is closer to that beacon."
  },
  {
-  "who": "Downtown",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "TCS Vigilant is closer to that beacon.",
+  "say": "TCS Vigilant is closer to that beacon."
  },
  {
-  "who": "Shadow",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "TCS Prospect is closer to that beacon.",
+  "say": "TCS Prospect is closer to that beacon."
  },
  {
-  "who": "Maverick",
-  "text": "Concordia, requesting a flyby.",
-  "say": "Concordia, requesting a flyby.",
-  "whole": true
+  "who": "Major Edmond",
+  "text": "TCS Dawn is closer to that beacon.",
+  "say": "TCS Dawn is closer to that beacon."
+ },
+ {
+  "who": "Major Edmond",
+  "text": "TCS Cedar is closer to that beacon.",
+  "say": "TCS Cedar is closer to that beacon."
+ },
+ {
+  "who": "Major Edmond",
+  "text": "TCS Beacon is closer to that beacon.",
+  "say": "TCS Beacon is closer to that beacon."
+ },
+ {
+  "who": "Major Edmond",
+  "text": "They will make the pickup.",
+  "say": "They will make the pickup."
+ },
+ {
+  "who": "Costa",
+  "text": "Arriving in K’tithrak Mang.",
+  "say": "Arriving in K’tithrak Mang."
+ },
+ {
+  "who": "Kestrel",
+  "text": "Cargo received at Olympus Station. Thank you, Concordia.",
+  "say": "Cargo received at Olympus Station. Thank you, Concordia."
+ },
+ {
+  "who": "Argo",
+  "text": "Cargo received at Pembroke Station. Thank you, Concordia.",
+  "say": "Cargo received at Pembroke Station. Thank you, Concordia."
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Kestrel convoy secured at Olympus Station. Beginning transfer.",
+  "say": "Kestrel convoy secured at Olympus Station. Beginning transfer."
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Argo convoy secured at Pembroke Station. Beginning transfer.",
+  "say": "Argo convoy secured at Pembroke Station. Beginning transfer."
  }
 ]

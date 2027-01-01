@@ -313,7 +313,7 @@ function won(s,op){
  if(op.sweep)return 'Nav '+(op.nav+1)+' is ours again. '+name+' owes you one.'
  if(op.task==='defend')return systemOf(s).station.name+' is still ours.'+(s.system===2?' The rebels will not forget it.':' Good flying.')
  if(transports(op))return 'Those troops will never land in '+name+'. Well done.'
- return 'The '+flagshipOf(op)+' is destroyed. '+name+' can breathe again.'
+ return 'The '+flagshipOf(op)+' is destroyed. '+(hostile(s.system)?'The way to the starbase is open.':name+' can breathe again.')
 }
 function lost(s,op){
  const name=systemOf(s).name
