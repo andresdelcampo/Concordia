@@ -1235,7 +1235,7 @@ async function prepareViews(){
   await paint()
   await paint()
   if(fleet){
-   kilrathiFleet=warbandModels(scene)
+   kilrathiFleet=warbandModels(scene,ship)
    kilrathiFleet.warm(true)
   }
   if(room){
@@ -1479,9 +1479,9 @@ function frame(now){
   camera.updateMatrixWorld()
   // The score follows the fight, sinks below the radio and waits out a pause.
   score?.update(musicOn&&!paused&&warp<=3?mood(s,time()):null,paused?0:(voices?.busy()?.2:.42)*(where==='open'?1:where==='cockpit'?.85:.6))
-  battleSounds?.listen(camera,where,paused?[]:visibleEnemies)
+  battleSounds?.listen(camera,where,paused?[]:visibleEnemies,s.ptc?.phase==='charge')
  }
- if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene)
+ if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene,ship)
  kilrathiFleet?.sync(enemies,(world.tick+world.fraction)/60,camera,s,craft)
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)

@@ -1,4 +1,4 @@
-import {Vector3,Quaternion,Euler} from 'three'
+import {Vector3,Quaternion,Triangle,Euler} from 'three'
 import {battleEffects,fireColor,gunColor} from './battle-fx.js'
 import {shieldFlares} from './shields.js'
 import {wreckModel} from './wrecks.js'
@@ -16,10 +16,10 @@ const remains=a=>a.capital?75:16
 const wounded=.45
 const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
 
-export function battleShow(scene,{model}){
+export function battleShow(scene,{model,carrier}){
  const fx=battleEffects(scene),shields=shieldFlares(scene)
  const {anywhere,between,random}=fx
- let seen=new WeakSet(),trails=new WeakMap(),wrecks=new Map(),fires=[],booms=[],jolts={},free=[]
+ let seen=new WeakSet(),trails=new WeakMap(),wrecks=new Map(),fires=[],booms=[],jolts={},free=[],scars=new WeakMap()
  const shelf={}
  // Half a cone of directions around `way`.
  const around=(way,open)=>anywhere().multiplyScalar(open).add(way).normalize()
@@ -247,12 +247,42 @@ export function battleShow(scene,{model}){
   boom(at,L)
  }
 
+ // A missile leaves the rail: a kick of smoke, then its trail does the rest.
+ function launch(e){
+  const at=new Vector3().fromArray(e.from??e.to),v=new Vector3().fromArray(e.v??[0,0,0])
+  fx.flash(at,still,5,{life:.1,strength:3})
+  fx.lamp(at,still,9,{life:.25,strength:1.6})
+  for(let i=0;i<5;i++)fx.puff(at,around(v.clone().normalize().negate(),.5).multiplyScalar(between(6,22)),{life:between(.8,1.5),size:[.5,between(1.5,2.8)],heat:.5,cover:.6,drag:2,shade:.07})
+ }
+ function motor(e){
+  const at=new Vector3().fromArray(e.to),v=new Vector3().fromArray(e.v??[0,0,0]),back=v.clone().normalize().multiplyScalar(-1.7)
+  at.add(back)
+  trail(e,at,.9,(p,delay)=>{
+   fx.puff(p,anywhere().multiplyScalar(.5).addScaledVector(v,.03),{delay,life:between(.9,1.9),size:[.3,between(.9,1.7)],heat:random()<.2?.9:.2,drag:.6,cover:.5,shade:e.enemy?.05:.09})
+  },120)
+  fx.flash(at,v,2.6,{life:.05,strength:3,color:e.enemy?[1,.36,.14]:[1,.66,.34],fade:.4})
+  if(random()<.25)fx.lamp(at,v,6,{life:.12,strength:.9})
+ }
+ // Foil and flares: a silver cloud that twinkles while it spreads.
+ function chaff(e){
+  const at=new Vector3().fromArray(e.to),v=new Vector3().fromArray(e.drift??[0,0,0]),long=e.duration/60
+  fx.flash(at,v,6,{life:.12,strength:2.4,color:[.9,.95,1]})
+  for(let i=0;i<4;i++)fx.puff(at,anywhere().multiplyScalar(between(3,8)).add(v),{life:long*between(.6,1),size:[.8,between(3,5)],heat:0,cover:.28,drag:1.5,shade:.16})
+  for(let i=0;i<90;i++){
+   const d=anywhere(),speed=between(4,22),t=random()**1.4*long*.95,gone=(1-Math.exp(-1.3*t))/1.3
+   fx.flash(at.clone().addScaledVector(v,t).addScaledVector(d,speed*gone),v,between(.5,1.5),{delay:t,life:between(.05,.16),strength:between(1.5,5),color:random()<.75?[.8,.9,1]:[1,.8,.5],fade:.6})
+  }
+  for(let i=0;i<7;i++)fx.spark(at,anywhere().multiplyScalar(between(8,20)).add(v),{life:between(.7,1.5),width:.12,strength:7,drag:1.2,length:.05})
+ }
+
  function add(e,group,s,craft){
   if(seen.has(e))return
   seen.add(e)
   const late=e.duration!=null?(e.duration-e.life)/60:e.spark?(8-e.life)/60:0
   const at=e.to&&new Vector3().fromArray(e.to)
   if(e.ptc)discharge(e,s,late)
+  else if(e.missile){if(late<.1)launch(e)}
+  else if(e.chaff)chaff(e)
   else if(e.blast){
    if(late>.5)return
    const drift=new Vector3().fromArray(e.drift??[0,0,0])
@@ -265,7 +295,9 @@ export function battleShow(scene,{model}){
    const out=new Vector3().fromArray(e.from).sub(at).normalize()
    if(e.ptcHit)pierced(at,out,a,s)
    warhead(at,speedOf(a),out,a?.reactor?34:Math.min(38,Math.max(20,(a?.length??100)*.2)))
-   if(a&&!(e.shield||a.reactor&&a.reactor.shields>0))burning(a,at,a.reactor?16:60)
+   if(!a||e.shield||a.reactor?.shields>0)return
+   const holed=a.capital||a.reactor&&carrier
+   burning(a,holed?hole(a,at,a.reactor?17:Math.min(22,6+a.length*.055)):at,a.reactor?40:60)
   }else if(e.stoppedBlast){
    if(late<.3){fireball(at,still,17,0,{wisps:5})}
   }else if(e.airburst){
@@ -279,6 +311,27 @@ export function battleShow(scene,{model}){
   for(let i=0;i<3;i++)fx.puff(at,anywhere().multiplyScalar(r*between(.3,.9)),{life:between(.9,1.9),size:[r*.18,r*between(.45,.8)],heat:.78,drag:3,cover:.85,shade:.03})
   sparks(at,still,13,r*8,{life:[.15,.55],width:.05,strength:4,drag:1.6})
   boom(at,r*.3)
+ }
+ // Where torpedoes went in, in the coordinates of the packed model.
+ function hole(a,at,r){
+  const list=scars.get(a)??[],{geo,length}=a.reactor?{geo:carrier.hull.geometry,length:1}:model(a.type),scale=a.reactor?1:length/a.length
+  if(!list.length)scars.set(a,list)
+  q.setFromEuler(pose.set((a.pitch??0)*rad,-a.h*rad,(a.bank??0)*rad))
+  const p=at.clone().sub(point(a)).applyQuaternion(turn.copy(q).invert()).multiplyScalar(scale)
+  // The simulated hull is coarse, so move the mark onto the plating you see.
+  const v=geo.attributes.position,n=geo.index?.count??v.count,on=new Vector3(),skin=p.clone()
+  let best=Infinity
+  for(let i=0;i<n;i+=3){
+   on.fromBufferAttribute(v,geo.index?geo.index.getX(i):i)
+   if(on.distanceToSquared(p)>(60*scale)**2)continue
+   side.a.copy(on)
+   ;[side.b,side.c].forEach((c,k)=>c.fromBufferAttribute(v,geo.index?geo.index.getX(i+k+1):i+k+1))
+   const d=side.closestPointToPoint(p,on).distanceToSquared(p)
+   if(d<best){best=d;skin.copy(on)}
+  }
+  list.push({x:skin.x,y:skin.y,z:skin.z,r:r*scale,born:fx.now})
+  if(list.length>8)list.shift()
+  return skin.divideScalar(scale).applyQuaternion(q).add(point(a))
  }
  const nearest=(p,list)=>list.reduce((best,a)=>!best||p.distanceTo(point(a))<p.distanceTo(point(best))?a:best,null)
  // A fire on a hull, kept in the ship's own coordinates.
@@ -298,7 +351,7 @@ export function battleShow(scene,{model}){
   for(let i=1;i<=n;i++)put(last.at.add(step),-span*(1-i*gap/d))
   last.now=fx.now
  }
- const spot=new Vector3(),q=new Quaternion()
+ const spot=new Vector3(),q=new Quaternion(),turn=new Quaternion(),side=new Triangle()
  function suffering(a){
   if(a.gone||a.destroyed)return
   const doomed=a.doom!=null,k=health(a)
@@ -356,6 +409,12 @@ export function battleShow(scene,{model}){
  }
  return {
   fx,
+  wear(a,marks){
+   // Concordia's own crews patch her up in ten minutes.
+   const list=a.reactor?scars.get(a)?.filter(k=>fx.now-k.born<600):scars.get(a),worn=a.shield==null||!specs[a.type]?0:Math.min(1,Math.max(0,1-a.armor/specs[a.type].armor)*1.05)
+   marks.worn.value=Math.max(a.doom!=null?1:worn,list?.length?.02:0)
+   marks.crater.value.forEach((v,i)=>{const k=list?.[i];v.set(k?.x??0,k?.y??0,k?.z??0,(k?.r??0)*(k&&a.reactor?Math.min(1,(600-fx.now+k.born)/60):1));marks.since.value[i]=k?fx.now-k.born:0})
+  },
   // Seconds since a torpedo last hit Concordia.
   get struck(){return fx.now-(jolts.torpedo??-99)},
   effect(s,e,craft){
@@ -367,7 +426,7 @@ export function battleShow(scene,{model}){
   wrecked:a=>wrecks.has(a),
   update(s,craft,seconds){
    if(fx.begin(seconds)){
-    seen=new WeakSet();trails=new WeakMap();fires=[];booms=[];jolts={};free=[]
+    seen=new WeakSet();trails=new WeakMap();fires=[];booms=[];jolts={};free=[];scars=new WeakMap()
     for(const {w} of wrecks.values())if(w)w.g.visible=false
     wrecks.clear();shields.clear()
    }
@@ -375,6 +434,7 @@ export function battleShow(scene,{model}){
     if(!group||group!==s.range&&group.system!==s.system)continue
     for(const e of group.effects){
      add(e,group,s,craft)
+     if(e.missile)motor(e)
      if(e.torpedo&&!e.stopped){
       const k=(e.duration-e.life)/e.duration
       spot.fromArray(e.from).lerp(end.fromArray(e.to),k)

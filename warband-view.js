@@ -7,6 +7,7 @@ import {kilrathiDrive} from './exhaust.js'
 import {jumpFlash} from './traffic-view.js'
 import {kilrathi,warbands} from './warband.js'
 import {battleShow} from './battle-show.js'
+import {batter,marks} from './wrecks.js'
 
 const rad=Math.PI/180
 // Camera distance that frames a ship: its longest side, wings included.
@@ -17,17 +18,23 @@ export function raiderSpan(a){
 const model=type=>unpackWC2(kilrathi[type].capital?capships:fighters)[type]
 
 // Everything else is fire and light: see battle-show.js.
-const modelled=e=>e.torpedo||e.missile||e.chaff
-export function warbandModels(scene){
+const modelled=e=>e.torpedo||e.missile
+export function warbandModels(scene,carrier){
  const pool={},flash=jumpFlash(scene),eye=new Vector3(),draw=weapons(scene)
- const show=battleShow(scene,{model})
+ const show=battleShow(scene,{model,carrier})
  function create(type){
    const {capital,length}=kilrathi[type]
    const g=new Group(),packed=model(type),hull=wc2Mesh(packed,length)
    g.rotation.order='YXZ'
+   // Every ship wears its own damage.
+   const wear=marks(),own=m=>{
+    const {onBeforeCompile,customProgramCacheKey}=m
+    return batter(Object.assign(m.clone(),{onBeforeCompile,customProgramCacheKey}),wear,Math.max(...packed.size),capital)
+   }
+   hull.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(own):own(m.material)})
    g.add(hull);scene.add(g);g.visible=false
    const drive=kilrathiDrive(hull,packed.engines,capital)
-   return {g,hull,drive}
+   return {g,hull,drive,wear}
  }
  const all=[]
  function add(type){
@@ -46,20 +53,22 @@ export function warbandModels(scene){
   get struck(){return show.struck},
   sync(ships,time,camera,s,craft){
    show.update(s,craft,time)
-   draw([s.raid,s.skirmish,s.range].flatMap(g=>g&&(g===s.range||g.system===s.system)?g.effects.filter(modelled):[]),camera)
+   if(carrier)show.wear(s,carrier.wear)
+   draw([s.raid,s.skirmish,s.range].flatMap(g=>g&&(g===s.range||g.system===s.system)?g.effects.filter(modelled):[]))
    for(const {g} of all)g.visible=false
    flash(ships.find(a=>a.jump))
    const used={}
    for(const a of ships){
     const n=used[a.type]=(used[a.type]??-1)+1
     if(a.gone)continue
-    const {g,hull,drive}=pool[a.type][n]??=add(a.type)
+    const {g,hull,drive,wear}=pool[a.type][n]??=add(a.type)
     g.visible=true
     g.position.set(a.x,a.y,a.z)
     g.rotation.set(a.pitch*rad,-a.h*rad,a.bank*rad)
     // Surface parts are finer than a pixel from afar.
     const near=!camera||eye.copy(camera.position).distanceTo(g.position)<a.length*30
     for(const part of hull.children)if(part.isMesh)part.visible=near
+    show.wear(a,wear)
     drive(a,time)
    }
   }
