@@ -202,7 +202,7 @@ function onEvent(event){
  const a=craft.find(f=>f.id===id)
  if(type==='debrief')return announce('Angel / '+routeLabel(s.debrief))
  if(a&&type==='reserveFuel')return announce(a.pilot.callsign+' / Fuel reserve, returning')
- if(a&&type==='navOutbound')return announce(a.pilot.callsign+' / Flight formed, proceeding to Nav 1')
+ if(a&&type==='navOutbound')return announce(a.pilot.callsign+' / Flight formed, proceeding to Nav '+((relay??0)+1))
  if(a&&type==='navArrival')return announce(a.pilot.callsign+' / Surveying Nav '+(relay+1))
  if(a&&type==='navClear')return announce(a.pilot.callsign+' / Nav '+(relay+1)+' clear · '+(relay===2?'Returning to Concordia':'Proceeding to Nav '+(relay+2)))
  if(type==='onStation'&&a)return announce(names[pairOf(a)]+'  /  On station')

@@ -4,7 +4,7 @@ import {outbound,routeFor,routeLabel} from './missions.js'
 import {bayNumber} from './station-flight.js'
 import {names} from './patrol.js'
 import {systemOf} from './systems.js'
-import {composition,recordOf,adrift,cloaked} from './war.js'
+import {composition,recordOf,adrift,cloaked,rosterOf,atStation,finalRecord,currentOp} from './war.js'
 
 // Title cards for the moments of a sortie, so a flight can be followed from
 // any camera: where the flight is, what it is doing and what happens next.
@@ -26,14 +26,14 @@ export function missionBeat(s,craft,{type,id,relay}){
  // Keep the pilot and launch officer close-ups free of title cards.
  if(type==='stationClear')return ['Clear of '+r.title,who+' returning to Concordia']
  if(r.nav!=null){
-  const op=r,title=r.title
+  const op=r,wave=r.record===finalRecord?currentOp(s)?.tries:0,title=r.title+(wave?' · Wave '+(wave+1):'')
   if(r.task==='rescue'){
    if(type==='navOutbound')return [title,'Distress beacon at '+nav(r.nav)+' · '+who+' outbound with a Broadsword']
    if(type==='navAmbush')return [title,composition(recordOf(op)[2])+' got here first · '+who+' engaging']
    if(type==='navArrival')return [title,r.cold?'No signal · '+who+' searching':'Pilot in sight · Broadsword on the tractor beam']
    if(type==='navClear')return r.cold?null:['Pilot aboard',who+' returning to Concordia']
   }
-  if(type==='navOutbound')return [title,composition(recordOf(op)[2])+' at '+(r.task==='defend'?systemOf(s).station.name:nav(r.nav))]
+  if(type==='navOutbound')return [title,composition(rosterOf(s,op))+' at '+(atStation(s,r)?systemOf(s).station.name:nav(r.nav))]
   if(type==='navAmbush')return [title,who+' engaging'+(r.task==='strike'?' · Broadswords on the way':'')]
   if(type==='navArrival')return [title,who+' sweeping the area for survivors']
   if(type==='navClear')return null
@@ -48,7 +48,7 @@ export function missionBeat(s,craft,{type,id,relay}){
   if(type==='convoyArrived')return [station.name,who+' covering transfer · '+jumpRoute(r.system,r.jumpNav)]
   if(type==='navClear'&&relay===2)return ['Escort complete',who+' returning to Concordia']
  }else{
-  if(type==='navOutbound')return ['Nav patrol',who+' outbound to '+nav(0)]
+  if(type==='navOutbound')return ['Nav patrol',who+' outbound to '+nav(r.leg)]
   if(type==='navArrival')return [nav(relay),who+' on station · sweeping the area']
   if(type==='navClear')return [nav(relay)+' clear',relay===2?who+' returning to Concordia':who+' proceeding to '+nav(relay+1)]
  }

@@ -1276,5 +1276,167 @@
   "text": "The line is holding. You bought us this sector back, Concordia.",
   "say": "The line is holding. You bought us this sector back, Concordia.",
   "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Caernarvon Station is still ours. Good flying.",
+  "say": "Caernarvon Station is still ours. Good flying.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Pembroke Station is still ours. Good flying.",
+  "say": "Pembroke Station is still ours. Good flying.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kilrathi still hold Nav 1. We will have to come back.",
+  "say": "The Kilrathi still hold Nav 1. We will have to come back.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kilrathi still hold Nav 2. We will have to come back.",
+  "say": "The Kilrathi still hold Nav 2. We will have to come back.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kilrathi still hold Nav 3. We will have to come back.",
+  "say": "The Kilrathi still hold Nav 3. We will have to come back.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 1 is ours again. Niven owes you one.",
+  "say": "Nav 1 is ours again. Niven owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 1 is ours again. Heaven’s Gate owes you one.",
+  "say": "Nav 1 is ours again. Heaven’s Gate owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 1 is ours again. Tesla owes you one.",
+  "say": "Nav 1 is ours again. Tesla owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 2 is ours again. Niven owes you one.",
+  "say": "Nav 2 is ours again. Niven owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 2 is ours again. Heaven’s Gate owes you one.",
+  "say": "Nav 2 is ours again. Heaven’s Gate owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 2 is ours again. Tesla owes you one.",
+  "say": "Nav 2 is ours again. Tesla owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 3 is ours again. Niven owes you one.",
+  "say": "Nav 3 is ours again. Niven owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 3 is ours again. Heaven’s Gate owes you one.",
+  "say": "Nav 3 is ours again. Heaven’s Gate owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Nav 3 is ours again. Tesla owes you one.",
+  "say": "Nav 3 is ours again. Tesla owes you one.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Kilrathi fighters hold Nav 1. No capital ships with them. Go and take it back.",
+  "say": "Kilrathi fighters hold Nav 1. No capital ships with them. Go and take it back.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Kilrathi fighters hold Nav 2. No capital ships with them. Go and take it back.",
+  "say": "Kilrathi fighters hold Nav 2. No capital ships with them. Go and take it back.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Kilrathi fighters hold Nav 3. No capital ships with them. Go and take it back.",
+  "say": "Kilrathi fighters hold Nav 3. No capital ships with them. Go and take it back.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Scopes are clear. Well flown, all of you.",
+  "say": "Scopes are clear. Well flown, all of you.",
+  "whole": true
+ },
+ {
+  "who": "Shaw",
+  "text": "Approved. You have earned it.",
+  "say": "Approved. You have earned it.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
  }
 ]

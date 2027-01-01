@@ -231,6 +231,11 @@ export function observe(s,craft,tick,type,id){
  if(type==='breach')note(s,tick,'engineering','Shield breach. Reactor at thermal limit.')
  if(type==='impact')note(s,tick,'engineering','Debris impact. Shields at '+Math.round(s.reactor.shields/10)*10+' percent.')
  if(type==='mayday')note(s,tick,'communications','Priority lane reserved for '+a.pilot.callsign+'. Sparks, stand by.')
+ if(type==='battleOver')note(s,tick,'flight','Scopes are clear. Well flown, all of you.',undefined,undefined,undefined,'')
+ if(type==='flypast'&&a){
+  note(s,tick,'flight','Concordia, requesting a flyby.',a.pilot.callsign,'Flight',undefined,'')
+  note(s,tick,'executive','Approved. You have earned it.',undefined,undefined,undefined,'')
+ }
  if(type==='holding')note(s,tick,'helm','Holding station at the assigned nav point.')
  if(type==='transfer')note(s,tick,'deck',s.ops.move.frame.id+' withdrawn for '+s.ops.incident.component.toLowerCase()+' service.')
  if(type==='restored')note(s,tick,'deck',tail(a)+' passed power checks. '+a.pilot.callsign+' cleared for duty.')
