@@ -122,14 +122,18 @@ function wideShot(a,b,f,t,aspect,shot){
 // One continuous shot of a ship's last stand: travel with it at a steady
 // bearing while it twists and turns, with its pursuer beyond it, and stay
 // through the last hit, the fire and the explosion.
+// Level, from underneath with a wide lens, or from above with a long one:
+// bearing drift, height, distance and lens, in turn.
+const stands=[[5,.24,1,44],[7,-.3,.8,56],[-4,.62,1.5,31]]
 function lastShot(f,b,blast,ace,t,aspect,shot){
  const age=(t-f.since)/60,after=blast?(blast.duration-blast.life)/60:0
  const drift=blast?.drift?new Vector3().fromArray(blast.drift):new Vector3()
  const v=new Vector3(b.vx??0,b.vy??0,b.vz??0)
  const c=blast?new Vector3().fromArray(blast.to).addScaledVector(drift,after):point(b)
- const h=(f.h+f.side*5*age)*Math.PI/180
- const size=(long(b)*3.1+15)*Math.max(1,1.3/aspect)*(1.25-.25*MathUtils.smoothstep(age,0,2.2)+.75*(1-Math.exp(-after*1.6)))
- const eye=c.clone().add(new Vector3(Math.sin(h),.24,-Math.cos(h)).multiplyScalar(size))
+ const [drifts,height,reach,fov]=stands[(f.n??0)%3]
+ const h=(f.h+f.side*drifts*age)*Math.PI/180
+ const size=reach*(long(b)*3.1+15)*Math.max(1,1.3/aspect)*(1.25-.25*MathUtils.smoothstep(age,0,2.2)+.75*(1-Math.exp(-after*1.6)))
+ const eye=c.clone().add(new Vector3(Math.sin(h),height,-Math.cos(h)).multiplyScalar(size))
  // The wreck brakes as it breaks up. Let the lens run on a little.
  if(blast)eye.addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
  const look=c.clone()
@@ -138,7 +142,7 @@ function lastShot(f,b,blast,ace,t,aspect,shot){
   const to=point(ace).sub(eye).normalize(),out=c.clone().sub(eye).normalize()
   look.addScaledVector(to.clone().sub(out),size*.26*hold*MathUtils.smoothstep(to.dot(out),-.2,.5))
  }
- shot(eye,look,44)
+ shot(eye,look,fov)
 }
 // Alongside a dying ship until it goes up, then ease away on its old course.
 export function doomShot(b,blast,t,side,aspect,shot){
