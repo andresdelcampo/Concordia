@@ -2,6 +2,7 @@ import {Group,Vector3} from 'three'
 import {weapons} from './weapon-view.js'
 import fighters from './Kilrathi-fighters.bin'
 import capships from './Kilrathi-capships.bin'
+import elite from './Kilrathi-elite.bin'
 import {unpackWC2,wc2Mesh} from './wc2-models.js'
 import {kilrathiDrive} from './exhaust.js'
 import {jumpFlash} from './traffic-view.js'
@@ -9,12 +10,14 @@ import {kilrathi,warbands} from './warband.js'
 import {battleShow} from './battle-show.js'
 
 const rad=Math.PI/180
+// These few appear in one mission each.
+const reserve={strakha:3,bloodfang:1,ktithrak:1}
 // Camera distance that frames a ship: its longest side, wings included.
 export function raiderSpan(a){
  const {size}=model(a.type)
  return a.length/size[2]*Math.max(...size)
 }
-const model=type=>unpackWC2(kilrathi[type].capital?capships:fighters)[type]
+const model=type=>unpackWC2(kilrathi[type].elite?elite:kilrathi[type].capital?capships:fighters)[type]
 
 // Everything else is fire and light: see battle-show.js.
 const modelled=e=>e.torpedo||e.missile||e.chaff
@@ -36,7 +39,7 @@ export function warbandModels(scene){
   return entry
  }
  for(const [type,{capital}] of Object.entries(kilrathi))
-  pool[type]=Array.from({length:(capital?0:4)+Math.max(...warbands.map(group=>group.filter(k=>k===type).length))},()=>add(type))
+  pool[type]=Array.from({length:reserve[type]??(capital?0:4)+Math.max(...warbands.map(group=>group.filter(k=>k===type).length))},()=>add(type))
  return {
   // Draw every hull once behind the startup screen, so that none stutters in.
   warm(on){for(const {g} of all){g.visible=on;g.traverse(m=>m.frustumCulled=!on)}},

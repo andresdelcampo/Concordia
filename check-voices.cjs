@@ -15,8 +15,9 @@ const bundle=require('esbuild').buildSync({stdin:{resolveDir:__dirname,contents:
    for(let bay=1;bay<=10;bay++)want('stationCleared',{i},bay)
    for(const type of ['stationParked','stationLaunch'])want(type,{i})
   }
-  // Mirage and Keel Terminals name themselves. Gettysburg has her own controller.
-  for(const stationName of ['Mirage Terminal','Keel Terminal'])for(const i of [0,2,4]){
+  // Olympus and Pembroke Stations wait for their recordings (war.json).
+  // Gettysburg has her own controller.
+  for(const stationName of [])for(const i of [0,2,4]){
    const visit={stationName}
    for(const [,callsign] of pilots)want('stationInbound',{i,visit,pilot:{callsign}})
    for(let bay=1;bay<=10;bay++)want('stationCleared',{i,visit},bay)

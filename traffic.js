@@ -3,8 +3,8 @@ import {systems,systemOf,flashTicks,jumpGateAhead,jumpVanish,jumpPhase} from './
 
 // Closed civilian lanes are sampled from the world clock. A ship continues
 // along its route even while the player is visiting another system.
-const ports=['Lark','Pelican','Mirage','Halo','Keel','Aurora']
-const haulers=['Mistral','Aster','Kestrel','Seabird','Argo','Harrier']
+const ports=['Lark','Pelican','Mirage','Halo','Keel','Aurora','Relay']
+const haulers=['Mistral','Aster','Kestrel','Seabird','Argo','Harrier','Wren']
 const lanes=[[1.45,1250,1570,.009],[1.345,1250,1570,.009]]
 const smooth=u=>u*u*(3-2*u)
 const bearing=(vx,vz)=>(360+Math.atan2(vx,-vz)*180/Math.PI)%360
@@ -63,7 +63,7 @@ function approach(from,to,port,r){
 }
 // Civilian routes in this campaign. Each pair lists the systems reached
 // through Nav 2 and Nav 3 respectively. Nav 1 is the inbound traffic lane.
-const exits=[[4,1],[5,0],[4,3],[2,5],[2,0],[3,1]]
+const exits=[[4,1],[5,0],[4,3],[2,5],[2,0],[3,1],[3,2]]
 export function planJumpNav(s){
  const i=s.system,port=s.fleet.ports[i]
  // Alternate outbound freight runs locally. A retry keeps its assignment.
@@ -145,7 +145,7 @@ export function traffic(s){
  if(s.model!==1)return []
   const i=s.system??0,t=(s.sectorTick??0)/60
  const base=systemOf(s).station
- const receiver='TCS '+['Wayfarer','Vigilant','Prospect','Dawn','Cedar','Beacon'][i]
+ const receiver='TCS '+['Wayfarer','Vigilant','Prospect','Dawn','Cedar','Beacon','Sentinel'][i]
  // Slot zero supplies the transfer waypoint even before a receiver arrives.
  const destination={name:receiver,kind:base?'station':'rendezvous',gone:!base,tag:'ST',...terminalAt(i),y:-240,h:0,vx:0,vz:0}
  function lane(name,kind,tag,phase,y,rx,rz,rate,center=0){
@@ -205,7 +205,10 @@ export function traffic(s){
  }
  deploy(relief,reliefLength,[transfer,rescue])
  deploy(support,104,[rescue])
- return [destination,freighter,tender,courier,relief,support]
+ const all=[destination,freighter,tender,courier,relief,support]
+ // No civilian flies behind enemy lines.
+ if(systemOf(s).hostile)for(const a of all){a.gone=true;delete a.jump}
+ return all
 }
 // Supply: meet the freighter, escort it to the terminal, then cover the assigned jump point.
 export function waypoints(s,r){

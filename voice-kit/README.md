@@ -25,3 +25,5 @@ Costa is now a woman (`phrases/references/CostaF-1.wav`). Her earlier male voice
 `scripts/reactor.json` (takes 857 to 879, 19 December 2026) holds Iqbal's reactor power lines and Costa's "Debris inbound. Point defence active." The shield percentages are recorded in steps of ten.
 
 `scripts/charging.json` (takes 880 to 891, 30 December 2026) holds Shaw's jump drive charge in steps of ten and Angel's "Combat damage." and "Transport lost."
+
+`scripts/war.json` (not recorded yet, January 2027) holds the lines of the war for Enigma: Tolwyn's and Angel's orders, and the landings at Olympus and Pembroke Stations, which replace Mirage and Keel Terminals. Until they are recorded the game shows them as captions.

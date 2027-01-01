@@ -1,7 +1,7 @@
 import {jumpTime,jumpAt} from './traffic.js'
 import {detection} from './reactor.js'
 import {encounters,specs} from './wc2-data.js'
-import {cast,raidPool} from './war.js'
+import {cast,raidPool,recordAt,starbase,stealthRecord} from './war.js'
 // Lengths from the Wing Commander II playguide, at Concordia's scale: 855 m is
 // 434 units. A fighter's length runs nose to tail, not across the wings.
 const scale=434/855
@@ -12,13 +12,16 @@ export const kilrathi={
  grikath:{name:'Grikath',kind:'heavy fighter',length:17.7*scale},
  dorkathi:{name:'Dorkathi',kind:'transport',length:95*scale,capital:true},
  kamekh:{name:'Kamekh',kind:'corvette',length:135*scale,capital:true},
+ strakha:{name:'Strakha',kind:'stealth fighter',length:10.5*scale,elite:true},
+ bloodfang:{name:'Bloodfang',kind:'heavy fighter',length:17*scale,elite:true},
+ ktithrak:{name:'K’tithrak Mang',kind:'starbase',length:640,capital:true,base:true,elite:true},
  ralatha:{name:'Ralatha',kind:'destroyer',length:394.2*scale,capital:true},
  fralthra:{name:'Fralthra',kind:'cruiser',length:612*scale,capital:true}
 }
 export const arrives=20,stays=340,cycle=400
 const byId=Object.fromEntries(Object.keys(kilrathi).map(k=>[specs[k].id,k]))
 // Use each system's own campaign series. Pembroke borrows Novaya Kiev.
-const series=[[1,12],[2],[3,9],[5],[4,10],[6,11]]
+const series=[[1,12],[2],[3,9],[5],[4,10],[6,11],[8,9]]
 const pools=series.map(list=>encounters.filter(([m])=>list.includes(m>>2)))
 export const warbands=encounters.map(([, ,ids])=>ids.map(id=>byId[id]))
 export function withdrawing(r,age){
@@ -47,7 +50,11 @@ export function shortcutGroup(s,tick,origin){
 }
 
 export function warband(s){
- const local=s.skirmish?.ships??[]
+ const fort=starbase(s)
+ // A Strakha shows up when it opens fire.
+ const local=(s.skirmish?.ships??[]).map(a=>a.type==='strakha'&&s.skirmish.split==null&&!s.skirmish.effects.length?{...a,gone:true}:a)
+  .filter(a=>!a.base||!a.gone||a.destroyed)
+ if(fort&&!local.some(a=>a.base))local.push(fort)
  if(!s.raid||s.raid.system!==s.system)return local
  const age=raidAge(s,s.raid)
  return local.concat(s.raid.ships.map(a=>jumpPose(a,age)))
@@ -87,7 +94,15 @@ export function withBomberCover(s,group){
 export function missionGroup(s,r){
  const escort=r.task==='supply'
  if(r.nav!=null){
-  const [mission,nav,ids]=encounters[r.record],group=cast(s,formation(s,0,mission,nav,ids))
+  // The prince leads the first wave himself. He does not wait for the others.
+  const [mission,nav,all]=recordAt(r.record),ids=s.war.pilots.thrakhath?.downs?all.filter(id=>byId[id]!=='bloodfang'):all
+  const group=cast(s,formation(s,0,mission,nav,ids))
+  for(const a of group.ships)a.local=true
+  return group
+ }
+ // Something nobody has on their scopes waits at the end of the Niven patrol.
+ if(r.op&&s.system===1&&r.leg===2){
+  const group=formation(s,0,...recordAt(stealthRecord))
   for(const a of group.ships)a.local=true
   return group
  }
@@ -116,6 +131,7 @@ function formation(s,n,mission,nav,ids,origin){
   const approach=origin?(capital?1020:origin===s?850:900):capital?3600:6300
   const ahead=approach+(type==='grikath'?(num-1)*180:0)
   const {shield,armor}=specs[type]
+  if(kilrathi[type].base)return starbase(s)
   return {type,kind,length,capital,hostile:true,canJump:capital||type==='grikath',
    name:'Kilrathi '+name+' '+num,tag:name[0]+num,
    x:center.x+ahead*Math.sin(angle)+side*Math.cos(angle),y:(origin?.y??0)+(capital?285:120+i*22),

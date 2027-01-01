@@ -1,0 +1,902 @@
+[
+ {
+  "who": "Hobbes",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "say": "Olympus Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "say": "Olympus Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "say": "Olympus Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay One.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay One.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Two.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Two.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Three.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Three.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Four.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Four.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Five.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Five.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Six.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Six.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Seven.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Seven.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Eight.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Eight.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Nine.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Nine.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha One, Olympus Station. You are cleared to land in Bay Ten.",
+  "say": "Alpha One, Olympus Station. You are cleared to land in Bay Ten.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Welcome aboard Olympus Station, Alpha flight.",
+  "say": "Welcome aboard Olympus Station, Alpha flight.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay One.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay One.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Two.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Two.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Three.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Three.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Four.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Four.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Five.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Five.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Six.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Six.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Seven.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Seven.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Eight.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Eight.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Nine.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Nine.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo One, Olympus Station. You are cleared to land in Bay Ten.",
+  "say": "Bravo One, Olympus Station. You are cleared to land in Bay Ten.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Welcome aboard Olympus Station, Bravo flight.",
+  "say": "Welcome aboard Olympus Station, Bravo flight.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay One.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay One.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Two.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Two.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Three.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Three.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Four.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Four.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Five.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Five.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Six.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Six.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Seven.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Seven.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Eight.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Eight.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Nine.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Nine.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold One, Olympus Station. You are cleared to land in Bay Ten.",
+  "say": "Gold One, Olympus Station. You are cleared to land in Bay Ten.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Welcome aboard Olympus Station, Gold flight.",
+  "say": "Welcome aboard Olympus Station, Gold flight.",
+  "whole": true
+ },
+ {
+  "who": "Olympus Station",
+  "text": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Alpha One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Bravo One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "say": "Pembroke Station, this is Gold One, requesting landing clearance.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay One.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay One.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Two.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Two.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Three.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Three.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Four.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Four.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Five.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Five.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Six.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Six.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Seven.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Seven.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Eight.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Eight.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Nine.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Nine.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha One, Pembroke Station. You are cleared to land in Bay Ten.",
+  "say": "Alpha One, Pembroke Station. You are cleared to land in Bay Ten.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Welcome aboard Pembroke Station, Alpha flight.",
+  "say": "Welcome aboard Pembroke Station, Alpha flight.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Alpha flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay One.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay One.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Two.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Two.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Three.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Three.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Four.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Four.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Five.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Five.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Six.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Six.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Seven.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Seven.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Eight.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Eight.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Nine.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Nine.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo One, Pembroke Station. You are cleared to land in Bay Ten.",
+  "say": "Bravo One, Pembroke Station. You are cleared to land in Bay Ten.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Welcome aboard Pembroke Station, Bravo flight.",
+  "say": "Welcome aboard Pembroke Station, Bravo flight.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Bravo flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay One.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay One.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Two.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Two.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Three.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Three.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Four.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Four.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Five.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Five.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Six.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Six.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Seven.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Seven.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Eight.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Eight.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Nine.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Nine.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold One, Pembroke Station. You are cleared to land in Bay Ten.",
+  "say": "Gold One, Pembroke Station. You are cleared to land in Bay Ten.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Welcome aboard Pembroke Station, Gold flight.",
+  "say": "Welcome aboard Pembroke Station, Gold flight.",
+  "whole": true
+ },
+ {
+  "who": "Pembroke Station",
+  "text": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "say": "Gold flight, you are cleared for launch. Safe flight back to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kilrathi are attacking in force.",
+  "say": "The Kilrathi are attacking in force.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Set course for K’tithrak Mang. This is what we came for.",
+  "say": "Set course for K’tithrak Mang. This is what we came for.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Good work. Those traces point to Ghorah Khar.",
+  "say": "Good work. Those traces point to Ghorah Khar.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Olympus Station is still ours. The rebels will not forget it.",
+  "say": "Olympus Station is still ours. The rebels will not forget it.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault.",
+  "say": "We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia.",
+  "say": "K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Break off. We are too deep in enemy space to stay. We will be back.",
+  "say": "Break off. We are too deep in enemy space to stay. We will be back.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "We lost the trail. Keep looking.",
+  "say": "We lost the trail. Keep looking.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "There are no stealth fighters. I suggest you have those flight recorders checked.",
+  "say": "There are no stealth fighters. I suggest you have those flight recorders checked.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Fralthra is destroyed. Gwynedd can breathe again.",
+  "say": "The Fralthra is destroyed. Gwynedd can breathe again.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kamekh is destroyed. Ghorah Khar can breathe again.",
+  "say": "The Kamekh is destroyed. Ghorah Khar can breathe again.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kamekh is destroyed. Heaven’s Gate can breathe again.",
+  "say": "The Kamekh is destroyed. Heaven’s Gate can breathe again.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Fralthra is destroyed. Pembroke can breathe again.",
+  "say": "The Fralthra is destroyed. Pembroke can breathe again.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Ralatha is destroyed. Tesla can breathe again.",
+  "say": "The Ralatha is destroyed. Tesla can breathe again.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Ralatha is destroyed. K’tithrak Mang can breathe again.",
+  "say": "The Ralatha is destroyed. K’tithrak Mang can breathe again.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Fralthra got away. We cannot afford many more like that.",
+  "say": "The Fralthra got away. We cannot afford many more like that.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kamekh got away. We cannot afford many more like that.",
+  "say": "The Kamekh got away. We cannot afford many more like that.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Ralatha got away. We cannot afford many more like that.",
+  "say": "The Ralatha got away. We cannot afford many more like that.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "That is Rakti Blooddrinker. Nobody takes him alone.",
+  "say": "That is Rakti Blooddrinker. Nobody takes him alone.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Rakti Blooddrinker survived. Finish it this time.",
+  "say": "Rakti Blooddrinker survived. Finish it this time.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "That is Kur Human-Killer. Nobody takes him alone.",
+  "say": "That is Kur Human-Killer. Nobody takes him alone.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Kur Human-Killer survived. Finish it this time.",
+  "say": "Kur Human-Killer survived. Finish it this time.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "That is Khasra Redclaw. Nobody takes him alone.",
+  "say": "That is Khasra Redclaw. Nobody takes him alone.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Khasra Redclaw survived. Finish it this time.",
+  "say": "Khasra Redclaw survived. Finish it this time.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "That is Prince Thrakhath. Nobody takes him alone.",
+  "say": "That is Prince Thrakhath. Nobody takes him alone.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Prince Thrakhath survived. Finish it this time.",
+  "say": "Prince Thrakhath survived. Finish it this time.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.",
+  "say": "A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase.",
+  "say": "This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "A strike fleet passed through here. Sweep the nav points and find its jump traces.",
+  "say": "A strike fleet passed through here. Sweep the nav points and find its jump traces.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.",
+  "say": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.",
+  "whole": true
+ }
+]

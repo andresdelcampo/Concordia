@@ -1,5 +1,6 @@
 import {screenGroup} from './campaign.js'
 import {traffic,stationReach} from './traffic.js'
+import {starbase} from './war.js'
 import shapes from './hull-shapes.js'
 
 // Half width, height and length of each big hull, measured on the meshes at
@@ -11,7 +12,7 @@ const extents={
  auxiliary:[41,21,52],'relief cruiser':[113,57,120],
  // The docking arms turn, so the station keeps their whole sweep clear.
  station:[stationReach,176,stationReach],
- dorkathi:[19,12,25],kamekh:[37,16,35],ralatha:[68,40,101],fralthra:[89,86,156]
+ dorkathi:[19,12,25],kamekh:[37,16,35],ralatha:[68,40,101],fralthra:[89,86,156],ktithrak:[331,233,320]
 }
 const rad=Math.PI/180
 const reach=o=>Math.hypot(...o.size)
@@ -22,6 +23,8 @@ export function hulls(s){
  const list=[s,...screenGroup(s),...traffic(s)].filter(a=>!a.gone&&!a.jump)
  for(const g of [s.skirmish,s.raid])if(g?.system===s.system)
   for(const a of g.ships)if(a.capital&&!a.gone&&!a.destroyed)list.push(a)
+ const fort=starbase(s)
+ if(fort&&!list.some(a=>a.base))list.push(fort)
  return list.filter(a=>extents[a.type]||extents[a.kind]).map(a=>({ship:a,size:extents[a.type]??extents[a.kind]}))
 }
 

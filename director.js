@@ -64,7 +64,7 @@ const inCockpit=a=>a.mode==='bay'?!a.turnaround&&a.deck.prep>=seatedTick&&cockpi
 
 // The ship a flight is working with on its current leg.
 function missionTarget(s,r){
- if(!r?.task)return null
+ if(!r?.task||r.nav!=null)return null
  const ships=traffic(s)
  if(r.task==='identify')return {ship:ships[3],name:ships[3].name}
  const [,a,b]=ships

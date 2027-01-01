@@ -20,7 +20,7 @@ const turn=(a,b)=>(bearing(a,b)-a.h+540)%360-180
 const types=['rapier','sabre','ferret',null,'broadsword','epee']
 const nearest=(a,list)=>list.reduce((best,b)=>!best||range(a,b)<range(a,best)?b:best,null)
 const point=a=>[a.x,a.y,a.z]
-const protectedHull=b=>b.type==='ralatha'||b.type==='fralthra'
+const protectedHull=b=>b.type==='ralatha'||b.type==='fralthra'||b.base
 
 // Still in the fight: a ship that has taken its last hit is out of it, even
 // while it burns.
@@ -63,6 +63,7 @@ function move(a,wish,speed,{bank=62,spin=0,track=0}={}){
 }
 
 function steer(a,b,t,i,withdraw,age,station=false){
+ if(a.base)return
  a.slot=i
  const spec=specs[a.type]
  if(!a.capital){
@@ -416,7 +417,8 @@ const kilrathiBatteries={
  dorkathi:[[.145,.106,-.379],[.178,.108,.5],[.391,.019,-.284],[0,-.203,-.468],[0,.235,.086]],
  kamekh:[[0,-.031,-.5],[.16,.104,.399],[.53,-.007,.169],[.295,.23,.165],[.381,-.23,.169]],
  ralatha:[[0,.034,-.499],[.192,.189,.422],[.337,.032,.104],[.198,.2,.181],[0,-.2,.181]],
- fralthra:[[0,-.011,-.491],[0,.003,.498],[.237,.127,.172],[0,.275,.104],[0,-.275,.172]]
+ fralthra:[[0,-.011,-.491],[0,.003,.498],[.237,.127,.172],[0,.275,.104],[0,-.275,.172]],
+ ktithrak:[[.49,-.13,0],[.35,-.13,.35],[.35,-.13,-.35],[0,-.13,.48],[0,-.13,-.48],[.28,.12,.1],[.1,.12,-.28],[0,.36,0]]
 }
 function pointDefense(s,r){
  const t=s.sectorTick
@@ -1088,6 +1090,7 @@ function deploy(group,targets,t,route,flight){
  group.route=route.start
  group.escort=route.task==='supply'
  group.ships.forEach((a,i)=>{
+  if(a.base)return
   const b=targets[i%2],angle=(flight[i%2].h+(i%2?-1:1)*(group.escort?30+i*16:48+i*7))*rad
   const reach=a.capital?850:group.escort?760:880
   a.x=b.x+reach*Math.sin(angle)
