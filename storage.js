@@ -106,7 +106,12 @@ export function reserve(s,a,e){
  return e.source>=0&&e.destination>=0
 }
 export function stageReserve(s,craft,tick){
- const {incident:e,storage}=s.ops
+ const {incident:e,storage,hold}=s.ops
+ // The hangar crews keep working on what comes back to the hold.
+ if(tick%1200===0){
+  const worn=hold.filter(f=>f.condition<100).sort((a,b)=>b.condition-a.condition)[0]
+  if(worn)worn.condition=Math.min(100,worn.condition+4)
+ }
  for(const [i,f] of storage.entries())if(f){
   const stage=e&&i===e.source&&tick-e.start>=480&&craft[e.slot].fault
   f.travel=stage?Math.min(travelTicks,f.travel+1):Math.max(0,f.travel-1)

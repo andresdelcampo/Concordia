@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url')
   await page.waitForSelector('#startup',{state:'hidden',timeout:45000})
   const key=k=>page.keyboard.press(k)
   const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:'test-pictures/fleet-'+n+'.jpg',quality:90})}
-  for(const name of ['Gettysburg','William Tell','Agincourt']){
+  for(const name of ['Gettysburg','William Tell','Hector']){
    await key('j')
    await page.waitForSelector(name==='Gettysburg'?'#cruiser.on':'#destroyer.on',{state:'attached'})
    await page.waitForFunction(n=>document.querySelector('#location').textContent.includes(n),name)

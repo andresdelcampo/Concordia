@@ -14,7 +14,7 @@ const departments={
 export function commission(s,craft,tick){
  const b=s.command??={staff:{},log:[],serial:0,repair:null,meet:false,prepare:false,distress:null,autoPower:!!s.fleet?.active}
  const valid=n=>Number.isSafeInteger(n)&&n>=0
- const line=e=>e&&Object.hasOwn(departments,e.role)&&valid(e.tick)&&e.tick<=tick&&typeof e.text==='string'&&typeof e.by==='string'&&valid(e.id)&&e.id<=b.serial&&(e.air===null||valid(e.air))&&typeof e.channel==='string'&&(e.said===undefined||typeof e.said==='string')
+ const line=e=>e&&Object.hasOwn(departments,e.role)&&valid(e.tick)&&e.tick<=tick&&typeof e.text==='string'&&typeof e.by==='string'&&valid(e.id)&&e.id<=b.serial&&(e.air===null||valid(e.air))&&typeof e.channel==='string'&&[e.said,e.voice].every(v=>v===undefined||typeof v==='string')
  if(!b.staff||Object.keys(b.staff).some(k=>!Object.hasOwn(departments,k))||!valid(b.serial)||!Array.isArray(b.log)||b.log.length>96||!b.log.every(line)||
   ![b.meet,b.prepare,b.autoPower].every(v=>typeof v==='boolean')||
   b.repair!==null&&typeof b.repair!=='string'||b.distress!==null&&(!valid(b.distress.until)||!['waiting','escort','relay'].includes(b.distress.status)))throw Error('Invalid command watch')
@@ -26,7 +26,8 @@ export function commission(s,craft,tick){
  for(const p of [...craft.map(a=>a.pilot),...s.ops.pool])personality(p)
 }
 // said: what goes on air when it differs from the logged text.
-export function note(s,tick,role,text,by,channel='Bridge',said){
+// voice: the part of it that has a recording. Empty for a caption alone.
+export function note(s,tick,role,text,by,channel='Bridge',said,voice){
  const b=s.command,o=b.staff[role]
  const last=b.log.findLast(e=>e.air!=null)
  const start=Math.max(tick,(last?.air??-300)+300)
@@ -34,6 +35,7 @@ export function note(s,tick,role,text,by,channel='Bridge',said){
  const air=role==='deck'||repeated||start>tick+600?null:start
  const e={id:++b.serial,tick,role,by:by??o.by,text,channel,air}
  if(said!==undefined)e.said=said
+ if(voice!==undefined)e.voice=voice
  b.log.push(e);if(b.log.length>96)b.log.shift()
  o.history.push(e);if(o.history.length>12)o.history.shift()
 }

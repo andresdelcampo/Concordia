@@ -1,7 +1,7 @@
 import {arrives,cycle,stays,withdrawing,raidAge,spawnRaid,withBomberCover,shortcutGroup,jumpPose,missionGroup} from './warband.js'
 import {specs} from './wc2-data.js'
 import {screenGroup} from './campaign.js'
-import {traffic,convoyStage,transportHulls} from './traffic.js'
+import {traffic,convoyStage,transportHulls,waypoints} from './traffic.js'
 import {systemOf} from './systems.js'
 import {pair} from './patrol.js'
 import {routeFor} from './missions.js'
@@ -1018,7 +1018,7 @@ export function missionCombat(s,craft,emit){
    delete port.attack
    port.hulls??=transportHulls()
   }else{
-   const [x,z]=systemOf(s).nav[r.leg]
+   const [x,z]=waypoints(s,r)[r.leg]
    if(Math.hypot(flight[0].x-x,flight[0].z-z)>620)return
   }
   r.engaged=r.leg
@@ -1030,9 +1030,11 @@ export function missionCombat(s,craft,emit){
   emit(escort?'convoyAttack':'navAmbush',flight[0].id,escort?group.ships.length:r.leg)
  }
  const active=r?.start===group.route&&r.fighting
- if(!active&&!group.escort){delete s.skirmish;return}
+ // The Broadswords fight on when their escort flight has to break off.
+ const strikers=group.strike&&s.strike?s.strike.members.map(i=>craft[i]).filter(a=>a.mode==='patrol'&&ready(a)&&!arm(a).disabled):[]
+ if(!active&&!group.escort&&!strikers.length){delete s.skirmish;return}
  const defenders=active?flight.filter(a=>a.mode==='patrol'&&!a.fault&&!arm(a).disabled):[]
- const targets=group.escort?traffic(s).slice(1,3):defenders
+ const targets=group.escort?traffic(s).slice(1,3):[...defenders,...strikers]
  const age=(t-group.start)/60
  if(!targets.length||group.escort&&convoyStage(s).stage!=='transit'){
   group.done=true

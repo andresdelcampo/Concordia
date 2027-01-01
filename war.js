@@ -1,0 +1,330 @@
+import {systems,systemOf} from './systems.js'
+import {encounters} from './wc2-data.js'
+import {note} from './command-watch.js'
+import {raidAge,withdrawing} from './warband.js'
+
+// The war for the Enigma Sector around Concordia's own fights. Every system has
+// a front. Its hold is the share of it the Confederation controls, in percent.
+// Fights, deliveries and strikes move it, and the Kilrathi push back elsewhere.
+// Sources: Origin's Wing Commander Bible and the WC2 mission data.
+const hull={5:'Sartha',6:'Drakhri',7:'Jalkehi',8:'Grikath',13:'Dorkathi',16:'Kamekh',20:'Ralatha',21:'Fralthra'}
+const capital=id=>id>=13
+const at=(mission,nav)=>encounters.findIndex(e=>e[0]===mission&&e[1]===nav)
+export const recordOf=op=>encounters[op.record]
+
+// Where the sector stands on 2665.112, and why each system matters. ops are the
+// decisive missions of that system's WC2 series, by mission slot and nav slot.
+export const theater=[
+ {hold:62,world:'Confederation backwater',stake:'The Kilrathi followed Concordia here. Lose Gwynedd and the road to Ghorah Khar is cut.',
+  ops:[['strike',6,2]]},
+ {hold:52,world:'Niven Colony',stake:'The Kilrathi cross Niven to reach Ghorah Khar. Their jump traces will show where they strike next.',
+  ops:[['survey']]},
+ {hold:50,world:'Rebel Kilrathi world',stake:'Ghorah Khar left the Empire for the Confederation. Prince Thrakhath means to make an example of it.',
+  ops:[['strike',14,2],['defend',15,0]]},
+ {hold:22,world:'Kilrathi-occupied',stake:'The Empire holds Heaven’s Gate and its starbase. Liberation starts with the ships that guard it.',
+  ops:[['strike',20,1]]},
+ {hold:72,world:'Gateway to Vega Sector',stake:'Pembroke is the way from Enigma to Vega Sector, and to the home worlds beyond.',
+  ops:[['strike',16,2],['strike',18,4]]},
+ {hold:42,world:'Contested system',stake:'The Empire is landing troops in Tesla. Stop them before they dig in.',
+  ops:[['strike',25,3],['strike',27,1]]}
+]
+const plan=([task,mission,nav])=>task==='survey'?{task,tries:0}:{task,record:at(mission,nav),nav:Math.min(3,Math.max(1,nav))-1,tries:0}
+export const offensiveEvery=12*3600,offensiveLasts=16*3600
+export const openingDay=112
+
+// Named pilots of the Enigma campaign, with the ship and system WC2 gives them.
+export const aces={
+ rakti:{name:'Rakti Blooddrinker',type:'sartha',system:3,skill:.75},
+ kur:{name:'Kur Human-Killer',type:'grikath',system:2,skill:.85},
+ khasra:{name:'Khasra Redclaw',type:'jalkehi',system:5,skill:.95}
+}
+const aceLeave=20*3600
+
+export function newWar(tick=0){
+ return {days:0,serial:0,due:tick+offensiveEvery,visit:{served:false,fought:false},pilots:{},
+  fronts:theater.map(t=>({hold:t.hold,alert:1,ops:t.ops.map(plan),threat:null}))}
+}
+export const front=(s,i=s.system)=>s.war?.fronts[i]
+export const stardate=s=>{
+ const day=openingDay-1+(s.war?.days??0)
+ return (2665+Math.floor(day/365))+'.'+String(day%365+1).padStart(3,'0')
+}
+export const control=hold=>hold<30?'Kilrathi-held':hold<55?'Contested':hold<80?'Confederation line':'Secure'
+export const tide=s=>Math.round(s.war.fronts.reduce((n,f)=>n+f.hold,0)/s.war.fronts.length)
+export const currentOp=s=>front(s)?.ops[0]
+const shift=(f,n)=>{f.hold=Math.max(0,Math.min(100,f.hold+n))}
+const count=(n,name)=>n+' '+name+(n>1&&!/i$|a$|h$/.test(name)?'s':'')
+// '1 Fralthra and 5 Sartha'. Kilrathi class names take no plural.
+export function composition(ids){
+ const kinds=[...new Set(ids)].sort((a,b)=>b-a).map(id=>count(ids.filter(x=>x===id).length,hull[id]))
+ return kinds.length>1?kinds.slice(0,-1).join(', ')+' and '+kinds.at(-1):kinds[0]
+}
+const flagshipOf=op=>hull[Math.max(...recordOf(op)[2])]
+export const transports=op=>op.task==='strike'&&!recordOf(op)[2].some(id=>id>13)
+export function opTitle(op){
+ return op.task==='survey'?'Jump trace patrol':op.task==='defend'?'Station defense':transports(op)?'Transport intercept':flagshipOf(op)+' strike'
+}
+export function opOrder(s,op){
+ const where='Nav '+((op.nav??0)+1)
+ return op.task==='survey'?'Sweep all three nav points for Kilrathi jump traces':
+  op.task==='defend'?'Hold '+systemOf(s).station.name+' against '+composition(recordOf(op)[2]):
+  transports(op)?'Stop the troop transports at '+where+' before they rejoin their convoy':
+  'Destroy the '+flagshipOf(op)+' at '+where
+}
+function briefing(s,op){
+ if(op.task==='survey')return 'A strike fleet passed through here. Sweep the nav points and find its jump traces.'
+ if(op.task==='defend')return systemOf(s).station.name+' is under attack. If they win the space around it, the Grikath come next.'
+ if(transports(op))return 'Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.'
+ const name=flagshipOf(op)
+ return name==='Kamekh'?'A Kamekh leads the task force at Nav '+(op.nav+1)+'. Find it, clear its fighters and hold them off the Broadswords.':
+  'Guns will not touch a '+name+'’s phase shields. Find it, clear the fighters and let the Broadswords through.'
+}
+export const opBrief=briefing
+
+export function strikePoint(s,r){
+ if(r.task==='defend'){
+  // Meet them short of the station, clear of its docking arms.
+  const {x,z}=systemOf(s).station,[nx,nz]=systemOf(s).nav[0],d=Math.hypot(nx-x,nz-z)||1
+  return [x+720*(nx-x)/d,z+720*(nz-z)/d]
+ }
+ return systemOf(s).nav[r.nav]
+}
+
+// How much a raid brings depends on what the Kilrathi know. Scouts that get
+// home give away the carrier's position, and the next wave brings bombers or
+// capital ships. With nobody left to report, they send scouts again.
+const tier=([, ,ids])=>ids.some(id=>id===8||id>13)?1:0
+export function raidPool(s,pool){
+ const alert=front(s)?.alert??1
+ if(alert===1)return pool
+ const fit=pool.filter(e=>alert?tier(e):!tier(e))
+ return fit.length?fit:pool
+}
+// Put a named pilot, or one of the Drakhai, at the head of a formation.
+export function cast(s,group){
+ if(!s.war)return group
+ const ships=group.ships.filter(a=>!a.screenSide)
+ const flying=[s.raid,s.skirmish].map(named).find(a=>a&&!a.destroyed&&!a.gone)?.ace.id
+ for(const [id,ace] of Object.entries(aces)){
+  const p=s.war.pilots[id]
+  if(s.system!==ace.system||id===flying||p?.dead||p?.back>(s.sectorTick??0))continue
+  const a=ships.find(a=>a.type===ace.type)
+  if(!a)continue
+  a.ace={name:ace.name,skill:ace.skill,id}
+  return group
+ }
+ // The Imperial Guard flies close cover for a cruiser.
+ if(ships.some(a=>a.type==='fralthra'))for(const a of ships.filter(a=>!a.capital).slice(0,2))a.ace={name:'Drakhai',skill:.55}
+ return group
+}
+export const named=group=>group?.ships.find(a=>a.ace?.id)
+
+export const voiced=(s,tick,role,text,voice='',by,channel)=>note(s,tick,role,text,by,channel,undefined,voice)
+const log=(s,tick,by,message,system=s.system)=>{
+ const entries=s.fleet?.log
+ if(!entries)return
+ entries.push({tick,by,message,system})
+ if(entries.length>60)entries.shift()
+}
+const change=(s,i,n)=>{
+ const f=front(s,i),before=f.hold
+ shift(f,n)
+ return systems[i].name+' '+before+' → '+f.hold+'%'
+}
+const number=n=>['None','One','Two','Three','Four','Five','Six','Seven','Eight'][n]??n
+
+function settleRaid(s,r,tick,emit){
+ r.settled=true
+ const f=front(s),left=r.ships.filter(a=>!a.destroyed).length,sunk=r.ships.filter(a=>a.capital&&a.destroyed).length
+ if(!left){
+  // After a quiet spell they send scouts first, then they are back in strength.
+  f.alert=f.alert>1?f.alert-1:1-f.alert
+  log(s,tick,'Angel','Raid destroyed. Nobody left to report our position · '+change(s,s.system,2+4*sunk))
+ }else{
+  f.alert=Math.min(3,f.alert+1)
+  log(s,tick,'Angel',number(left)+' got away with our position · '+change(s,s.system,4*sunk-Math.min(3,left)))
+ }
+ emit('raidOver',s.id,left)
+}
+// Follow a fight to its end, and keep what the mission needs to know.
+export function watchWar(s,tick,emit){
+ if(!s.war)return
+ const r=s.raid
+ if(s.fleet?.active&&r&&!r.settled&&r.system===s.system&&r.contact&&r.spawnTick==null&&(r.kills===r.ships.length||withdrawing(r,raidAge(s,r))))settleRaid(s,r,tick,emit)
+ for(const g of [s.raid,s.skirmish]){
+  if(!g||g.system!==s.system)continue
+  const a=named(g)
+  if(!a)continue
+  if(!g.aceSeen&&(g===s.skirmish||g.contact)){
+   g.aceSeen=true
+   const p=s.war.pilots[a.ace.id]??={met:0,downs:0}
+   p.met++
+   voiced(s,tick,'flight',p.downs?a.ace.name+' survived. Finish it this time.':'That is '+a.ace.name+'. Nobody takes him alone.')
+   emit('aceSighted',s.id,a.ace.name)
+  }
+  if(a.destroyed&&!g.aceDown){
+   g.aceDown=true
+   const p=s.war.pilots[a.ace.id]??={met:1,downs:0}
+   p.downs++
+   if(p.downs>1)p.dead=true
+   else p.back=tick+aceLeave
+   log(s,tick,'Angel',a.ace.name+(p.dead?' is dead · ':' shot down, may have ejected · ')+change(s,s.system,p.dead?8:5))
+   emit('aceDown',s.id,a.ace.name)
+  }
+ }
+ const g=s.skirmish,route=g&&s.routes?.find(r=>r.start===g.route)
+ if(route){
+  route.prizes=g.ships.filter(a=>a.capital).length
+  route.sunk=g.ships.filter(a=>a.capital&&a.destroyed).length
+  route.foes=g.ships.length
+ }
+}
+// A mission counts by what it set out to do, not by coming home.
+export function verdict(r){
+ if(r.task==='strike')return r.sunk&&r.sunk===r.prizes?'Complete':'Target escaped'
+ if(r.task==='defend')return (r.kills??0)*2>=(r.foes??0)?'Complete':'Driven off'
+ return 'Complete'
+}
+
+export const achieved=r=>r.reason==='Complete'||r.task==='strike'&&!!r.sunk&&r.sunk===r.prizes
+// A flight out on a strike would meet a raid on the way. Let it play out first.
+export const stageRaid=s=>!!s.raid&&!s.raid.settled&&raidAge(s,s.raid)>0&&!withdrawing(s.raid,raidAge(s,s.raid))&&s.raid.ships.some(a=>!a.destroyed)
+export function muster(s,tick){s.war.due=Math.max(s.war.due,tick+offensiveEvery/2)}
+
+const gains={identify:2,supply:6,survey:4,strike:14,defend:12}
+// Credit a finished fleet assignment. Returns true when it closed an operation.
+export function settleFlight(s,r,tick,emit){
+ const f=s.war.fronts[r.system],success=achieved(r),op=f.ops[0]
+ const assignment=r.assignment
+ if(success){
+  log(s,tick,'Tolwyn',(r.title??'Mission')+' complete · '+change(s,r.system,gains[assignment]??2),r.system)
+  if(op?.task===assignment&&(assignment!=='survey'||r.op)){
+   f.ops.shift()
+   if(op===f.threat||op.threat)f.threat=null
+   if(assignment==='survey')f.alert=1
+   voiced(s,tick,'fleet',won(s,op),'',undefined,'14th Fleet')
+   emit('opWon',s.id,opTitle(op))
+   return true
+  }
+  return false
+ }
+ if(r.loss)log(s,tick,'Tolwyn','Transport lost · '+change(s,r.system,-6),r.system)
+ if(op?.task!==assignment||!['Target escaped','Driven off','Combat damage'].includes(r.reason))return false
+ if(++op.tries<2){
+  log(s,tick,'Tolwyn',opTitle(op)+' failed. Second attempt ordered · '+change(s,r.system,-3),r.system)
+  return false
+ }
+ f.ops.shift();f.threat=null
+ f.alert=Math.min(3,f.alert+1)
+ log(s,tick,'Tolwyn',opTitle(op)+' failed · '+change(s,r.system,-9),r.system)
+ voiced(s,tick,'fleet',lost(s,op),'',undefined,'14th Fleet')
+ emit('opLost',s.id,opTitle(op))
+ return true
+}
+function won(s,op){
+ const name=systemOf(s).name
+ if(op.task==='survey')return 'Good work. Those traces point to Ghorah Khar.'
+ if(op.task==='defend')return systemOf(s).station.name+' is still ours. The rebels will not forget it.'
+ if(transports(op))return 'Those troops will never land in '+name+'. Well done.'
+ return 'The '+flagshipOf(op)+' is destroyed. '+name+' can breathe again.'
+}
+function lost(s,op){
+ const name=systemOf(s).name
+ if(op.task==='defend')return 'The Kilrathi own the space around '+systemOf(s).station.name+'. We will have to come back.'
+ if(transports(op))return 'The transports got through. Expect Kilrathi troops in '+name+'.'
+ return 'The '+flagshipOf(op)+' got away. We cannot afford many more like that.'
+}
+
+// While Concordia fights in one system, the Kilrathi move in another.
+const dice=n=>{const x=Math.imul(n^0x9e3779b9,0x5bd1e995);return ((x^x>>>15)>>>0)/4294967296}
+function pick(system,n,task){
+ const pool=encounters.map((e,k)=>k).filter(k=>{
+  const [mission,,ids]=encounters[k]
+  if(!seriesOf[system].includes(mission>>2))return false
+  return task==='strike'?ids.some(capital)&&ids.filter(id=>id>13).length<2:!ids.some(capital)&&ids.length>=3&&ids.length<=5
+ })
+ if(!pool.length)return null
+ const record=pool[Math.floor(dice(n+31)*pool.length)]
+ return {task,record,nav:Math.min(3,Math.max(1,encounters[record][1]))-1,tries:0}
+}
+function offensive(s,tick,emit){
+ const w=s.war,n=++w.serial
+ w.due=tick+offensiveEvery
+ const open=w.fronts.map((f,i)=>i).filter(i=>i!==s.system&&i!==s.fleet?.next&&!w.fronts[i].threat)
+ if(!open.length)return
+ // They press where the line is weakest, and always at Ghorah Khar.
+ const weight=i=>110-w.fronts[i].hold+(i===2?45:0)
+ let roll=dice(n)*open.reduce((sum,i)=>sum+weight(i),0),target=open.at(-1)
+ for(const i of open)if((roll-=weight(i))<0){target=i;break}
+ const f=w.fronts[target],op=pick(target,n,systems[target].station&&dice(n+77)<.4?'defend':'strike')
+ if(!op)return
+ op.threat=true
+ const {record}=op
+ f.threat={since:tick,due:tick+offensiveLasts}
+ f.ops.unshift(op)
+ log(s,tick,'Edmond','Kilrathi offensive in '+systems[target].name+' · '+composition(encounters[record][2]),target)
+ emit('offensive',s.id,target)
+}
+export const seriesOf=[[1,12],[2],[3,9],[5],[4,10],[6,11]]
+export function runWar(s,tick,emit){
+ const w=s.war
+ if(!w||!s.fleet?.active||s.jump)return
+ for(const [i,f] of w.fronts.entries())if(f.threat&&tick>=f.threat.due&&i!==s.system){
+  f.threat=null
+  const at=f.ops.findIndex(o=>o.threat)
+  if(at>=0)f.ops.splice(at,1)
+  log(s,tick,'Edmond','No help reached '+systems[i].name+' · '+change(s,i,-16),i)
+  emit('frontLost',s.id,i)
+ }
+ if(tick>=w.due)offensive(s,tick,emit)
+}
+// Systems under attack come first, the most urgent ahead of the rest.
+export function urgent(s){
+ return s.war.fronts.map((f,i)=>[i,f.threat?.due]).filter(([i,due])=>due!=null&&i!==s.system).sort((a,b)=>a[1]-b[1])[0]?.[0]
+}
+export function jumped(s){
+ const w=s.war
+ if(!w)return
+ w.days+=4+(w.days*3+s.system)%5
+ // A jump shakes off whoever was tracking the carrier.
+ for(const f of w.fronts)f.alert=1
+ w.visit={served:false,fought:false}
+ const f=front(s)
+ // Coming back to a front that is not secure, there is always a target.
+ if(!f.ops.length&&f.hold<80){
+  const op=pick(s.system,++w.serial,'strike')
+  if(op)f.ops.push(op)
+ }
+}
+export function validateWar(s){
+ const w=s.war,whole=n=>Number.isSafeInteger(n)&&n>=0
+ if(w===undefined)return
+ if(!w||![w.days,w.serial,w.due].every(whole)||!w.pilots||![w.visit?.served,w.visit?.fought].every(v=>typeof v==='boolean')||Object.entries(w.pilots).some(([id,p])=>!aces[id]||!whole(p?.met)||!whole(p.downs)||p.back!==undefined&&!whole(p.back))||
+  !Array.isArray(w.fronts)||w.fronts.length!==systems.length||w.fronts.some(f=>!whole(f?.hold)||f.hold>100||!whole(f.alert)||f.alert>3||!Array.isArray(f.ops)||f.ops.length>6||
+   f.threat!==null&&![f.threat?.since,f.threat?.due].every(whole)||
+   f.ops.some(o=>!['strike','defend','survey'].includes(o?.task)||!whole(o.tries)||o.task!=='survey'&&(!encounters[o.record]||![0,1,2].includes(o.nav)))))throw Error('Invalid war')
+}
+
+// The state of every front, for the campaign display.
+export const fronts=(s,tick)=>systems.map(({name},i)=>{
+ const f=front(s,i),op=f.ops[0],left=f.threat?Math.max(0,Math.ceil((f.threat.due-tick)/3600)):0
+ return {name,hold:f.hold,control:control(f.hold),threat:!!f.threat,
+  next:op?opTitle(op)+(f.threat?i===s.system?' · Under attack':' · '+left+' min left':''):'Holding'}
+})
+
+// Title cards for the war: why this fight, and what it changed.
+export function warCard(s,{type,relay}){
+ if(!s.war)return null
+ const f=front(s)
+ if(type==='arrival')return [systemOf(s).name+' System','Stardate '+stardate(s)+' · '+theater[s.system].world+' · '+control(f.hold)]
+ if(type==='raidOver')return relay?[number(relay)+' got away','They know where Concordia is · '+(f.alert>1?'expect bombers or capital ships':'expect another wave')]:
+  ['Raid destroyed','Nobody left to report our position']
+ if(type==='aceSighted')return [relay,'Kilrathi ace · '+aceNote(relay)]
+ if(type==='aceDown')return [relay+' is down',Object.entries(aces).some(([id,a])=>a.name===relay&&s.war.pilots[id]?.dead)?'The Empire has lost one of its best':'No body, no wreck to check · he may have ejected']
+ if(type==='opWon')return [relay+' · Success',systemOf(s).name+' · '+control(f.hold)+' · '+f.hold+'%']
+ if(type==='opLost')return [relay+' · Failed',systemOf(s).name+' · '+control(f.hold)+' · '+f.hold+'%']
+ if(type==='offensive')return ['Kilrathi offensive',systems[relay].name+' under attack · '+composition(recordOf(front(s,relay).ops.find(o=>o.threat))[2])]
+ if(type==='frontLost')return [systems[relay].name+' · Ground lost','No help arrived · '+control(front(s,relay).hold)+' · '+front(s,relay).hold+'%']
+ return null
+}
+const aceNote=name=>({'Rakti Blooddrinker':'flies a Sartha over Heaven’s Gate','Kur Human-Killer':'flies a Grikath against Ghorah Khar','Khasra Redclaw':'of the royal clan Kiranka'})[name]

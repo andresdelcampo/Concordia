@@ -20,7 +20,7 @@ export const wingOrders=['Break and attack','Keep formation','Form on my wing','
 export const escorts=[
  {name:'TCS Gettysburg',kind:'cruiser',code:'GB',dx:-880,dz:445,y:108},
  {name:'TCS William Tell',kind:'destroyer',code:'WT',dx:760,dz:220,y:-94},
- {name:'TCS Agincourt',kind:'destroyer',code:'AG',dx:240,dz:-990,y:96}
+ {name:'TCS Hector',kind:'destroyer',code:'HC',dx:240,dz:-990,y:96}
 ]
 function stations(s){
  const angle=s.h*Math.PI/180,c=Math.cos(angle),b=Math.sin(angle)
@@ -51,11 +51,11 @@ export function flyEscorts(s,dt){
  if(s.model!==1){delete s.escorts;return}
  const targets=stations(s)
  s.escorts??=targets.map(a=>({...a}))
- // William Tell stays on guard. Agincourt covers surveys and supply
+ // William Tell stays on guard. Hector covers surveys, strikes and supply
  // runs, and Gettysburg reinforces the convoy until handover.
  const task=s.routes?.find(r=>r.assignment)?.assignment
  const supply=task==='supply'
- const assigned=[supply||s.routes?.some(r=>r.cruiser&&(!r.reason||r.visit)),true,supply||task==='survey']
+ const assigned=[supply||s.routes?.some(r=>r.cruiser&&(!r.reason||r.visit)),true,supply||['survey','strike','defend'].includes(task)]
  // Match the translating and rotating station, damping position error independently.
  for(const [i,a] of s.escorts.entries()){
   const detach=!!s.fleet?.active&&!assigned[i]

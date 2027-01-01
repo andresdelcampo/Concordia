@@ -48,7 +48,7 @@ File names refer to the working tree on 14 December 2026. That tree is still cha
 ### Later: depth
 
 16. Add the Observation Deck, briefing room and barracks. Use these three in place of any planned rec room.
-17. Give escorts canon names and classes: the cruiser TCS Gettysburg and destroyers such as TCS William Tell and TCS Agincourt.
+17. Give escorts canon names and classes: the cruiser TCS Gettysburg and destroyers such as TCS William Tell and TCS Hector.
 18. Add side and rear views, then the Sabre's rear turret and the Broadsword's three turrets.
 19. Add Kilrathi contacts with the correct WC2 types, starting with Sartha and Drakhri, when combat arrives.
 20. Scale the Ferret down by about 28%. Its model is 14.75 units long where the Rapier is 19.9. Canon lengths are 10.2 m and 19.0 m. The Sabre is already right.
