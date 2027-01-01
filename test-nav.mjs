@@ -85,7 +85,7 @@ for(const [seconds,reason] of [[3,'Recalled'],[9,'Recalled'],[38,'Emergency'],[4
  const replay=restore(JSON.stringify(w))
  advance(w,400)
  advance(replay,400)
- assert(beaten||replay);if(replay)assert.deepEqual(w,replay)
+ assert.deepEqual(w,replay)
  assert.equal(s.debrief.reason,'Complete')
  assert.equal(s.routes.length,0)
  assert(wing.slice(0,4).every(a=>a.sorties===1))

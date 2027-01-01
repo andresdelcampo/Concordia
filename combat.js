@@ -1157,9 +1157,7 @@ function deploy(group,targets,t,route,flight){
  group.escort=route.task==='supply'
  group.ships.forEach((a,i)=>{
   if(a.base)return
-  // Raiders on a convoy take a flank each. Anything else comes as one wing.
-  const f=group.escort?i%2:0
-  const b=targets[f],angle=(flight[f].h+(group.escort?(f?-1:1)*(30+i*16):48+i*3.2))*rad
+  const b=targets[i%2],angle=(flight[i%2].h+(i%2?-1:1)*(group.escort?30+i*16:48+i*7))*rad
   const reach=a.capital?850:group.escort?760:880
   a.x=b.x+reach*Math.sin(angle)
   a.z=b.z-reach*Math.cos(angle)
