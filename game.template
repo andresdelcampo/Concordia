@@ -383,7 +383,7 @@ for(const box of preloadOptions.querySelectorAll('input')){
 </nav>
 <div class="row" id="utilities"><time></time>
 <div class="row" role="group" aria-label="Simulation time"><button id="pause" title="Pause or resume (Space)">Ⅱ</button><button id="warp" title="Cycle time speed (T)">1×</button></div>
-<button id="sound" title="Toggle ambient sound">Audio</button><button id="guide" title="Captain’s reference (?)">Help</button></div>
+<button id="sound" title="Toggle ambient sound">Audio</button><button id="music" title="Toggle the battle score">Music</button><button id="guide" title="Captain’s reference (?)">Help</button></div>
 </header>
 <div id="info"><b><span id="region"></span> &nbsp; / &nbsp; <span id="missionMode">Patrol route</span></b><div id="mission"></div></div>
 <div id="log"></div>
