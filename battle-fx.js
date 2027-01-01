@@ -157,7 +157,7 @@ function film(renderer){
  }
  renderer.setRenderTarget(before);renderer.autoClear=clear
  quad.geometry.dispose();quad.material.dispose();noise.dispose()
- return target.texture
+ return [target.texture,soft]
 }
 
 const path=`
@@ -379,7 +379,7 @@ export function battleEffects(scene){
   layer:{
    scene:gasScene,uniforms:gasUniforms,pixel:glowUniforms.pixel,
    get busy(){return gasMesh.visible},
-   prepare(renderer){gasUniforms.film.value??=film(renderer)},
+   prepare(renderer){if(!gasUniforms.film.value)[gasUniforms.film.value,fx.layer.soft]=film(renderer)},
    // The strongest lights as the lens sees them: place and reach, then colour.
    light(camera,places,colors){
     const lit=[]

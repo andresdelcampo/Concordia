@@ -19,7 +19,7 @@ const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
 export function battleShow(scene,{model}){
  const fx=battleEffects(scene),shields=shieldFlares(scene)
  const {anywhere,between,random}=fx
- let seen=new WeakSet(),trails=new WeakMap(),wrecks=new Map(),fires=[],booms=[],free=[]
+ let seen=new WeakSet(),trails=new WeakMap(),wrecks=new Map(),fires=[],booms=[],jolts={},free=[]
  const shelf={}
  // Half a cone of directions around `way`.
  const around=(way,open)=>anywhere().multiplyScalar(open).add(way).normalize()
@@ -76,7 +76,6 @@ export function battleShow(scene,{model}){
   const delay=.78,r=L*.46
   fx.flash(at,drift,L*1.5,{delay,life:.3,strength:3,color:[1,.86,.62]})
   fx.flash(at,drift,L*.9,{delay,life:1.7,strength:1.6,color:[1,.45,.13]})
-  fx.shell(at,drift,L*1.35,{delay:delay+.03,life:1.1,strength:.22})
   fx.lamp(at,drift,L*.9,{delay,life:2.6,strength:5,hold:.08})
   for(let i=0;i<34;i++){
    const d=anywhere();d.y*=.6
@@ -95,7 +94,6 @@ export function battleShow(scene,{model}){
   fx.flash(at,drift,r*2.8,{life:.18,strength:3,color:[1,.9,.72]})
   fx.flash(at,drift,r*1.5,{life:.9,strength:1.6,color:[1,.5,.16]})
   fx.lamp(at.clone().addScaledVector(out,r*.35),drift,r*1.7,{life:1.5,strength:4.5,hold:.06})
-  fx.shell(at,drift,r*1.9,{life:.5,strength:.15})
   for(let i=0;i<15;i++){
    const d=around(out,.95)
    fx.puff(at.clone().addScaledVector(d,r*.14),d.multiplyScalar(r*between(.4,1.7)).add(drift),
@@ -133,7 +131,7 @@ export function battleShow(scene,{model}){
   if(e.burst)return fireball(at,v,Math.max(9,e.size??9),late,{wisps:3,quiet:true})
   if(e.size){
    // Something gives way inside a dying hull.
-   const r=e.size*.62
+   const r=e.size*(big(a)||e.size>12?.85:.62)
    fx.flash(at,v,r*3,{life:.12,strength:4})
    fx.lamp(at,v,r*2.2,{life:.5,strength:2.4})
    for(let i=0;i<5;i++)fx.puff(at,anywhere().multiplyScalar(r*between(.3,1.2)).add(v),{delay:random()*.07,life:between(.6,1.3),size:[r*.22,r*between(.45,.85)],heat:1.2,drag:2})
@@ -148,6 +146,7 @@ export function battleShow(scene,{model}){
   }
   if(!hull)at.addScaledVector(out,(a.length??7.5)*.34)
   const color=gunColor(e.gun)
+  jolts[e.on]=fx.now
   if(e.shield){
    const tint=a.hostile?[.55,.34,1]:[.16,.5,1]
    if(hull){
@@ -262,6 +261,7 @@ export function battleShow(scene,{model}){
   }else if(e.impact){
    if(late>.4)return
    const a=struck(group,s,craft,e.on)??(e.launch!=null?nearest(at,[s,...group?.ships.filter(a=>a.capital)??[]]):null)
+   if(a?.reactor)jolts.torpedo=fx.now
    const out=new Vector3().fromArray(e.from).sub(at).normalize()
    if(e.ptcHit)pierced(at,out,a,s)
    warhead(at,speedOf(a),out,a?.reactor?34:Math.min(38,Math.max(20,(a?.length??100)*.2)))
@@ -321,7 +321,7 @@ export function battleShow(scene,{model}){
   trail(a,spot,size*(doomed?.55:.7),(p,delay)=>{
    const hot=doomed||random()<.55*(1-k/wounded)+.12
    fx.puff(p,anywhere().multiplyScalar(size*.5).addScaledVector(v,.1),{delay,life:doomed?between(.7,1.6):between(.8,1.5),
-    size:[size*(hot?.5:.35),size*between(1.3,2.1)],heat:hot?between(.95,1.2):.3,drag:1,cover:hot?.95:.5,spin:.5})
+    size:[size*between(.6,1),size*between(1.2,2.2)],heat:hot?between(.95,1.2):.3,drag:1,cover:hot?.95:.5,spin:.5})
    if(doomed&&random()<.3)fx.spark(p,anywhere().multiplyScalar(18).addScaledVector(v,.4),{delay,life:between(.3,1),width:.04,strength:4})
   })
   if(doomed&&random()<.3)fx.lamp(spot,v,a.length*1.1,{life:.22,strength:between(.6,1.5)})
@@ -356,6 +356,8 @@ export function battleShow(scene,{model}){
  }
  return {
   fx,
+  // Seconds since a torpedo last hit Concordia.
+  get struck(){return fx.now-(jolts.torpedo??-99)},
   effect(s,e,craft){
    if(seen.has(e))return
    const group=[s.skirmish,s.raid,s.range].find(g=>g?.effects.includes(e))
@@ -365,7 +367,7 @@ export function battleShow(scene,{model}){
   wrecked:a=>wrecks.has(a),
   update(s,craft,seconds){
    if(fx.begin(seconds)){
-    seen=new WeakSet();trails=new WeakMap();fires=[];booms=[];free=[]
+    seen=new WeakSet();trails=new WeakMap();fires=[];booms=[];jolts={};free=[]
     for(const {w} of wrecks.values())if(w)w.g.visible=false
     wrecks.clear();shields.clear()
    }
@@ -409,9 +411,10 @@ export function battleShow(scene,{model}){
    shields.update(fx.now)
    fx.finish()
   },
-  // How hard the lens is shaken, 0 to about 1.
-  shake(at){
-   let power=0
+  // How hard the lens is shaken, 0 to about 1. `pilot` feels the hits on that fighter.
+  shake(at,pilot){
+   const felt=fx.now-(jolts['pilot'+pilot]??-9)
+   let power=felt<1.2?.5*Math.exp(-felt*5):0
    for(const b of booms){
     const age=fx.now-b.born
     if(age<0||age>2.2)continue

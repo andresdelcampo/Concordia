@@ -43,6 +43,7 @@ export function warbandModels(scene){
   // Rounds so short that they come and go between two pictures.
   effect:show.effect,
   shake:show.shake,
+  get struck(){return show.struck},
   sync(ships,time,camera,s,craft){
    show.update(s,craft,time)
    draw([s.raid,s.skirmish,s.range].flatMap(g=>g&&(g===s.range||g.system===s.system)?g.effects.filter(modelled):[]),camera)
