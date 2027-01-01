@@ -1,7 +1,7 @@
 import {coordinateStrike,coordinateIntercept} from './strike.js'
 import {runStick} from './stick.js'
 import {checkCannon,lastResort} from './ptc.js'
-import {runFlypast} from './flypast.js'
+import {runFlypast,checkFlypast} from './flypast.js'
 import {runCannon} from './cannon.js'
 import {resolveShots,flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
@@ -365,7 +365,7 @@ export function restore(json){
   ids.add(a.id)
   if(a.kind==='carrier'){
    a.system??=0;a.jump??=null
-   checkReactor(a);checkCannon(a,w.tick)
+   checkReactor(a);checkCannon(a,w.tick);checkFlypast(a,w.tick)
    const j=a.jump
    if(!index(a.system,systems)||j!==null&&(a.model!==1||!index(j.to,systems)||!Number.isInteger(j.ticks)||
     !valid(j.ticks,2*flashTicks-1)||!['recall','charge','jump'].includes(j.phase)||j.phase!=='jump'&&j.ticks!==0||

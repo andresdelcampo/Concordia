@@ -48,7 +48,8 @@ import {pilotView} from './pilot-view.js'
 import {watchroom} from './watchroom.js'
 import {observationDeck} from './observation.js'
 import {missionBeat,objective} from './mission-beats.js'
-import {stardate,warCard} from './war.js'
+import {stardate,warCard,castaway} from './war.js'
+import {rescueView} from './rescue-view.js'
 async function initialize(){
 window.addEventListener('contextmenu',event=>event.preventDefault())
 const pilot=pilotView()
@@ -65,7 +66,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.28,30000)
 const {sync:syncEscorts,hangar:gettysburg}=escortModels(scene)
 const syncTraffic=trafficModels(scene)
-let kilrathiFleet
+let kilrathiFleet,syncRescue
 let raiderIndex=0
 let trafficIndex=0
 let stationView=-1,stationPan=0,stationTilt=0,stationFov=62
@@ -1113,7 +1114,7 @@ function plot(big){
   c.textAlign='center'
   const center=Math.max(-r-x+90*px,Math.min(r-x-90*px,0))
   c.fillText(title,center,offset*px)
-  if(i===jumpNav||i===escort?.nav&&escort.task==='strike')c.fillText(i===jumpNav?'Jump point':'Target',center,(offset+(offset>0?32:-32))*px)
+  if(i===jumpNav||i===escort?.nav&&['strike','rescue'].includes(escort.task))c.fillText(i===jumpNav?'Jump point':'Target',center,(offset+(offset>0?32:-32))*px)
  }
  if(s.target===i)circle(0,0,27*px,'#ffb367')
  c.rotate(.785);c.fillRect(-10*px,-10*px,20*px,20*px);c.restore()
@@ -1143,6 +1144,13 @@ function plot(big){
   const x=a.x-s.x,z=a.z-s.z
   circle(x,z,(a.capital?8:4)*px,a.capital?'#ff8b23':'#ff6556',true)
   if(big)label(a.name.slice(9)+' · '+Math.ceil(a.shield)+' / '+a.armor,x,z,a.capital?'#ff8b23':'#ff6556')
+ }
+ // WC2 shows a distress beacon in yellow.
+ const pod=castaway(s)
+ if(pod&&time()%1.2<.8){
+  const x=pod.x-s.x,z=pod.z-s.z
+  circle(x,z,6*px,'#ffe14a',true)
+  if(big)label('Distress beacon',x,z,'#ffe14a')
  }
  for(const escort of screenGroup(s)){
   const x=escort.x-s.x,z=escort.z-s.z
@@ -1499,6 +1507,7 @@ function frame(now){
  }
  if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene,ship)
  kilrathiFleet?.sync(enemies,(world.tick+world.fraction)/60,camera,s,craft,wing)
+ if(castaway(s)||syncRescue)(syncRescue??=rescueView(scene))(s,wing,camera,time())
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
  if(now>next){

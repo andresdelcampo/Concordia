@@ -74,7 +74,7 @@ for(const type of ['patrol','navPatrol','fleet']){
  assert(command(w,'cv',{type,value:type==='fleet'||undefined}))
  for(let i=0;i<60*200;i++){
   step(w)
-  if(type==='fleet'?s.routes.some(r=>r.task==='supply'&&r.leg===1):type==='navPatrol'?s.routes[0].phase==='enroute':w.tick>=32*60)break
+  if(type==='fleet'?s.routes?.some(r=>r.task==='supply'&&r.leg===1):type==='navPatrol'?s.routes[0].phase==='enroute':w.tick>=32*60)break
  }
  s.spawnIndex=1
  assert(command(w,'cv',{type:'spawnKilrathi'}))

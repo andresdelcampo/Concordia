@@ -66,3 +66,9 @@ export function runFlypast(s,craft,emit){
  }
 }
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
+export function checkFlypast(s,tick){
+ const f=s.flypast
+ if(f===undefined)return
+ if(!f||!Number.isInteger(f.lead)||f.lead<0||f.lead>5||!['join','run'].includes(f.stage)||
+  !Number.isFinite(f.since)||f.since>tick||f.past&&!(Array.isArray(f.past)&&f.past.every(Number.isFinite)))delete s.flypast
+}

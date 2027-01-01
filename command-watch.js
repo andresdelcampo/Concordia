@@ -237,7 +237,8 @@ export function observe(s,craft,tick,type,id){
  if(type==='arrival'){b.distress=null;note(s,tick,'navigation','Arriving in '+systemOf(s).name+'. Debris inbound. Point defence active.')}
  if(type==='navArrival'&&a){
   const r=s.routes.find(r=>r.team===(a.i>>1))
-  if(r.nav!=null)note(s,tick,'flight',r.task==='strike'?r.sunk&&r.sunk===r.prizes?'Target destroyed. Looking for survivors before we head home.':'They are still out there. We did what we could.':'Nothing left on the scopes. Returning to Concordia.',a.pilot.callsign,'Flight',undefined,'')
+  if(r.task==='rescue')note(s,tick,'flight',r.cold?'No beacon. Nobody here.':'I can see the pilot. Match speed and hold steady. Tractor beam on.',a.pilot.callsign,'Flight',undefined,'')
+  else if(r.nav!=null)note(s,tick,'flight',r.task==='strike'?r.sunk&&r.sunk===r.prizes?'Target destroyed. Looking for survivors before we head home.':'They are still out there. We did what we could.':'Nothing left on the scopes. Returning to Concordia.',a.pilot.callsign,'Flight',undefined,'')
   else if(r.leg===0)note(s,tick,'flight',r.task==='identify'?'Contact in sight. Checking the transponder.':r.task==='supply'?traffic(s)[1].name+' in sight. Moving alongside.':'At Nav One. Beginning sweep.',a.pilot.callsign,'Flight')
  }
  if(type==='debrief'){
@@ -250,6 +251,8 @@ export function observe(s,craft,tick,type,id){
    note(s,tick,'flight',lines[i],crew[i].callsign,'Flight')
    if(r.reason==='Complete')note(s,tick,'flight',crew[i].callsign+', that makes '+crew[i].duty.bonds[crew[1-i].callsign]+' together. See you on the Observation Deck.',crew[1-i].callsign,'Flight')
   }
-  if(r.reason!=='Complete')note(s,tick,'flight',r.reason+'. '+(s.fleet?.active?'I’ll detail a rested crew for another run.':'Flight stood down.'))
+  if(r.sunk&&r.sunk===r.prizes&&r.task==='strike')note(s,tick,'flight','They took a beating, but the target is gone and everyone is home.',undefined,undefined,undefined,'')
+  else if(r.reason!=='Complete'&&r.task==='rescue')note(s,tick,'flight',r.cold?'We were too late.':'They had to turn back. That beacon is still out there.',undefined,undefined,undefined,'')
+  else if(r.reason!=='Complete')note(s,tick,'flight',r.reason+'. '+(s.fleet?.active?'I’ll detail a rested crew for another run.':'Flight stood down.'))
  }
 }

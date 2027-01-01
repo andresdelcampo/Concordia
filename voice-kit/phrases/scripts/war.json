@@ -1090,5 +1090,179 @@
   "text": "They came out of nowhere. Nothing on the scopes until they fired.",
   "say": "They came out of nowhere. Nothing on the scopes until they fired.",
   "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The Kilrathi want Enigma, Concordia. Win it back, one system at a time.",
+  "say": "The Kilrathi want Enigma, Concordia. Win it back, one system at a time.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "Well done. One of ours is home tonight.",
+  "say": "Well done. One of ours is home tonight.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The beacon has gone silent. Write it down as missing in action.",
+  "say": "The beacon has gone silent. Write it down as missing in action.",
+  "whole": true
+ },
+ {
+  "who": "Shaw",
+  "text": "Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters.",
+  "say": "Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters.",
+  "whole": true
+ },
+ {
+  "who": "Edmond",
+  "text": "Distress beacon at Nav 1, Captain. Confederation pilot, adrift in the seat.",
+  "say": "Distress beacon at Nav 1, Captain. Confederation pilot, adrift in the seat.",
+  "whole": true
+ },
+ {
+  "who": "Edmond",
+  "text": "Distress beacon at Nav 2, Captain. Confederation pilot, adrift in the seat.",
+  "say": "Distress beacon at Nav 2, Captain. Confederation pilot, adrift in the seat.",
+  "whole": true
+ },
+ {
+  "who": "Edmond",
+  "text": "Distress beacon at Nav 3, Captain. Confederation pilot, adrift in the seat.",
+  "say": "Distress beacon at Nav 3, Captain. Confederation pilot, adrift in the seat.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "We have a distress beacon at Nav 1. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
+  "say": "We have a distress beacon at Nav 1. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "We have a distress beacon at Nav 2. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
+  "say": "We have a distress beacon at Nav 2. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "We have a distress beacon at Nav 3. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
+  "say": "We have a distress beacon at Nav 3. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "They took a beating, but the target is gone and everyone is home.",
+  "say": "They took a beating, but the target is gone and everyone is home.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "We were too late.",
+  "say": "We were too late.",
+  "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "They had to turn back. That beacon is still out there.",
+  "say": "They had to turn back. That beacon is still out there.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "say": "I can see the pilot. Match speed and hold steady. Tractor beam on.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "No beacon. Nobody here.",
+  "say": "No beacon. Nobody here.",
+  "whole": true
  }
 ]

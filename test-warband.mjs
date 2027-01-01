@@ -112,7 +112,10 @@ for(const pair of [0,1]){
  intercepted+=blocked
  // One more may still be in flight.
  const flying=strike.ships[0].raid.effects.filter(e=>e.bomber!=null&&e.torpedo).length
- assert.equal(cruiser.armor,Math.max(0,850-450*(launched-blocked-flying)))
+ // Anti-matter guns wear it down as well, but only a torpedo finishes it.
+ const torpedoed=Math.max(0,850-450*(launched-blocked-flying))
+ assert(cruiser.armor<=torpedoed)
+ assert(cruiser.armor>0||launched-blocked-flying>0)
 }
 assert(intercepted>0)
 const j=fresh()
