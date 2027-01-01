@@ -3,6 +3,7 @@ import {inflateSync} from 'three/addons/libs/fflate.module.js'
 import packed from './Concordia.bin'
 import {group,glow} from './models.js'
 import {panelize} from './surfaces.js'
+import {batter,marks} from './wrecks.js'
 import {separate} from './zfight.js'
 import zfight from './zfight-data.js'
 
@@ -82,6 +83,8 @@ export function flagship(parent,registry='65'){
  panelize(g,83)
  paint(hull.material,registry)
  separate(hull,zfight.concordia)
+ const wear=marks()
+ batter(hull.material,wear,480)
  for(const side of [-1,1]){
   for(let i=0;i<6;i++)mounts.push([side*31.75,23.2-i*10.295,217.75+i*.065])
   for(const [x,y,z] of [[74,-5,161],[31,39,204],[23,2,-211],[45,1,-127]])
@@ -90,5 +93,5 @@ export function flagship(parent,registry='65'){
 
  }
  // The plumes attach in main.js, after the hangar clips the hull materials.
- return {g,hull,engines:[],mounts,blink}
+ return {g,hull,wear,engines:[],mounts,blink}
 }

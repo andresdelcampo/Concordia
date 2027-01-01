@@ -135,6 +135,42 @@ function charred(material,uniforms,grain){
  return m
 }
 
+// Damage on a ship that is still fighting: scorched and holed plating that
+// spreads with the damage, and a glowing crater wherever a torpedo went in.
+export const craters=8
+export const marks=()=>({worn:{value:0},crater:{value:Array.from({length:craters},()=>new T.Vector4())},since:{value:new Float32Array(craters)}})
+export function batter(m,uniforms,size,capital=true){
+ const grain=((capital?30:11)/size).toFixed(5),before=m.onBeforeCompile,key=m.customProgramCacheKey()
+ m.onBeforeCompile=(shader,renderer)=>{
+  before.call(m,shader,renderer)
+  Object.assign(shader.uniforms,uniforms)
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 tornPoint;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\ntornPoint=position;')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+ varying vec3 tornPoint;uniform float worn;uniform vec4 crater[${craters}];uniform float since[${craters}];${noise}`)
+   .replace('#include <lights_physical_fragment>',`
+ if(worn>.01){
+  vec3 spot=tornPoint*${grain};
+  float area=smoothstep(.72-.42*worn,.95-.42*worn,burnt(spot*.33+7.));
+  float scar=burnt(spot)*.5+burnt(spot*2.9)*.3+burnt(spot*9.)*.2,edge=mix(1.1,.56,area);
+  float soot=smoothstep(edge-.22,edge+.08,scar)*.9,hole=smoothstep(edge+.11,edge+.13,scar),lived=smoothstep(.02,.15,worn);
+  soot*=lived;hole*=lived;
+  for(int i=0;i<${craters};i++){
+   if(crater[i].w<=0.)continue;
+   float d=length(tornPoint-crater[i].xyz)/crater[i].w+(scar-.62)*1.1,heat=exp(-since[i]*.04);
+   soot=max(soot,smoothstep(2.1,1.,d));hole=max(hole,smoothstep(.62,.5,d));
+   totalEmissiveRadiance+=vec3(2.6,.55,.07)*heat*smoothstep(.2,.5,d)*smoothstep(.66,.5,d)*(.3+burnt(spot*11.)*1.2);
+  }
+  diffuseColor.rgb*=(1.-.82*soot)*(1.-.85*hole);
+  totalEmissiveRadiance=totalEmissiveRadiance*(1.-.7*soot)+vec3(.9,.17,.02)*hole*worn*smoothstep(.5,.8,burnt(spot*1.7+3.))*smoothstep(.45,.8,burnt(spot*13.));
+  roughnessFactor=mix(roughnessFactor,.95,soot);
+ }
+ #include <lights_physical_fragment>`)
+ }
+ m.customProgramCacheKey=()=>'battered '+grain+' '+key
+ return m
+}
+
 export function wreckModel(model,length,capital,order=1){
  const roll=scatter(order*7919+Math.round(length*100)),scale=length/model.length
  const size=model.size,long=Math.max(...size),count=capital?13:10

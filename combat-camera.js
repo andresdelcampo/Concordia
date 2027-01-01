@@ -246,7 +246,13 @@ function missileShot(m,groups,craft,t,aspect,shot){
  if(run&&(run.end!=null&&t-run.end>=46||!run.group.effects))run=m.missile=null
  const aimAt=(group,key)=>typeof key==='number'?group.ships[key]:typeof key==='string'&&key.startsWith('pilot')?craft[+key.slice(5)]:null
  if(!run)for(const group of groups){
-  const e=group.effects.find(e=>e.missile&&e.born%5<2&&e.life>e.duration*.8&&aimAt(group,e.target))
+  // Only one that has a fair chance: guided, with its target ahead.
+  const e=group.effects.find(e=>{
+   const b=e.missile&&e.missile!=='DF'&&e.life>e.duration*.8&&e.born%5<3&&aimAt(group,e.target)
+   if(!b||b.gone||b.doom!=null)return false
+   const to=point(b).sub(new Vector3().fromArray(e.to)),d=to.length()
+   return d>90&&d<520&&to.dot(new Vector3().fromArray(e.v).normalize())>.8*d
+  })
   if(!e)continue
   run=m.missile={e,group,at:null,end:null};break
  }
@@ -257,9 +263,15 @@ function missileShot(m,groups,craft,t,aspect,shot){
   if(!over){m.missile=null;return}
   run.end=t;run.at=over.to
  }
+ // It has overshot and will not get round again in time.
+ if(run.end==null&&b){
+  const to=point(b).sub(new Vector3().fromArray(e.to))
+  run.wide=to.normalize().dot(way)<.1?(run.wide??t):null
+  if(run.wide!=null&&t-run.wide>30){m.missile=null;return}
+ }
  const p=new Vector3().fromArray(run.at??e.to),side=new Vector3().crossVectors(way,up).normalize()
  const flown=e.duration-e.life,near=MathUtils.smoothstep(flown,4,40),after=run.end==null?0:MathUtils.smoothstep(t-run.end,0,30)
- const eye=p.clone().addScaledVector(way,-(15-6*near)-26*after).addScaledVector(side,(run.e.born%2?1:-1)*(5-3.2*near)+6*after).addScaledVector(up,3.4-1.4*near+5*after)
+ const eye=p.clone().addScaledVector(way,-(20-4*near)-26*after).addScaledVector(side,(run.e.born%2?1:-1)*(7-2.5*near)+6*after).addScaledVector(up,4.6-.8*near+5*after)
  const look=p.clone().addScaledVector(way,20)
  // Keep the quarry in the picture while the missile curves after it.
  if(b&&!after){
