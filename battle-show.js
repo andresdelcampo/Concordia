@@ -219,14 +219,19 @@ export function battleShow(scene,{model,carrier}){
    wing.set(Math.cos(h)*Math.cos(b)*x,Math.sin(b)*x,Math.sin(h)*Math.cos(b)*x).add(from)
    // Outboard guns converge on the same point.
    const v=e.stray?speed:end.fromArray(e.to).sub(wing).multiplyScalar(1/seconds)
-   const round=fx.bolt(gun,wing,v,seconds,late,heavy&&!e.shell&&!e.defense?2.1:1)
+   const round=fx.bolt(gun,wing,v,seconds,late,e.amg?3:heavy&&!e.shell&&!e.defense?2.1:1)
    if(e.free)free.push({e,group,round})
    if(e.stray||!owner)continue
-   const size=heavy?e.shell||e.defense?7:13:2.3
+   const size=e.amg?21:heavy?e.shell||e.defense?7:13:2.3
    fx.flash(wing,drift,size,{life:heavy?.11:.06,strength:heavy?3.4:2.4,color:gunColor(gun)})
    if(heavy&&!e.shell)fx.puff(wing,drift.clone().addScaledVector(speed,.03),{life:.7,size:[1,5.5],heat:.8,cover:.5,drag:2})
   }
-  if(!e.stray&&owner)fx.lamp(from,drift,heavy?20:6,{life:.1,strength:heavy?1.3:.7,color:gunColor(e.mounts[0][0])})
+  // An anti-matter round goes off in the plating when it gets there.
+  if(e.amg&&late<.07){
+   fireball(end.fromArray(e.to).clone(),speedOf(group.ships[e.target]),8,seconds,{wisps:2,quiet:true})
+   fx.puff(from,drift.clone().addScaledVector(speed,.05),{life:1.5,size:[2,10],heat:.95,cover:.7,drag:2.2})
+  }
+  if(!e.stray&&owner)fx.lamp(from,drift,e.amg?48:heavy?20:6,{life:e.amg?.2:.1,strength:heavy?1.3:.7,color:gunColor(e.mounts[0][0])})
  }
 
  // The Phase-Transit Cannon: violet light gathers in the bore, then one bolt.
@@ -346,7 +351,12 @@ export function battleShow(scene,{model,carrier}){
  function flak(at,r){
   fx.flash(at,still,r*1.5,{life:.1,strength:3,color:[1,.72,.42]})
   fx.lamp(at,still,r*1.1,{life:.3,strength:1.1})
-  for(let i=0;i<3;i++)fx.puff(at,anywhere().multiplyScalar(r*between(.3,.9)),{life:between(.9,1.9),size:[r*.18,r*between(.45,.8)],heat:.78,drag:3,cover:.85,shade:.03})
+  for(let i=0;i<5;i++){
+   const d=anywhere()
+   fx.puff(at.clone().addScaledVector(d,r*.18),d.clone().multiplyScalar(r*between(.3,1.1)),{life:between(.35,.8),size:[r*.12,r*between(.28,.55)],heat:.95,drag:3,cover:.85})
+  }
+  // What is left is a thin dark rag of soot, not a ball.
+  for(let i=0;i<4;i++)fx.puff(at.clone().addScaledVector(anywhere(),r*.3),anywhere().multiplyScalar(r*between(.1,.35)),{delay:.12,life:between(1.2,2.6),size:[r*.2,r*between(.4,.85)],heat:.12,drag:1.4,cover:between(.14,.3),shade:.014,spin:.3})
   sparks(at,still,13,r*8,{life:[.15,.55],width:.05,strength:4,drag:1.6})
   boom(at,r*.3)
  }
@@ -411,8 +421,8 @@ export function battleShow(scene,{model,carrier}){
   const size=a.length*(doomed?.29:.22+.2*(1-k/wounded)),v=speedOf(a)
   trail(a,spot,size*(doomed?.55:.7),(p,delay)=>{
    const hot=random()<(doomed?.7:0)||!doomed&&random()<.55*(1-k/wounded)+.12
-   fx.puff(p,anywhere().multiplyScalar(size*.5).addScaledVector(v,.1),{delay,life:doomed?between(.7,1.6):between(.8,1.5),
-    size:[size*between(.6,1),size*between(1.2,2.2)],heat:hot?between(.8,1.08):between(.15,.4),drag:1,cover:hot?between(.55,.9):.45,spin:.5})
+   fx.puff(p,anywhere().multiplyScalar(size*.5).addScaledVector(v,.1),{delay,life:doomed?between(.7,1.6):hot?between(.2,.5):between(.8,1.6),
+    size:[size*between(.6,1)*(hot&&!doomed?.7:1),size*between(1.2,2.2)*(hot&&!doomed?.6:1)],heat:hot?between(.8,1.08):between(.1,.34),drag:1,cover:hot?between(.55,.9):between(.22,.42),spin:.5})
    if(doomed&&random()<.3)fx.spark(p,anywhere().multiplyScalar(18).addScaledVector(v,.4),{delay,life:between(.3,1),width:.04,strength:4})
   })
   if(doomed&&random()<.3)fx.lamp(spot,v,a.length*1.1,{life:.22,strength:between(.6,1.5)})

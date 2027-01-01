@@ -39,6 +39,8 @@ import {flagship} from './fleet.js'
 import {squadronCraft} from './fighters.js'
 import {wearing} from './wrecks.js'
 import {spray} from './spray.js'
+import {hush,pacer} from './quality.js'
+import {software} from './battle-fx.js'
 import {hangar} from './hangar.js'
 import {cinema} from './cinema.js'
 import {panelize} from './surfaces.js'
@@ -79,8 +81,10 @@ const deckViews=[
 ]
 const onStationDeck=()=>view===0&&mode===9&&stationView>=0
 let escortCode,escortIndex=0,escortAz=2.2,escortEl=.34,escortZoom=1
+const pace=software(renderer)?null:pacer()
+let sharpness=1,lastPicture=0
 function resize(){
- renderer.setPixelRatio(Math.min(1.5,devicePixelRatio,Math.sqrt(4500000/(innerWidth*innerHeight))))
+ renderer.setPixelRatio(sharpness*Math.min(1.5,devicePixelRatio,Math.sqrt(4500000/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight,false)
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
@@ -253,7 +257,9 @@ for(let i=0;i<3189;i++)random()
 if(stage)await stage('Loading carrier…')
 const ship=flagship(scene)
 if(stage)await stage('Loading hangar…')
+const outside=ship.g.children.length
 ship.room=hangar(ship)
+const rooms=ship.g.children.slice(outside)
 let cockpit
 function bridge(){
  if(!cockpit){
@@ -1524,6 +1530,16 @@ function frame(now){
   refresh();next=now+100
  }
  if(piloting)sight.draw(camera,s,craft,controls.pointer,mode===7);else sight.hide()
+ // The hangar's crowd casts shadows only when somebody could see them.
+ const shut=where==='bridge'||where!=='hangar'&&camera.position.distanceTo(ship.g.position)>340
+ for(const room of rooms)hush(room,shut)
+ for(const {root,models} of deckSets.values())root.visible=models===wing&&!shut
+ wing.forEach((m,i)=>hush(m,shut&&craft[i].mode==='bay'))
+ if(pace&&$('startup').hidden){
+  const t=performance.now(),{size,clouds}=pace.tick(t-lastPicture,t)
+  lastPicture=t;scene.userData.clouds=clouds
+  if(size!==sharpness){sharpness=size;resize()}
+ }
  draw(scene,camera,lounging?{scene:lounge.scene,lens:camera}:pilot.interior)
  if(!$('startup').hidden&&!context.isContextLost()){
   $('startup').hidden=true
