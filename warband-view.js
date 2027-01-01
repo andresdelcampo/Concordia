@@ -6,6 +6,7 @@ import {unpackWC2,wc2Mesh} from './wc2-models.js'
 import {kilrathiDrive} from './exhaust.js'
 import {jumpFlash} from './traffic-view.js'
 import {kilrathi,warbands} from './warband.js'
+import {battleShow} from './battle-show.js'
 
 const rad=Math.PI/180
 // Camera distance that frames a ship: its longest side, wings included.
@@ -15,8 +16,11 @@ export function raiderSpan(a){
 }
 const model=type=>unpackWC2(kilrathi[type].capital?capships:fighters)[type]
 
+// Everything else is fire and light: see battle-show.js.
+const modelled=e=>e.torpedo||e.missile||e.chaff||e.ptc||e.pod
 export function warbandModels(scene){
  const pool={},flash=jumpFlash(scene),eye=new Vector3(),draw=weapons(scene)
+ const show=battleShow(scene,{model})
  function create(type){
    const {capital,length}=kilrathi[type]
    const g=new Group(),packed=model(type),hull=wc2Mesh(packed,length)
@@ -36,20 +40,22 @@ export function warbandModels(scene){
  return {
   // Draw every hull once behind the startup screen, so that none stutters in.
   warm(on){for(const {g} of all){g.visible=on;g.traverse(m=>m.frustumCulled=!on)}},
-  sync(ships,time,camera,effects=[]){
-   draw(effects,camera)
+  // Rounds so short that they come and go between two pictures.
+  effect:show.effect,
+  shake:show.shake,
+  sync(ships,time,camera,s,craft){
+   show.update(s,craft,time)
+   draw([s.raid,s.skirmish,s.range].flatMap(g=>g&&(g===s.range||g.system===s.system)?g.effects.filter(modelled):[]),camera)
    for(const {g} of all)g.visible=false
    flash(ships.find(a=>a.jump))
    const used={}
    for(const a of ships){
     const n=used[a.type]=(used[a.type]??-1)+1
-    const wreck=a.destroyed&&effects.find(e=>e.blast&&e.name===a.name&&e.life>e.duration*.72)
-    if(a.gone&&!wreck)continue
+    if(a.gone)continue
     const {g,hull,drive}=pool[a.type][n]??=add(a.type)
     g.visible=true
     g.position.set(a.x,a.y,a.z)
-    const tumble=wreck?1-wreck.life/wreck.duration:0
-    g.rotation.set(a.pitch*rad+tumble,-a.h*rad,a.bank*rad+3*tumble)
+    g.rotation.set(a.pitch*rad,-a.h*rad,a.bank*rad)
     // Surface parts are finer than a pixel from afar.
     const near=!camera||eye.copy(camera.position).distanceTo(g.position)<a.length*30
     for(const part of hull.children)if(part.isMesh)part.visible=near

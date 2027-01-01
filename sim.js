@@ -1,5 +1,6 @@
 import {coordinateStrike,coordinateIntercept} from './strike.js'
-import {flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
+import {runStick} from './stick.js'
+import {resolveShots,flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
 import {systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
@@ -232,6 +233,8 @@ export function step(w,notify){
    watchWar(s,w.tick,emit)
    const strike=s.skirmish?.strike?s.skirmish:s.raid?.strike?s.raid:null
    if(s.strike&&strike&&!strike.done)flyStrike(s,craft,strike,emit)
+   if(s.range)resolveShots(s.range,s,craft,emit)
+   if(s.stick||s.range)runStick(s,craft,emit)
    for(const a of craft)if(!routeFor(s,a)&&a.battle?.disabled&&a.mission==='patrol'&&a.mode==='patrol'){
     // Keep the watch covered while an early relief pair launches.
     if(s.watch)s.watch.due=w.tick

@@ -163,3 +163,12 @@ export function platingPoint(ship,p,aft=0){
 export const bigHull=a=>!!(extents[a.type]??extents[a.kind])
 // Below 1, the middle of ship a is inside hull o.
 export const depthIn=(o,a)=>inside(o,[a.x,a.y,a.z],0,[0,0,0]).depth
+// Is point p inside the real hull? Used for free-flying rounds.
+export function within(ship,p){
+ const size=extents[ship.type]??extents[ship.kind]
+ if(!size||inside({ship,size},p,0,[6,6,6]).depth>1.25)return false
+ const name=ship.type&&shapes[ship.type]?ship.type:ship.kind,shape=shapes[name]
+ if(!shape)return inside({ship,size},p,0,[0,0,0]).depth<1
+ const h=ship.h*rad,c=Math.cos(h),b=Math.sin(h),x=p[0]-ship.x,z=p[2]-ship.z
+ return filled(shape,name,[x*c+z*b,p[1]-(ship.y??0),z*c-x*b])
+}
