@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {fresh,advance,command,restore,step} from './sim.js'
 import {systems} from './systems.js'
 import {spawnRaid,warband} from './warband.js'
-import {theater,stardate,composition,opTitle,opOrder,opBrief,recordOf,recordAt,tide,road,verdict,achieved,settleFlight,runWar,watchWar,jumped,urgent,cast,raidPool,warCard,fronts,offensiveEvery,offensiveLasts,strikePoint,aces,castaway,adrift,lifeSupport} from './war.js'
+import {theater,stardate,composition,opTitle,opOrder,opBrief,recordOf,recordAt,tide,road,verdict,achieved,settleFlight,runWar,watchWar,jumped,urgent,cast,raidPool,warCard,fronts,offensiveEvery,offensiveLasts,strikePoint,aces,castaway,adrift,lifeSupport,cloaked} from './war.js'
 import {missionBeat,objective as line} from './mission-beats.js'
 
 const copy=w=>restore(JSON.stringify(w)),quiet=()=>{}
@@ -193,4 +193,22 @@ console.log('War fronts, offensives, aces, strikes, saves and replay passed')
  // Every later jump leaves old beacons behind.
  const old=campaign(),o=old.ships[0];o.system=1;jumped(o);o.system=2;jumped(o)
  assert(!o.war.fronts[1].ops.some(x=>x.task==='rescue'))
+}
+
+// Below 30% the Empire comes for the carrier; at 40% the line holds again.
+{
+ const w=campaign(),s=w.ships[0],cards=[],emit=(type,id,relay)=>{const c=warCard(s,{type,relay});if(c)cards.push(c[0])}
+ const level=n=>{for(const f of s.war.fronts.slice(0,6))f.hold=n}
+ level(29);runWar(s,w.tick,emit);runWar(s,w.tick,emit)
+ assert(s.war.dire&&s.war.fronts[0].alert>=2)
+ jumped(s);assert(s.war.fronts.every(f=>f.alert===2))
+ assert.deepEqual(copy(w),w)
+ level(35);runWar(s,w.tick,emit);assert(s.war.dire)
+ level(40);runWar(s,w.tick,emit);assert(!s.war.dire)
+ assert.deepEqual(cards,['Enigma is falling','The line holds'])
+}
+// Nobody counts stealth fighters before they fire.
+{
+ const g={ships:[{type:'strakha'},{type:'strakha'}],effects:[],kills:0}
+ assert(cloaked(g));g.effects.push({});assert(!cloaked(g));assert(!cloaked(null))
 }

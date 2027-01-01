@@ -1,7 +1,7 @@
 import {jumpTime,jumpAt} from './traffic.js'
 import {detection} from './reactor.js'
 import {encounters,specs} from './wc2-data.js'
-import {cast,raidPool,recordAt,starbase,stealthRecord} from './war.js'
+import {cloaked,cast,raidPool,recordAt,starbase,stealthRecord} from './war.js'
 // Lengths from the Wing Commander II playguide, at Concordia's scale: 855 m is
 // 434 units. A fighter's length runs nose to tail, not across the wings.
 const scale=434/855
@@ -51,8 +51,7 @@ export function shortcutGroup(s,tick,origin){
 
 export function warband(s){
  const fort=starbase(s)
- // A Strakha shows up when it opens fire.
- const local=(s.skirmish?.ships??[]).map(a=>a.type==='strakha'&&s.skirmish.split==null&&!s.skirmish.effects.length?{...a,gone:true}:a)
+ const local=(s.skirmish?.ships??[]).map(a=>cloaked(s.skirmish)?{...a,gone:true}:a)
   .filter(a=>!a.base||!a.gone||a.destroyed)
  if(fort&&!local.some(a=>a.base))local.push(fort)
  if(!s.raid||s.raid.system!==s.system)return local
