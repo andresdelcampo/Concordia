@@ -192,6 +192,7 @@ if(stage)await stage('Loading star system…')
 const jumpShot=jumpEffect(scene)
 const {stars,select:selectSky}=heavens(renderer,scene,random)
 const light=new T.DirectionalLight(0xfff0de,5.9)
+scene.userData.sun=light
 scene.add(light,light.target,new T.HemisphereLight(0x9db6df,0x5c6478,.56))
 light.castShadow=true;light.shadow.mapSize.set(2048,2048)
 Object.assign(light.shadow.camera,{left:-255,right:255,bottom:-255,top:255,near:1,far:1300})
@@ -1182,7 +1183,11 @@ function frame(now){
  let dt=Math.min(.2,(now-last)/1000);last=now
  const jumping=s.jump?.phase==='jump'
  advance(world,Math.max(0,dt),paused?0:jumping?1:warp,onEvent,
-  soundOn&&audio?.state==='running'?(carrier,e)=>{if(carrier===s)battleSounds.effect(e)}:null)
+  (carrier,e)=>{
+   if(carrier!==s)return
+   kilrathiFleet?.effect(s,e,craft)
+   if(soundOn&&audio?.state==='running')battleSounds.effect(e)
+  })
  orders.update();listen();updateBeat(now)
  const transit=!paused&&s.jump?.phase==='jump'
  if(transit&&!document.body.classList.contains('transit')){
@@ -1353,7 +1358,7 @@ function frame(now){
  const focused=flyingView?followIndex:cut?.focus??cut?.follow??(view===0&&mode===2&&airborne(craft[followIndex])?followIndex:-1)
  if(audio?.state==='running')updateEngines?.(s,camera,focused,paused,onBridge)
  if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length)kilrathiFleet??=warbandModels(scene)
- kilrathiFleet?.sync(enemies,time(),camera,[...s.raid?.effects??[],...s.skirmish?.effects??[]])
+ kilrathiFleet?.sync(enemies,(world.tick+world.fraction)/60,camera,s,craft)
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
  if(now>next){
