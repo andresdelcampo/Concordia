@@ -898,5 +898,197 @@
   "text": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.",
   "say": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.",
   "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Target destroyed. Looking for survivors before we head home.",
+  "say": "Target destroyed. Looking for survivors before we head home.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "They are still out there. We did what we could.",
+  "say": "They are still out there. We did what we could.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Nothing left on the scopes. Returning to Concordia.",
+  "say": "Nothing left on the scopes. Returning to Concordia.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "say": "They came out of nowhere. Nothing on the scopes until they fired.",
+  "whole": true
  }
 ]

@@ -237,7 +237,8 @@ export function observe(s,craft,tick,type,id){
  if(type==='arrival'){b.distress=null;note(s,tick,'navigation','Arriving in '+systemOf(s).name+'. Debris inbound. Point defence active.')}
  if(type==='navArrival'&&a){
   const r=s.routes.find(r=>r.team===(a.i>>1))
-  if(r.leg===0)note(s,tick,'flight',r.task==='identify'?'Contact in sight. Checking the transponder.':r.task==='supply'?traffic(s)[1].name+' in sight. Moving alongside.':'At Nav One. Beginning sweep.',a.pilot.callsign,'Flight')
+  if(r.nav!=null)note(s,tick,'flight',r.task==='strike'?r.sunk&&r.sunk===r.prizes?'Target destroyed. Looking for survivors before we head home.':'They are still out there. We did what we could.':'Nothing left on the scopes. Returning to Concordia.',a.pilot.callsign,'Flight',undefined,'')
+  else if(r.leg===0)note(s,tick,'flight',r.task==='identify'?'Contact in sight. Checking the transponder.':r.task==='supply'?traffic(s)[1].name+' in sight. Moving alongside.':'At Nav One. Beginning sweep.',a.pilot.callsign,'Flight')
  }
  if(type==='debrief'){
   const r=s.debrief,people=[...craft.map(a=>a.pilot),...s.ops.pool]
