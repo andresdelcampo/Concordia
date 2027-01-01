@@ -75,7 +75,6 @@ export function cinema(renderer){
   type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
  })
  const type=target.texture.type,fog=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false}),bright=glare(renderer,type)
- let painted=0,pace=16,part=2,changed=0
  const clear=new T.Color()
  const pass=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const uniforms={
@@ -161,13 +160,8 @@ export function cinema(renderer){
   if(burning){
    battle.prepare(renderer)
    const {uniforms:u}=battle
-   // Slow graphics cards get coarser clouds instead of a slower picture.
-   const now=performance.now(),spent=now-painted
-   painted=now
-   if(spent<200&&!battle.soft){
-    pace+=(spent-pace)*.05
-    if(pace>30&&part<4){part++;pace=20;changed=now}else if(pace<15&&part>2&&now-changed>8000){part--;changed=now}
-   }
+   // Slow graphics cards get coarser clouds: see quality.js.
+   const part=scene.userData.clouds??2
    fog.setSize(Math.max(1,Math.floor(size.x/part)),Math.max(1,Math.floor(size.y/part)))
    u.depth.value=target.depthTexture;u.screen.value.set(fog.width,fog.height)
    u.range.value.set(camera.near,camera.far)

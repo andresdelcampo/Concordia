@@ -128,11 +128,14 @@ void main(){
  heat/=max(cover,1e-4);lean/=max(cover,1e-4);
  gl_FragColor=vec4(cover,heat,clamp(lean*.5+.5,0.,1.));
 }`
+// Is there no graphics card at all?
+export function software(renderer){
+ const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
+ return /swiftshader|llvmpipe|basic render/i.test(info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'')
+}
 function film(renderer){
- const info=renderer.getContext().getExtension('WEBGL_debug_renderer_info')
- const name=info?String(renderer.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)):''
  // Without a graphics card, a quarter of the detail has to do.
- const soft=/swiftshader|llvmpipe|basic render/i.test(name),tile=soft?96:256,n=32
+ const soft=software(renderer),tile=soft?96:256,n=32
  const data=new Uint8Array(n*n*n)
  for(let i=0;i<data.length;i++)data[i]=256*random()
  const noise=new T.Data3DTexture(data,n,n,n)
@@ -157,7 +160,7 @@ function film(renderer){
  }
  renderer.setRenderTarget(before);renderer.autoClear=clear
  quad.geometry.dispose();quad.material.dispose();noise.dispose()
- return [target.texture,soft]
+ return target.texture
 }
 
 const path=`
@@ -379,7 +382,7 @@ export function battleEffects(scene){
   layer:{
    scene:gasScene,uniforms:gasUniforms,pixel:glowUniforms.pixel,
    get busy(){return gasMesh.visible},
-   prepare(renderer){if(!gasUniforms.film.value)[gasUniforms.film.value,fx.layer.soft]=film(renderer)},
+   prepare(renderer){gasUniforms.film.value??=film(renderer)},
    // The strongest lights as the lens sees them: place and reach, then colour.
    light(camera,places,colors){
     const lit=[]

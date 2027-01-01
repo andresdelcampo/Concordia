@@ -159,6 +159,8 @@ export function watchroom(ship){
   const operator=group(desk)
   operators.push(operator)
   const press=keyboard(operator),animate=officer(operator,i,press)
+  // The sunlight's shadows are coarser than a person: see officers.js for theirs.
+  operator.traverse(m=>{m.castShadow=false})
   const frame=stationLight(operator,{side:Math.sign(x),screen:[0xa5dcec,0xa5dcec,0x8fe8b0,0xa5dcec,0xf0c088,0xa5dcec][i]})
   // Soft contact under the seat pedestal and the desk.
   const shadows=group(desk)

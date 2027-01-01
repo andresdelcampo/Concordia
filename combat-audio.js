@@ -354,7 +354,10 @@ export function combatAudio(audio){
    const gun=e.mounts[0][0],banks=new Set(e.mounts.map(([g])=>g))
    if(e.defense)play('flak',e.from,{gain:1.2})
    else if(e.shell)play('flak',e.from,{gain:.7,speed:1.15,gap:.07})
-   else if(gun==='flak')play('cannon',e.from,{gap:.06})
+   else if(e.amg){
+    play('cannon',e.from,{gain:1.35,speed:.72,gap:.06})
+    if(inside==='bridge'&&e.by==='carrier')play('quake',null,{gain:.13,speed:1.3,gap:.3})
+   }else if(gun==='flak')play('cannon',e.from,{gap:.06})
    else for(const g of banks)play(g,e.from,{gain:(e.enemy?.9:1)/Math.sqrt(banks.size),speed:e.enemy?.86:1})
    pass(e)
   }
