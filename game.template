@@ -439,6 +439,7 @@ Visit the three nav points in each system. Press Approach on the tactical board 
 <b>Drag / wheel</b> &nbsp; Look around and zoom<br>
 <b>Hangar</b> &nbsp; Shift-drag to move, double-click for auto camera<br>
 <b>H</b> &nbsp; Hide or restore instruments<br><b>X</b> &nbsp; Show or hide the status panel (helm, reactor, flight ops, local plot)<br>
+<b>Shift+X</b> &nbsp; Turn the bow on the nearest capital ship and charge the Phase-Transit Cannon, or stand it down<br>
 <b>Space / T</b> &nbsp; Pause or cycle time acceleration<br>
 <b>F</b> &nbsp; Launch every flight on deck, or recall the whole wing<br>
 <b>N</b> &nbsp; Send a pair through Nav 1 → 2 → 3 and home, or recall it early. See the debrief in Briefing (I).<br><b>P</b> &nbsp; Toggle Carrier Defense, rotating pairs near Concordia<br>

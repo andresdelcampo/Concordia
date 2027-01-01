@@ -99,7 +99,7 @@ Press **A** to follow the fighting yourself, and again for the next ship. Press 
 
 ### The big guns
 
-* Press **X**, or use the Engineering console on the bridge, to order the **Phase-Transit Cannon**. Concordia turns her bow onto the nearest capital ship and charges for about 14 seconds. One hit destroys anything short of a starbase. It needs 60% weapon charge, takes a minute and a half to cool, and now and then it breaks down. Press **X** again to stand down. During the campaign the officers fire it by themselves when the shields are nearly gone.
+* Press **Shift+X**, or use the Engineering console on the bridge, to order the **Phase-Transit Cannon**. Concordia turns her bow onto the nearest capital ship and charges for about 14 seconds. One hit destroys anything short of a starbase. It needs 60% weapon charge, takes a minute and a half to cool, and now and then it breaks down. Press **X** again to stand down. During the campaign the officers fire it by themselves when the shields are nearly gone.
 * When a Kilrathi capital ship comes within gun range, Concordia and her escorts answer with **anti-matter guns**. They wear a cruiser down through its phase shields. A torpedo or the cannon has to finish it.
 
 ### Pilots

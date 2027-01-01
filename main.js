@@ -946,6 +946,8 @@ window.onkeydown=e=>{
  if(!$('startup').hidden)return
  if(!interiors.dialog.open&&controls.key(e))return
  if(!paused&&s.jump?.phase==='jump'||e.repeat||interiors.dialog.open||e.target===reserve.firstChild||e.target===$('wingOrder')||e.target===$('loadout'))return
+ // Ctrl+C and the like belong to the browser.
+ if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.key.toLowerCase()
  if(k==='escape'&&document.querySelector(':popover-open'))return
  if(k==='escape'&&$('help').style.display==='block'){$('close').click();return}
@@ -955,7 +957,6 @@ window.onkeydown=e=>{
  if(k==='o'||k==='u')toggleConsole(5)
  if(k==='y')$('traffic').onclick(e)
  if(k==='k'&&e.shiftKey){
-  if(e.ctrlKey||e.altKey||e.metaKey)return
   if(command(world,s.id,{type:'spawnKilrathi'})){
    $('director').click()
    const group=s.skirmish??s.raid
@@ -970,7 +971,7 @@ window.onkeydown=e=>{
  if(k==='a')$('battle').click()
  if(k==='s'&&view===0&&mode===13)announce(battle.cycleStyle())
  if(k==='z')$('stick').click()
- if(k==='x')ui.do.captain('cannon')
+ if(k==='x'&&e.shiftKey){ui.do.captain('cannon');return}
  if(k==='c')enterCockpit()
  if(k==='g'){
   if(view===0&&mode===8&&escortCode==='GB')$('gettysburg').click()
@@ -1318,7 +1319,16 @@ function shaken(onBridge,pilot){
  scene.userData.falter=onBridge&&hit<1.6?.62*Math.exp(-hit*2.2)*(Math.sin(t*71)+Math.sin(t*43)>.1?1:.25):0
 }
 let last=performance.now(),next=0,locationName='',captionUntil=0
+// One bad picture must not freeze the game: report it and carry on.
+const faults=new Set()
 function frame(now){
+ try{picture(now)}catch(error){
+  if(!$('startup').hidden)throw error
+  if(!faults.has(error.message)){faults.add(error.message);console.error(error)}
+ }
+ requestAnimationFrame(frame)
+}
+function picture(now){
  let dt=Math.min(.2,(now-last)/1000);last=now
  const jumping=s.jump?.phase==='jump'
  controls.update();if(s.stick&&warp!==1){warp=1;$('warp').textContent='1×'}
@@ -1537,7 +1547,6 @@ function frame(now){
   $('startup').hidden=true
   $('simulation').inert=false
  }
- requestAnimationFrame(frame)
 }
 refresh();prepareViews().catch(e=>{console.error(e);window.startupError(e.message)})
 }

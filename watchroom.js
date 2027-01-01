@@ -289,7 +289,7 @@ export function watchroom(ship){
   const normal=screen.getWorldDirection(new T.Vector3())
   const scale=screen.getWorldScale(new T.Vector3()).x
   const fov=i===6?40:34,tan=Math.tan(fov*Math.PI/360)
-  const room=1-top-bottom
+  const room=Math.max(.2,1-top-bottom)
   const d=Math.max(w*scale*.53/(tan*camera.aspect),h*scale*.53/(tan*room))
   // Shift the glass down below the header bar.
   const position=center.clone().addScaledVector(normal,d)
