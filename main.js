@@ -50,7 +50,7 @@ import {pilotView} from './pilot-view.js'
 import {watchroom} from './watchroom.js'
 import {observationDeck} from './observation.js'
 import {missionBeat,objective} from './mission-beats.js'
-import {stardate,warCard,castaway} from './war.js'
+import {stardate,warCard,castaway,cloaked} from './war.js'
 import {rescueView} from './rescue-view.js'
 async function initialize(){
 window.addEventListener('contextmenu',event=>event.preventDefault())
@@ -150,6 +150,7 @@ function onEvent(event){
   const beat=missionBeat(s,craft,event)
   showBeat(...beat);return announce(beat.join(' / '))
  }
+ if(type==='navAmbush'&&cloaked(s.skirmish))return
  if(type==='navAmbush')return announce('Nav '+(relay+1)+' / Kilrathi fighters · scan on hold'+fly)
  if(type==='convoyAttack')return announce('Convoy under attack / '+relay+' Kilrathi inbound'+fly)
  if(type==='transportHit')return announce(relay+' / Taking fire')

@@ -4,7 +4,7 @@ import {outbound,routeFor,routeLabel} from './missions.js'
 import {bayNumber} from './station-flight.js'
 import {names} from './patrol.js'
 import {systemOf} from './systems.js'
-import {composition,recordOf,adrift} from './war.js'
+import {composition,recordOf,adrift,cloaked} from './war.js'
 
 // Title cards for the moments of a sortie, so a flight can be followed from
 // any camera: where the flight is, what it is doing and what happens next.
@@ -63,7 +63,7 @@ export function objective(s,craft){
  if(!r)return ''
  const lead=craft[r.team*2],[station,ship,,contact]=traffic(s),who=names[r.team].toUpperCase()
  const far=(x,z)=>(Math.hypot(lead.x-x,lead.z-z)/1000).toFixed(1)+' km'
- if(r.fighting){
+ if(r.fighting&&!cloaked(s.skirmish)){
   const count=s.skirmish.ships.length-s.skirmish.kills
   if(r.task==='supply'){
    const hulls=s.fleet.ports[s.system].hulls

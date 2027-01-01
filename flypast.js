@@ -13,6 +13,8 @@ const fitToShow=(s,a)=>a.mode==='patrol'&&a.mission==='patrol'&&a.u>1.6&&!a.faul
  (a.fuel??100)>18&&!routeFor(s,a)&&s.stick?.i!==a.i
 
 export function honour(s,craft,tally,tick){
+ // A treat, not a routine: once in ten minutes at most.
+ if(tick-s.flownAt<60*600)return false
  if(s.flypast||s.jump||s.strike||s.ops.incident||s.ops.silent)return false
  const score=n=>(tally[n*2]??0)+(tally[n*2+1]??0)
  const team=[0,1,2].filter(n=>score(n)&&[craft[n*2],craft[n*2+1]].every(a=>fitToShow(s,a))).sort((a,b)=>score(b)-score(a))[0]
@@ -63,10 +65,12 @@ export function runFlypast(s,craft,emit){
  if(f.stage==='run'&&lead[2]>finish){
   for(const a of pair)delete a.spin
   delete s.flypast
+  s.flownAt=t
  }
 }
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 export function checkFlypast(s,tick){
+ if(s.flownAt!==undefined&&!(Number.isFinite(s.flownAt)&&s.flownAt<=tick))delete s.flownAt
  const f=s.flypast
  if(f===undefined)return
  if(!f||!Number.isInteger(f.lead)||f.lead<0||f.lead>5||!['join','run'].includes(f.stage)||

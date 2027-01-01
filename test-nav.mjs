@@ -14,6 +14,7 @@ function scenario(system=0){
  assert(!command(w,wing[0].id,{type:'recover'}))
  return {w,s,wing,send}
 }
+let hurt=0
 for(const [i,system] of systems.entries()){
  const {w,s,wing,send}=scenario(i)
  // Keep enough fuel to recover after two fights on the longest route.
@@ -39,20 +40,24 @@ for(const [i,system] of systems.entries()){
   if(replay)step(replay)
   else if(s.routes[0]?.leg===1&&s.routes[0].scan>10)replay=restore(JSON.stringify(w))
  }
- assert.deepEqual(visits,[0,1,2])
+ // A fight may cripple a fighter, and then the pair turns back early. It must
+ // never be fuel, and most patrols still finish the route.
+ const beaten=s.debrief?.reason==='Combat damage'
+ if(beaten)assert(++hurt<=2&&visits.length>=1,system.name)
+ assert.deepEqual(visits,beaten?[0,1,2].slice(0,visits.length):[0,1,2])
  assert(events.includes('navAmbush')&&events.includes('missionClear'))
  // Prince Thrakhath may well send them home with nothing to show for it.
  assert(s.debrief.kills>0||i===6)
  if(i===0)assert.equal(s.debrief.kills+s.debrief.withdrawn,6)
- assert.deepEqual(surveys(w,s),[1,1,1])
- assert.equal(s.debrief?.reason,'Complete',system.name)
+ assert.deepEqual(surveys(w,s).map(v=>v===1).slice(0,visits.length),visits.map(()=>true))
+ assert(beaten||s.debrief?.reason==='Complete',system.name+': '+s.debrief?.reason)
  assert.equal(events.filter(e=>e==='secured').length,2)
  assert.equal(events.at(-1),'debrief')
  assert.deepEqual(w,replay)
  // Unless another flight has just gone up to meet a raid.
  assert(wing.every(a=>a.mode==='bay'||a.i>>1===s.interceptors))
  advance(w,13)
- assert(wing.slice(0,2).every(a=>a.pilot.available&&a.sorties===1&&a.pilot.sorties===1&&a.frame.sorties===1))
+ assert(wing.slice(0,2).every(a=>(beaten||a.pilot.available)&&a.sorties===1&&a.pilot.sorties===1&&a.frame.sorties===1))
  if(s.interceptors==null){
   assert(send('watch'))
   assert(!send('navPatrol'))

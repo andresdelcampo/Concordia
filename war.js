@@ -20,6 +20,9 @@ export const recordAt=i=>encounters[i]??extra[i-encounters.length]
 export const stealthRecord=encounters.length,finalRecord=encounters.length+1
 export const recordOf=op=>recordAt(op.record)
 
+// A Strakha shows up when it opens fire.
+export const cloaked=g=>g?.ships[0]?.type==='strakha'&&g.split==null&&!g.effects.length
+
 // Where the sector stands on 2665.112, and why each system matters. ops are the
 // decisive missions of that system's WC2 series, by mission slot and nav slot.
 export const theater=[
@@ -365,6 +368,24 @@ function offensive(s,tick,emit){
  emit('offensive',s.id,target)
 }
 export const seriesOf=[[1,12],[2],[3,9],[5],[4,10],[6,11],[8,9]]
+// Lose enough ground and the Empire stops probing: it comes for the carrier,
+// with bombers and capital ships from the start, until the line holds again.
+const dire=30,steady=40
+function turnOfTide(s,tick,emit){
+ const w=s.war,t=tide(s)
+ if(!w.dire&&t<dire){
+  w.dire=true
+  front(s).alert=Math.max(2,front(s).alert)
+  voiced(s,tick,'fleet','We are losing Enigma. Thrakhath will send everything he has at you now, Concordia. Hold the line.','',undefined,'14th Fleet')
+  log(s,tick,'Tolwyn','Sector at '+t+'% · Expect attacks in strength on Concordia')
+  emit('sectorFalling',s.id,t)
+ }else if(w.dire&&t>=steady){
+  w.dire=false
+  voiced(s,tick,'fleet','The line is holding. You bought us this sector back, Concordia.','',undefined,'14th Fleet')
+  log(s,tick,'Tolwyn','Sector at '+t+'% · The line holds')
+  emit('sectorHolds',s.id,t)
+ }
+}
 export function runWar(s,tick,emit){
  const w=s.war
  if(!w||!s.fleet?.active||s.jump)return
@@ -376,6 +397,7 @@ export function runWar(s,tick,emit){
   emit('frontLost',s.id,i)
  }
  if(tick>=w.due)offensive(s,tick,emit)
+ turnOfTide(s,tick,emit)
 }
 // Systems under attack come first, the most urgent ahead of the rest.
 export function urgent(s){
@@ -386,7 +408,7 @@ export function jumped(s){
  if(!w)return
  w.days+=4+(w.days*3+s.system)%5
  // A jump shakes off whoever was tracking the carrier.
- for(const f of w.fronts)f.alert=1
+ for(const f of w.fronts)f.alert=w.dire?2:1
  for(const f of w.fronts)f.ops=f.ops.filter(o=>o.task!=='rescue')
  w.visit={served:hostile(s.system),fought:false}
  if(w.withdrawn)w.withdrawn--
@@ -421,6 +443,8 @@ export function warCard(s,{type,relay}){
  if(!s.war)return null
  const f=front(s)
  if(type==='beacon')return ['Distress beacon','Confederation pilot adrift at Nav '+(relay+1)+' · Life support is running out']
+ if(type==='sectorFalling')return ['Enigma is falling','Sector '+relay+'% · The Kilrathi are coming for Concordia']
+ if(type==='sectorHolds')return ['The line holds','Sector '+relay+'% · Enigma is back in the fight']
  if(type==='campaign')return ['The war for Enigma','Hold six systems · Find the Kilrathi headquarters · Destroy it']
  if(type==='arrival'&&hostile(s.system)&&!s.war.won)return ['K’tithrak Mang','Stardate '+stardate(s)+' · Behind enemy lines']
  if(type==='arrival')return [systemOf(s).name+' System','Stardate '+stardate(s)+' · '+theater[s.system].world+' · '+control(f.hold)]

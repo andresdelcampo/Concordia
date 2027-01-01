@@ -1264,5 +1264,17 @@
   "text": "No beacon. Nobody here.",
   "say": "No beacon. Nobody here.",
   "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "We are losing Enigma. Thrakhath will send everything he has at you now, Concordia. Hold the line.",
+  "say": "We are losing Enigma. Thrakhath will send everything he has at you now, Concordia. Hold the line.",
+  "whole": true
+ },
+ {
+  "who": "Tolwyn",
+  "text": "The line is holding. You bought us this sector back, Concordia.",
+  "say": "The line is holding. You bought us this sector back, Concordia.",
+  "whole": true
  }
 ]
