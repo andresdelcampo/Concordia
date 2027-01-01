@@ -22,7 +22,7 @@ assert(!send('recallPair',0))
 assert(up(1)&&!up(0)&&s.routes[0].team===2&&!s.routes[0].reason)
 advance(w,70)
 // Gold must also finish fighting at the last nav point before it returns.
-for(let i=0;i<140&&!s.routes[0].reason;i++)advance(w,1)
+for(let i=0;i<240&&!s.routes[0].reason;i++)advance(w,1)
 assert(pair(wing,0).every(a=>a.mode==='bay'))
 assert(pair(wing,1).every(a=>a.mission==='patrol'&&a.mode==='patrol'))
 const replay=restore(JSON.stringify(w))

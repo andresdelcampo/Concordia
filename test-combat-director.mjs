@@ -58,7 +58,7 @@ for(const [type,caption] of [['watch','Carrier defense'],['navPatrol','Nav 1 int
    flash=true
   }
   const subjects=group.ships.filter(a=>!a.gone).map(a=>new Vector3().copy(a))
-  for(const e of group.effects)if(e.blast)subjects.push(new Vector3().fromArray(e.to))
+  for(const e of group.effects)if(e.blast)subjects.push(new Vector3().fromArray(e.to).addScaledVector(new Vector3().fromArray(e.drift??[0,0,0]),(e.duration-e.life)/60))
   if(subjects.some(p=>{
    p.project(lens)
    return Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=1

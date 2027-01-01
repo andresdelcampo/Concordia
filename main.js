@@ -6,6 +6,10 @@ import {captainOrders} from './captain.js'
 import {signal} from './command-watch.js'
 import {traffic,waypoints} from './traffic.js'
 import {warband,raiders,detectedRaiders,kilrathi} from './warband.js'
+import {battleCamera} from './battle-camera.js'
+import {stickView} from './stick-view.js'
+import {stickControls} from './stick-keys.js'
+import {takeStick,releaseStick,atStick} from './stick.js'
 import {warbandModels,raiderSpan} from './warband-view.js'
 import {directive,fleetActive} from './fleet-orders.js'
 import {trafficModels,cameraDistances} from './traffic-view.js'
@@ -86,6 +90,8 @@ try{
 const s=world.ships.find(a=>a.kind==='carrier'),craft=complement(world,s.id)
 // Radio silence is an order for one sortie, not a setting kept between sessions.
 if(s.ops)s.ops.silent=s.ops.silentOut=false
+// Nobody is holding the stick when a patrol is loaded.
+delete s.stick
 // Radio plays at 1× and 3×. At 8× calls would pile up, and the ALS
 // countdown only matches the touchdown at 1×.
 const radioOn=()=>soundOn&&audio?.state==='running'&&warp<=3
@@ -112,10 +118,21 @@ function updateBeat(now){
  $('beat').hidden=!beatShown
  $('beat').classList.toggle('fade',!!beatShown&&now>beatUntil-500)
 }
+let killTick=-1
 function onEvent(event){
  const {type,id,relay}=event
- if(type==='navAmbush')return announce('Nav '+(relay+1)+' / Kilrathi fighters · scan on hold')
- if(type==='convoyAttack')return announce('Convoy under attack / '+relay+' Kilrathi inbound')
+ const fly=s.stick?'':' · Z to fly'
+ if(type==='stickLost'){
+  if(view===0&&(mode===13||mode===7))setMode(6)
+  return announce(craft.find(a=>a.id===id)?.pilot.callsign+' / '+({damage:'Too badly hit · the pilot takes her home',fault:'Thrust failure · the pilot takes her home',recall:'Recalled · the pilot has the stick'})[relay])
+ }
+ if(type==='kill'){
+  const ace=craft.find(a=>a.id===id)
+  killTick=event.tick
+  return announce((ace?ace.pilot.callsign+(s.stick?.i===ace.i?' (you)':'')+' / '+ace.pilot.career.kills+(ace.pilot.career.kills===1?' kill':' kills')+' · ':'TCS Concordia / ')+relay.replace('Kilrathi ','')+' destroyed')
+ }
+ if(type==='navAmbush')return announce('Nav '+(relay+1)+' / Kilrathi fighters · scan on hold'+fly)
+ if(type==='convoyAttack')return announce('Convoy under attack / '+relay+' Kilrathi inbound'+fly)
  if(type==='transportHit')return announce(relay+' / Taking fire')
  if(type==='transportLost')return announce(relay+' destroyed / Escort failed')
  if(type==='missionClear')return announce('Area clear / '+relay+' kills this sortie')
@@ -128,6 +145,7 @@ function onEvent(event){
  if(type==='torpedoAway')return announce('Torpedo away / '+relay)
  if(type==='raidWarning')return announce('Inbound Kilrathi raid / '+(deployed(craft)?'Flight ops alerted':'P for carrier defence'))
  if(type==='hostiles')return announce('Red alert / '+relay+' Kilrathi contacts')
+ if(type==='combatKill'&&relay&&killTick===event.tick)return
  if(type==='combatKill')return announce(relay?'Kill confirmed / '+relay+' hostiles remaining':'Kilrathi group destroyed')
  if(type==='combatDamage')return announce(craft.find(a=>a.id===id).pilot.callsign+' / Combat damage · breaking off')
  const beat=missionBeat(s,craft,event)
@@ -334,7 +352,7 @@ function chooseView(i){
 }
 for(let i=0;i<2;i++)$('v'+i).onclick=()=>chooseView(i)
 let showRoster=!!s.watch||!!s.routes?.length
-const cameraIds=['v0','deck','follow','glide','hangar','bow','director','pilot',null,'traffic','lounge',null,'kilrathi']
+const cameraIds=['v0','deck','follow','glide','hangar','bow','director','pilot',null,'traffic','lounge',null,'kilrathi','battle']
 // Angel's terminal carries the roster now; the aside only hosts its selects.
 function updateRosterVisibility(){
  $('roster').hidden=true
@@ -531,6 +549,48 @@ function setMode(i,seat){
  mode=i
  updateCameras()
  if(i===2&&!deployed(craft)&&!craft.some(airborne))announce('Wing cam standing by  /  Launch with F')
+}
+// WC2's outside views for any ship in a fight. Again for the next ship, S for
+// the next kind of view.
+const battle=battleCamera(),sight=stickView()
+$('battle').onclick=()=>{
+ const again=view===0&&mode===13
+ const c=again||!battle.subject?battle.next(s,craft):{name:battle.title}
+ if(!c)return announce('No fighters in space  /  Launch with F')
+ setView(0);setMode(13)
+ announce(c.name+'  /  '+battle.title+'  ·  A next ship, S next view')
+}
+const controls=stickControls($('world'),{s,craft,centre:sight.centre,say:t=>sight.note(t),emit:(type,id,relay)=>onEvent({tick:world.tick,type,id,relay}),act(what){
+ const a=craft[s.stick.i]
+ if(what==='pause')$('pause').click()
+ else if(what==='help')sight.toggleHelp()
+ else if(what==='look')pilot.cycle()
+ else if(what==='view'){
+  if(mode===7)chaseOwn();else enterCockpit(a.i)
+ }else if(what==='release'||what==='home'){
+  releaseStick(s,a)
+  if(what==='home')issue('recallPair',a.i>>1)
+  battle.setStyle(0);battle.watch('f'+a.i);setView(0);setMode(a.mode==='patrol'?13:6)
+  announce(a.pilot.callsign+(what==='home'?' / Returning to base':' / I have the stick'))
+ }
+}})
+function chaseOwn(){
+ battle.setStyle(0);battle.recentre();battle.watch('f'+s.stick.i);setView(0);setMode(13)
+}
+// Take over the fighter on screen, or the one closest to the fight. With
+// nobody in space Alpha is launched and the stick is yours past the bow.
+$('stick').onclick=()=>{
+ const shown=view===0&&(mode===7||mode===2)?followIndex:view===0&&mode===13&&battle.subject?.startsWith('f')?+battle.subject.slice(1):-1
+ const out=craft.filter(a=>a.mission==='patrol').sort((a,b)=>(b.mode==='patrol')-(a.mode==='patrol')||!!b.intercept-!!a.intercept||a.i-b.i)
+ let i=[shown,...out.map(a=>a.i)].find(i=>i>=0&&takeStick(s,craft,i))
+ if(i==null){
+  const n=[0,1,2].find(n=>issue('launchPair',n))
+  if(n==null||!takeStick(s,craft,i=n*2))return announce('No fighter to take over  /  Launch with F or P')
+ }
+ warp=1;$('warp').textContent='1×'
+ controls.start();sight.start()
+ enterCockpit(i)
+ announce(craft[i].pilot.callsign+'  /  You have the stick')
 }
 ;['deck','follow'].forEach((id,i)=>{$(id).onclick=()=>{setView(0);setMode(i+1)}})
 setView(0);setMode(6)
@@ -843,6 +903,7 @@ reserve.firstChild.onchange=()=>issue('priority',reserve.firstChild.value)
 $('ships').innerHTML=icon.repeat(6)
 window.onkeydown=e=>{
  if(!$('startup').hidden)return
+ if(!interiors.dialog.open&&controls.key(e))return
  if(!paused&&s.jump?.phase==='jump'||e.repeat||interiors.dialog.open||e.target===reserve.firstChild||e.target===$('wingOrder')||e.target===$('loadout'))return
  const k=e.key.toLowerCase()
  if(k==='escape'&&document.querySelector(':popover-open'))return
@@ -865,6 +926,9 @@ window.onkeydown=e=>{
   return
  }
  if(k==='k')$('kilrathi').click()
+ if(k==='a')$('battle').click()
+ if(k==='s'&&view===0&&mode===13)announce(battle.cycleStyle())
+ if(k==='z')$('stick').click()
  if(k==='c')enterCockpit()
  if(k==='g'){
   if(view===0&&mode===8&&escortCode==='GB')$('gettysburg').click()
@@ -929,18 +993,19 @@ canvas.addEventListener('pointerup',e=>{
  else if(hit)openConsole(hit.i)
 })
 canvas.onpointermove=e=>{
- if(!canvas.hasPointerCapture(e.pointerId)||view===0&&mode===7||consoleView>=0)return
+ if(s.stick||!canvas.hasPointerCapture(e.pointerId)||view===0&&mode===7||consoleView>=0)return
  if(inCruiser())gettysburg.adjust(e.movementX,e.movementY,e.shiftKey||e.buttons===2)
  else if(inHangar())ship.room.adjustCamera(storageView,e.movementX,e.movementY,e.shiftKey||e.buttons===2)
  else if(onStationDeck()){stationPan-=e.movementX*.004;stationTilt=T.MathUtils.clamp(stationTilt-e.movementY*.004,-1.45,1.45)}
  else if(view===1&&consoleView<0){pan=T.MathUtils.clamp(pan-e.movementX*.004,-bridgeTurn(),bridgeTurn());tilt=T.MathUtils.clamp(tilt-e.movementY*.004,-.53,.39)}
  else if(mode===10){loungePan-=e.movementX*.003;loungeTilt=T.MathUtils.clamp(loungeTilt-e.movementY*.003,loungeSpot?-.7:-.42,.3)}
+ else if(mode===13)battle.adjust(e.movementX,e.movementY)
  else if(mode===2){wingAz-=e.movementX*.006;wingEl=T.MathUtils.clamp(wingEl+e.movementY*.005,-1.34,1.34)}
  else if(mode===8||mode===9||mode===12){escortAz-=e.movementX*.006;escortEl=T.MathUtils.clamp(escortEl+e.movementY*.005,-1.34,1.34)}
  else{orbitFromBow();setMode(0);az-=e.movementX*.006;el=T.MathUtils.clamp(el+e.movementY*.005,-1.34,1.34)}
 }
 canvas.onwheel=e=>{
- if(view===0&&mode===7||consoleView>=0)return
+ if(s.stick||view===0&&mode===7||consoleView>=0)return
  if(inCruiser()){
   e.preventDefault()
   gettysburg.adjust(0,0,false,e.deltaY)
@@ -950,6 +1015,7 @@ canvas.onwheel=e=>{
  }else if(onStationDeck())stationFov=T.MathUtils.clamp(stationFov+e.deltaY*.05,24,90)
  else if(view===1)zoom=T.MathUtils.clamp(zoom+e.deltaY*.06,36,82)
  else if(mode===10)loungeFov=T.MathUtils.clamp(loungeFov+e.deltaY*.04,30,66)
+ else if(mode===13)battle.zoom(e.deltaY)
  else if(mode===2)wingZoom=T.MathUtils.clamp(wingZoom*Math.exp(e.deltaY*.001),.46,3)
  else if(mode===8||mode===9||mode===12)escortZoom=T.MathUtils.clamp(escortZoom*Math.exp(e.deltaY*.001),.48,3)
  else{orbitFromBow();setMode(0);dist=T.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),265,1600)}
@@ -1181,6 +1247,7 @@ let last=performance.now(),next=0,locationName='',captionUntil=0
 function frame(now){
  let dt=Math.min(.2,(now-last)/1000);last=now
  const jumping=s.jump?.phase==='jump'
+ controls.update();if(s.stick&&warp!==1){warp=1;$('warp').textContent='1×'}
  advance(world,Math.max(0,dt),paused?0:jumping?1:warp,onEvent,
   soundOn&&audio?.state==='running'?(carrier,e)=>{if(carrier===s)battleSounds.effect(e)}:null)
  orders.update();listen();updateBeat(now)
@@ -1219,8 +1286,8 @@ function frame(now){
  const inside=view===0&&mode===4
  ship.room?.update(craft,time(),s.ops.incident,s.ops.storage,s.ops.move,s)
  if(camera.view?.enabled)camera.clearViewOffset()
- const flyingView=view===0&&mode===7
- $('ui').classList.toggle('flying',flyingView)
+ const flyingView=view===0&&mode===7,piloting=!!s.stick&&view===0&&(mode===7||mode===13)
+ $('ui').classList.toggle('flying',flyingView||piloting);$('ui').classList.toggle('piloting',piloting)
  const formation=screenGroup(s,true),contacts=formation.filter(a=>!a.gone)
  const present=contacts.some(a=>a.code==='GB')
  $('cruiser').hidden=$('gettysburg').hidden=!present
@@ -1249,7 +1316,9 @@ function frame(now){
   setMode(0);announce('Kilrathi contact lost')
  }
  const raider=view===0&&mode===12?visibleEnemies[raiderIndex]:null
- const subject=cut?.escort??raider?.name??(inCruiser()?'Flight Deck, TCS Gettysburg':view===0&&mode===8?contacts[escortIndex].name:view===0&&mode===9?visitors[trafficIndex].name:null)
+ const filming=view===0&&mode===13?battle.frame(camera,s,craft,time()):null
+ if(view===0&&mode===13&&!filming){setMode(6);announce('The fight is over')}
+ const subject=filming??cut?.escort??raider?.name??(inCruiser()?'Flight Deck, TCS Gettysburg':view===0&&mode===8?contacts[escortIndex].name:view===0&&mode===9?visitors[trafficIndex].name:null)
  const lounging=view===0&&mode===10
  const place=subject??(lounging?'Forward Observation Deck':directing?cut?.bridge?'Bridge':s.ops.move?'Repair Deck':cut?.deck||craft.some(f=>f.mode==='launch'||f.mode==='land'||f.deck.prep)?'Flight Deck':systemOf(s).name:'')
  if(place!==locationName){
@@ -1269,6 +1338,8 @@ function frame(now){
   pilot.frame(camera,s,craft,wing,followIndex,time())
  }else if(inCruiser()||directing&&cut.follow==null){
   // The cruiser camera or director has already composed this shot.
+ }else if(filming||view===0&&mode===6&&!cut){
+  // The battle camera has already composed this shot.
  }else if(inside){
   ship.room.frame(time(),camera,at,craft,storageView)
  }else if(consoleView>=0){
@@ -1350,16 +1421,17 @@ function frame(now){
  if(onBridge)cockpit.frameCrew(camera)
  pilotSeat=seated?cut.pilot:null
  jumpShot(camera,at,s,ship.g,wing,craft,transit,contacts)
- const focused=flyingView?followIndex:cut?.focus??cut?.follow??(view===0&&mode===2&&airborne(craft[followIndex])?followIndex:-1)
+ const focused=flyingView?followIndex:filming&&battle.subject?.startsWith('f')?+battle.subject.slice(1):cut?.focus??cut?.follow??(view===0&&mode===2&&airborne(craft[followIndex])?followIndex:-1)
  if(audio?.state==='running')updateEngines?.(s,camera,focused,paused,onBridge)
- if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length)kilrathiFleet??=warbandModels(scene)
- kilrathiFleet?.sync(enemies,time(),camera,[...s.raid?.effects??[],...s.skirmish?.effects??[]])
+ if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene)
+ kilrathiFleet?.sync(enemies,time(),camera,[...s.raid?.effects??[],...s.skirmish?.effects??[],...s.range?.effects??[]])
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
  if(now>next){
   interiors.draw()
   refresh();next=now+100
  }
+ if(piloting)sight.draw(camera,s,craft,controls.pointer,mode===7);else sight.hide()
  draw(scene,camera,lounging?{scene:lounge.scene,lens:camera}:pilot.interior)
  if(!$('startup').hidden&&!context.isContextLost()){
   $('startup').hidden=true

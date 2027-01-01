@@ -7,7 +7,9 @@ import {pair} from './patrol.js'
 import {routeFor} from './missions.js'
 import {detection} from './reactor.js'
 import {think,tracking,situation,agility,topSpeed,keepStation,nose,dice,boltSpeed} from './dogfight.js'
-import {hulls,clearCourse,keepOut,berthOf,sidestep,platingPoint,bigHull} from './avoid.js'
+import {hulls,clearCourse,keepOut,berthOf,sidestep,platingPoint,bigHull,within} from './avoid.js'
+import {guide,closest,fuse,consider,counter} from './missiles.js'
+import {atStick,wingTarget} from './stick.js'
 
 const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -99,9 +101,10 @@ function steer(a,b,t,i,withdraw,age,station=false){
 }
 
 // A Kilrathi pilot in a dogfight, or making strafing runs on a big ship.
-function fight(a,b,t,i){
+function fight(a,b,t,i,group){
  a.slot=i
  const spec=specs[a.type]
+ const dodging=counter(group,a,t,a.type,a,i)
  if(bigHull(b)||b.reactor){
   // Dive in, shoot, pull off over the hull and come round again.
   const d=range(a,b),in_=b.reactor?300:190
@@ -115,7 +118,7 @@ function fight(a,b,t,i){
   return move(a,v.map(k=>k/n),spec.speed*(a.off?3:lined?2.3:1.4))
  }
  const f=a.mind??={}
- const {want,speed,track}=think(f,a,b,t,i,a.type,{hostile:true,hurt:a.jink>t,
+ const {want,speed,track}=think(f,a,b,t,i,a.type,{hostile:true,hurt:a.jink>t||dodging,
   health:(a.shield+a.armor)/(spec.shield+spec.armor)})
  move(a,want,speed,{spin:f.spin,track})
 }
@@ -287,7 +290,7 @@ function alongNose(a,from,to,limit=a.hostile?4:6.5){
 
 // Slow enough to watch one run in, and for the batteries to answer.
 const torpedoSpeed=190
-function hit(r,a,b,tick,damage,torpedo=false,turret=null,port=0){
+export function hit(r,a,b,tick,damage,torpedo=false,turret=null,port=0){
  // Record the participants in each sustained exchange, without model or
  // camera references. New volleys can change targets several times a second.
  const enemy=a.hostile?a:b,friend=a.hostile?b:a
@@ -317,6 +320,7 @@ function hit(r,a,b,tick,damage,torpedo=false,turret=null,port=0){
  r.effects.push({born:tick,from,to,enemy:!!a.hostile,torpedo,life:duration,duration,target,
   damage,h:turret?bearing(a,b):a.h,bank:turret?0:Math.round(a.bank??0),mounts})
  if(big)r.effects.at(-1).center=lead
+ if(!a.hostile)r.effects.at(-1).by=a.reactor?'carrier':a.i
  if(turret)r.effects.at(-1).turret=turret.mount
  if(torpedo&&b.capital&&a.type===4)r.effects.at(-1).bomber=a.i
  if(b.hostile&&b.run&&a.kind==='fighter')r.effects.at(-1).fromFighter=true
@@ -486,7 +490,8 @@ function resolveDefense(r,emit,id){
 
 // A ship that has taken its last hit burns and tumbles for a few seconds
 // before it blows up, as in WC2, so that there is an end to watch.
-function condemn(b,t){
+function condemn(b,t,by){
+ if(by!=null)b.killer=by
  b.doom=t+(b.capital?170:80+Math.round(45*dice(t,b.slot??1)))
  b.hurtAt=t
  for(const k of ['jink','pursuit','peel','fated'])delete b[k]
@@ -521,6 +526,7 @@ function burn(group,b,t,emit,id,route){
  b.lostAt=t
  group.effects.push(destruction(b,t,b.capital?Math.max(70,b.length*.6):Math.max(16,b.length*2)))
  group.kills++
+ if(b.killer!=null)group.credit=(group.credit??[]).concat([[b.killer,b.name.split(' / ')[0]]])
  if(route)route.kills=(route.kills??0)+1
 }
 
@@ -531,9 +537,12 @@ const crippled=.5,standing=150
 const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
 // The fatal hit on the ship in the Director's story does not take effect until
 // its last stand has been on screen for a moment. It is lost all the same.
-function spared(group,b,t){
+function spared(group,b,t,by){
  const f=group.focus
+ // You decide the end of your own fights.
+ if(b.struck)return false
  if(group.ships[f?.enemy]!==b)return false
+ if(b.fated==null&&by!=null)b.fatedBy=by
  b.fated??=(f.shot==='last'?f.since:t)+standing
  return t<b.fated
 }
@@ -599,9 +608,100 @@ function spotlight(group,craft,t){
  show(i,pilot?.i??null,shot,250+Math.round(110*dice(t,i)),next===b?f.begun:t)
 }
 
+// A round has arrived on ship b: shields, armour and what the pilot does next.
+function land(group,s,e,b,hull,emit,route){
+ const key=e.target
+ if(b.run&&!b.run.breaking&&(b.hostile?e.fromFighter:e.enemy))b.run.lock=0
+ if(b.hostile&&b.pursuit!=null&&e.cover)b.evadeUntil=s.sectorTick+90
+ if(e.screenFire!=null)(group.counterfire??={})[b.i]={enemy:e.screenFire,until:s.sectorTick+90}
+ if(b.doom!=null){
+  group.effects.push({born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8})
+  return
+ }
+ const pool=hull??b.battle??b
+ // Which ship, which side, which gun and whether the shield held: drawn as a
+ // flare on the shield or as sparks on bare plating.
+ const flash={on:key,from:e.from}
+ if(!e.torpedo)Object.assign(flash,{shield:(b.reactor?b.reactor.shields:pool.shield)>0,gun:e.missile??e.mounts[0][0]})
+ if(e.missile)Object.assign(flash,{burst:true,size:15})
+ if(s.stick&&e.by===s.stick.i&&b.hostile)b.struck=true
+ group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,launch:e.born,...flash}:
+  {born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:e.missile?22:8,...e.missile&&{duration:22},...flash})
+ // Whoever gets hit breaks hard, unless holding a bomb run or a pursuit.
+ if(b.hostile&&!b.capital&&!b.run&&b.pursuit==null&&!(b.jink>s.sectorTick-70)){
+  b.jink=s.sectorTick+50
+  b.jinkSide=dice(s.sectorTick,b.slot??1)<.5?-105:105
+ }else if(b.battle&&b.type!==4&&!(b.battle.jink>s.sectorTick-150)){
+  b.battle.jink=s.sectorTick+45
+  b.battle.jinkSide=dice(s.sectorTick,b.i)<.5?-1:1
+ }
+ if(b.reactor){
+  if(b.reactor.shields<e.damage)b.heat=Math.max(b.heat,98)
+  b.reactor.shields=Math.max(0,b.reactor.shields-e.damage)
+  if(e.grikath!=null){
+   group.effects.push({born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born,on:key})
+   emit('torpedoImpact',s.id,Math.round(b.reactor.shields))
+  }
+  return
+ }
+ const absorbed=e.torpedo?0:Math.min(e.damage,pool.shield)
+ pool.shield-=absorbed
+ pool.armor=Math.max(0,pool.armor-e.damage+absorbed)
+ // A missile alone never takes one of the other pilots out of the fight.
+ if(e.missile&&b.battle&&!atStick(s,b))pool.armor=Math.max(pool.armor,6)
+ if(!pool.armor&&!b.capital&&b.hostile&&spared(group,b,s.sectorTick,e.by))pool.armor=1
+ if(hull&&pool.armor&&!hull.warned){hull.warned=true;emit('transportHit',s.id,b.name)}
+ if(pool.armor)return
+ if(b.hostile)condemn(b,s.sectorTick,e.by)
+ else if(hull){
+  group.done=true
+  for(const a of group.ships)a.gone=true
+  group.effects.push(destruction(b,s.sectorTick,72))
+  s.fleet.ports[s.system].lost=b.name
+  if(route)route.loss=b.name
+  emit('transportLost',s.id,b.name)
+ }else{
+  pool.disabled=true
+  b.frame.condition=Math.max(0,b.frame.condition-25)
+  emit('combatDamage',b.id)
+ }
+}
+
 // Ballistic volleys keep their lead solution. A hard turn during flight
 // can carry the target clear. Damage and the flash occur on arrival.
-function resolveShots(group,s,craft,emit,route){
+// The player's guns are free: each bolt meets whatever is in its way.
+function sweep(group,s,e){
+ const step=[track(e,1),track(e,0)]
+ return group.ships.findIndex(b=>fit(b)&&!b.jump&&(b.capital?within(b,step[1]):closest(step,b)<2.6+b.length*.42))
+}
+// The ship behind a target key, while it can still be hit.
+function shipOf(group,s,craft,key){
+ const b=typeof key==='number'?group.ships[key]:typeof key==='string'&&key.startsWith('pilot')?craft[+key.slice(5)]:null
+ return b&&(b.hostile?fit(b):b.mode==='patrol'&&b.battle&&!b.battle.disabled)?b:null
+}
+function flyMissile(group,s,craft,e,emit,route){
+ const t=s.sectorTick
+ if(e.missile==='FF'&&typeof e.target==='number'&&!shipOf(group,s,craft,e.target)){
+  // Friend or Foe looks for the next enemy when it has lost its first.
+  const at={x:e.to[0],y:e.to[1],z:e.to[2]},b=nearest(at,group.ships.filter(b=>fit(b)&&!b.capital&&range(b,at)<500))
+  e.target=b?group.ships.indexOf(b):null
+ }
+ const {step,burst}=guide(group,e,t,key=>shipOf(group,s,craft,key))
+ const flash=()=>group.effects.push({born:t,to:e.to,spark:true,burst:true,size:13,life:22,duration:22})
+ if(burst||--e.life<=0)return flash()
+ // Only ships on the other side set it off.
+ if(!e.enemy){
+  const n=group.ships.findIndex(b=>fit(b)&&!b.jump&&(b.capital?within(b,e.to):closest(step,b)<fuse(b)))
+  if(n>=0)return land(group,s,{...e,target:n},group.ships[n],undefined,emit,route)
+ }else for(const b of craft){
+  if(b.mode==='patrol'&&b.battle&&!b.battle.disabled&&closest(step,b)<fuse(b))
+   return land(group,s,{...e,target:'pilot'+b.i},b,undefined,emit,route)
+ }
+ // It goes up against any hull in the way.
+ if(around.hulls.some(o=>range(o.ship,{x:e.to[0],y:e.to[1],z:e.to[2]})<300&&within(o.ship,e.to)))return flash()
+ group.effects.push(e)
+}
+export function resolveShots(group,s,craft,emit,route){
  resolveDefense(group,emit,s.id)
  if(!group.done)for(const b of group.ships)if(b.doom!=null)burn(group,b,s.sectorTick,emit,s.id,route)
  const flying=group.effects
@@ -612,7 +712,18 @@ function resolveShots(group,s,craft,emit,route){
    group.effects.push({born:s.sectorTick,to:track(e,1),from:e.from,stoppedBlast:true,life:48,defender:e.bomber!=null?e.target:null,source:e.bomber??e.grikath,launch:e.born})
    continue
   }
+  if(e.missile){if(!group.done)flyMissile(group,s,craft,e,emit,route);continue}
+  if(e.free&&!group.done){
+   const n=e.life>1?sweep(group,s,e):-1
+   if(n>=0){
+    const b=group.ships[n],to=track(e,0)
+    if(b.capital&&protectedHull(b))group.effects.push({born:s.sectorTick,to,spark:true,life:8,on:n,from:e.from,shield:true,gun:e.mounts[0][0]})
+    else land(group,s,{...e,target:n,...b.capital&&{center:to,to}},b,undefined,emit,route)
+    continue
+   }
+  }
   if(--e.life>0){group.effects.push(e);continue}
+  if(e.free)continue
   if(e.stray)continue
   if(e.defense){
    if(!e.hit)group.effects.push({born:s.sectorTick,to:e.to,spark:true,life:8})
@@ -644,61 +755,12 @@ function resolveShots(group,s,craft,emit,route){
    }
    continue
   }
-  if(b.run&&!b.run.breaking&&(b.hostile?e.fromFighter:e.enemy))b.run.lock=0
-  if(b.hostile&&b.pursuit!=null&&e.cover)b.evadeUntil=s.sectorTick+90
-  if(e.screenFire!=null)(group.counterfire??={})[b.i]={enemy:e.screenFire,until:s.sectorTick+90}
-  if(b.doom!=null){
-   group.effects.push({born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8})
-   continue
-  }
-  const pool=hull??b.battle??b
-  // Which ship, which side, which gun and whether the shield held: drawn as a
-  // flare on the shield or as sparks on bare plating.
-  const flash={on:key,from:e.from}
-  if(!e.torpedo)Object.assign(flash,{shield:(b.reactor?b.reactor.shields:pool.shield)>0,gun:e.mounts[0][0]})
-  group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,launch:e.born,...flash}:
-   {born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:8,...flash})
-  // Whoever gets hit breaks hard, unless holding a bomb run or a pursuit.
-  if(b.hostile&&!b.capital&&!b.run&&b.pursuit==null&&!(b.jink>s.sectorTick-70)){
-   b.jink=s.sectorTick+50
-   b.jinkSide=dice(s.sectorTick,b.slot??1)<.5?-105:105
-  }else if(b.battle&&b.type!==4&&!(b.battle.jink>s.sectorTick-150)){
-   b.battle.jink=s.sectorTick+45
-   b.battle.jinkSide=dice(s.sectorTick,b.i)<.5?-1:1
-  }
-  if(b.reactor){
-   if(b.reactor.shields<e.damage)b.heat=Math.max(b.heat,98)
-   b.reactor.shields=Math.max(0,b.reactor.shields-e.damage)
-   if(e.grikath!=null){
-    group.effects.push({born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born,on:key})
-    emit('torpedoImpact',s.id,Math.round(b.reactor.shields))
-   }
-   continue
-  }
-  const absorbed=e.torpedo?0:Math.min(e.damage,pool.shield)
-  pool.shield-=absorbed
-  pool.armor=Math.max(0,pool.armor-e.damage+absorbed)
-  if(!pool.armor&&!b.capital&&b.hostile&&spared(group,b,s.sectorTick))pool.armor=1
-  if(hull&&pool.armor&&!hull.warned){hull.warned=true;emit('transportHit',s.id,b.name)}
-  if(pool.armor)continue
-  if(b.hostile)condemn(b,s.sectorTick)
-  else if(hull){
-   group.done=true
-   for(const a of group.ships)a.gone=true
-   group.effects.push(destruction(b,s.sectorTick,72))
-   s.fleet.ports[s.system].lost=b.name
-   if(route)route.loss=b.name
-   emit('transportLost',s.id,b.name)
-  }else{
-   pool.disabled=true
-   b.frame.condition=Math.max(0,b.frame.condition-25)
-   emit('combatDamage',b.id)
-  }
+  land(group,s,e,b,hull,emit,route)
  }
  if(!group.done){
   for(const b of group.ships)if(fit(b)&&s.sectorTick>=b.fated){
    b.shield=b.armor=0
-   condemn(b,s.sectorTick)
+   condemn(b,s.sectorTick,b.fatedBy)
   }
   // A crippled ship trails fire while it fights on.
   for(const b of group.ships)if(fit(b)&&!b.capital&&health(b)<crippled*.7&&(s.sectorTick+7*(b.slot??0))%7===0){
@@ -708,6 +770,14 @@ function resolveShots(group,s,craft,emit,route){
   }
   spotlight(group,craft,s.sectorTick)
  }
+ // Paint the kills on the board once the wreck has gone up.
+ for(const [by,name] of group.credit??[]){
+  const c=craft[by]?.pilot?.career
+  if(c)c.kills=(c.kills??0)+1
+  if(s.stick&&s.stick.i===by)s.stick.kills++
+  emit('kill',craft[by]?.id??s.id,name)
+ }
+ delete group.credit
 }
 
 const ready=a=>a.mode==='patrol'&&a.u>1.6&&!a.fault&&!a.battle?.disabled
@@ -875,7 +945,7 @@ export function combat(s,craft,emit){
   const defender=!a.capital&&!bomber&&prey(a,available)
   const b=defender&&range(a,defender)<1050?defender:s
   if(bomber&&!withdraw&&!jumpPose(a,age).gone)bomberPass(r,a,s,i,age,emit)
-  else if(!a.capital&&!bomber&&!withdraw)fight(a,b,t,i)
+  else if(!a.capital&&!bomber&&!withdraw)fight(a,b,t,i,r)
   else steer(a,b,t,i,withdraw,age)
   if(jumpPose(a,age).gone||withdraw)continue
   const d=range(a,b)
@@ -885,6 +955,7 @@ export function combat(s,craft,emit){
   }
   if(b!==s)defendBomber(r,b,a,t)
   if(a.capital){if(b===s&&d<=740)broadside(r,a,s,t,5,250);continue}
+  if(!bomber&&b!==s&&r.split!=null&&consider(r,a,b,t,a.type,a,'pilot'+b.i))continue
   if(bomber||!armed(a,t)||d>450||a.off||!sighted(a,b,b===s?14:11))continue
   if(b===s)burst(r,a,s,t,1.2,a)
   else if(b.battle)burst(r,a,b,t,guns.foe.damage,a)
@@ -892,12 +963,12 @@ export function combat(s,craft,emit){
  const pursuers=[]
  for(const a of wing){
   const state=arm(a)
-  if(state.disabled||withdraw)continue
+  if(state.disabled||withdraw||atStick(s,a))continue
   const targets=live.filter(b=>!jumpPose(b,age).gone&&(!protectedHull(b)||state.torps))
   const inbound=targets.filter(b=>b.run&&!b.run.breaking&&range(b,s)<1450)
   const response=r.counterfire?.[a.i]
   const attacker=response?.until>t?r.ships[response.enemy]:null
-  const b=attacker&&fit(attacker)?attacker:nearest(s,inbound)??quarry(r,a,targets.filter(b=>!b.capital),craft)??nearest(a,targets)
+  const b=wingTarget(s,a,r,targets)??(attacker&&fit(attacker)?attacker:null)??nearest(s,inbound)??quarry(r,a,targets.filter(b=>!b.capital),craft)??nearest(a,targets)
   if(!b||r.pilot==null&&range(b,s)>1450||range(a,b)>1600)continue
   const d=range(a,b),lead=Math.min(.9,d/480)
   defendBomber(r,b,a,t)
@@ -905,6 +976,8 @@ export function combat(s,craft,emit){
   if(b.run&&r.interceptor?.tick!==t)r.interceptor={pilot:a.i,enemy:r.ships.indexOf(b),tick:t}
   if(b.capital||b.run)a.intercept=weave(a,t,point(b).map((v,i)=>v-point(a)[i]+lead*([b.vx,b.vy,b.vz][i]-[s.vx,0,s.vz][i])))
   else engage(r,a,b,t,s,craft)
+  if(state.limp===t)emit('limping',a.id)
+  if(!b.capital&&r.split!=null&&consider(r,a,b,t,types[a.type],state,r.ships.indexOf(b),a.i))continue
   if(!armed(state,t)||d>480||!sighted(a,b))continue
   const torp=b.capital&&state.torps>0
   if(torp){
@@ -926,7 +999,8 @@ export function combat(s,craft,emit){
 // and two pilots take two targets while there are enough to go round.
 function quarry(group,a,targets,craft){
  const mate=craft[a.i^1],state=arm(a),mateHas=mate.battle?.prey
- const rescue=mate.mode==='patrol'&&targets.find(b=>b.prey===mate.i&&range(b,mate)<330&&situation(b,mate).event===5)
+ const rescue=mate.mode==='patrol'&&(targets.find(b=>b.prey===mate.i&&range(b,mate)<330&&situation(b,mate).event===5)??
+  (mate.battle?.limp!=null&&nearest(mate,targets.filter(b=>b.prey===mate.i&&range(b,mate)<800))))
  const had=group.ships[state.prey]
  const cost=b=>range(a,b)*(mateHas!=null&&group.ships[mateHas]===b?1.6:1)
  const b=rescue||(had&&targets.includes(had)&&range(a,had)<750?had:targets.reduce((p,q)=>!p||cost(q)<cost(p)?q:p,null))
@@ -941,13 +1015,28 @@ function prey(a,pilots){
  if(b)a.prey=b.i;else delete a.prey
  return b
 }
+const limp=(a,state,spec,t)=>{
+ if(state.limp!=null&&(state.shield>spec.shield*.75||t-state.limp>60*45))delete state.limp
+ else if(state.limp==null&&a.type!==4&&state.shield<spec.shield*.15&&state.armor<spec.armor*.62)state.limp=t
+ return state.limp!=null
+}
 // Your own pilots think the same way. The pair flies in together, the wingman
 // on the leader's quarter, and splits when the enemy is close.
 function engage(group,a,b,t,s,craft,pace=1){
  const state=arm(a),spec=specs[types[a.type]],leader=craft[a.i^1]
+ const dodging=counter(group,a,t,types[a.type],state,'pilot'+a.i)
  const near=group.ships.some(e=>fit(e)&&!e.capital&&range(e,a)<560)
  let v,speed
- if(group.split==null&&!near){
+ if(limp(a,state,spec,t)){
+  // Too badly hurt to fight on: burn for home and the wingman, weaving, until
+  // the shields are back. The wingman goes for whoever follows.
+  const foe=nearest(a,group.ships.filter(e=>fit(e)&&!e.capital))??b
+  const unit=p=>{const d=Math.max(1,range(a,p));return [(p.x-a.x)/d,(p.y-a.y)/d,(p.z-a.z)/d]}
+  const away=unit(foe),home=unit(leader.mode==='patrol'&&!leader.battle?.disabled&&range(a,leader)>150?leader:s)
+  const sway=Math.sin(t/23+a.i),rise=Math.sin(t/31+a.i*2)
+  v=away.map((k,i)=>-k+.55*home[i]);v=[v[0]-away[2]*.7*sway,v[1]+.45*rise,v[2]+away[0]*.7*sway]
+  const n=Math.max(.1,Math.hypot(...v));v=v.map(k=>k/n*spec.speed*3.4)
+ }else if(group.split==null&&!near){
   if(a.i%2&&leader.mode==='patrol'&&leader.intercept&&range(a,leader)<900)
    v=keepStation(a,leader,1)
   else{
@@ -956,7 +1045,7 @@ function engage(group,a,b,t,s,craft,pace=1){
   }
  }else{
   const mind=state.mind??={}
-  const thought=think(mind,a,b,t,a.i,types[a.type],{hurt:state.jink>t,health:(state.shield+state.armor)/(spec.shield+spec.armor)})
+  const thought=think(mind,a,b,t,a.i,types[a.type],{hurt:state.jink>t||dodging,health:(state.shield+state.armor)/(spec.shield+spec.armor)})
   speed=thought.speed*pace
   a.spin=mind.spin
   a.track=thought.track
@@ -965,7 +1054,7 @@ function engage(group,a,b,t,s,craft,pace=1){
  a.agile=agility(spec,Math.hypot(...v))
  a.intercept=[v[0]-s.vx,v[1],v[2]-s.vz]
 }
-function arm(a){
+export function arm(a){
  const spec=specs[types[a.type]]
  return a.battle??={shield:spec.shield,armor:spec.armor,cool:0,torps:a.type===4?4:a.type===1?2:0}
 }
@@ -1052,9 +1141,10 @@ export function missionCombat(s,craft,emit){
   const chaser=group.escort&&!a.capital&&a.jink>t-150&&nearest(a,defenders)
   const b=chaser&&range(a,chaser)<380?chaser:group.escort||a.capital?targets[i%targets.length]:prey(a,targets)
   if(a.capital)steer(a,b,t,i,false,age+24)
-  else fight(a,b,t,i)
+  else fight(a,b,t,i,group)
   if(!group.escort)defendBomber(group,b,a,t)
   if(a.capital){if(!b.battle&&range(a,b)<=740)broadside(group,a,b,t,13,250);continue}
+  if(b.battle&&group.split!=null&&!b.battle.disabled&&consider(group,a,b,t,a.type,a,'pilot'+b.i))continue
   if(!armed(a,t)||range(a,b)>420||a.off||!sighted(a,b,b.battle?11:14))continue
   // With no fighters to worry about they press home every run.
   if(!b.battle)burst(group,a,b,t,defenders.length?5:18,a)
@@ -1065,7 +1155,8 @@ export function missionCombat(s,craft,emit){
   const available=group.ships.filter(e=>fit(e)&&(!protectedHull(e)||a.battle.torps))
   const targetsInRange=available.filter(e=>range(a,e)<=540)
   const threat=group.escort&&nearest(home,targetsInRange.filter(e=>e.victim===a.i%2))
-  const b=threat||(group.escort?nearest(home,targetsInRange)||nearest(home,available):quarry(group,a,available.filter(e=>!e.capital),craft)??nearest(home,available))
+  if(atStick(s,a))continue
+  const b=wingTarget(s,a,group,available)||threat||(group.escort?nearest(home,targetsInRange)||nearest(home,available):quarry(group,a,available.filter(e=>!e.capital),craft)??nearest(home,available))
   if(!b||a.battle.disabled)continue
   const d=range(a,b)
   const lead=Math.min(.65,d/460)
@@ -1081,8 +1172,10 @@ export function missionCombat(s,craft,emit){
    }
   }else if(b.capital||b.run)a.intercept=weave(a,t,chase)
   else engage(group,a,b,t,s,craft)
+  if(a.battle.limp===t)emit('limping',a.id)
   defendBomber(group,b,a,t)
   const torp=b.capital&&a.battle.torps>0
+  if(!b.capital&&group.split!=null&&consider(group,a,b,t,types[a.type],a.battle,group.ships.indexOf(b),a.i))continue
   if(!armed(a.battle,t)||d>(torp?480:420)||!sighted(a,b,torp?22:11))continue
   if(torp){
    a.battle.torps--
@@ -1101,7 +1194,7 @@ export function missionCombat(s,craft,emit){
  }
 }
 // A torpedo takes a while to run in, so nobody may be sitting in its lane.
-function clearLane(a,b,others){
+export function clearLane(a,b,others){
  const d=range(a,b),x=(b.x-a.x)/d,y=(b.y-a.y)/d,z=(b.z-a.z)/d
  return !others.some(f=>{
   if(f===a||f===b||f.gone||f.hostile===undefined&&f.mode!=='patrol')return false
@@ -1122,6 +1215,7 @@ export function flyStrike(s,craft,group,emit){
  const attackers=live.filter(a=>a.pursuit!=null)
  const assigned=new Set()
  for(const a of members){
+  if(atStick(s,a))continue
   const state=arm(a)
   const bomber=a.type===4
   const lead=!bomber&&bombers.length?bombers[cover.indexOf(a)%bombers.length]:null

@@ -6,6 +6,8 @@ import {fighterDisplay} from './displays.js'
 import {scope,profile,green,gold,red} from './instruments.js'
 import {kps,screenGroup} from './campaign.js'
 import {raiders} from './warband.js'
+import {specs} from './wc2-data.js'
+import {bank,types} from './stick.js'
 import {traffic} from './traffic.js'
 import {seatedTick} from './deck.js'
 
@@ -189,12 +191,14 @@ function instruments(c,regions,s,craft,a,model,time,danger){
   for(let i=0;i<n;i++){c.fillStyle=f!=null&&i/n<f?ink(i/n):'#12301f';c.fillRect(x+i*w/n,y,w/n-3,h)}
  }
  const scale=f=>f<.18?'#ff5a3c':f<.36?'#ffc24d':'#5cf08c'
- const fuel=(a.fuel??100)/100,hull=a.frame.condition/100,shield=a.shields??null
+ const fight=a.battle&&specs[types[a.type]]
+ const gunPower=a.mode==='patrol'||a.mode==='launch'?fight?bank(a.battle,s.sectorTick)/100:1:null
+ const fuel=(a.fuel??100)/100,hull=Math.min(a.frame.condition/100,fight?a.battle.armor/fight.armor:1),shield=gunPower==null?null:fight?a.battle.shield/fight.shield:1
  into('overhead','#04150c',(w,h)=>{
   text(26,50,'FUEL LVL',34,'#7dffab');text(w-26,50,Math.round(fuel*100)+'%',34,'#d9ffe6','right')
   bar(26,66,w-52,34,fuel,30,scale)
-  text(26,150,'WEAPON',34,'#7dffab');text(w-26,150,a.gunPower==null?'SAFE':Math.round(a.gunPower*100)+'%',34,a.gunPower==null?'#ffc768':'#d9ffe6','right')
-  bar(26,166,w-52,34,a.gunPower,30,()=>'#5cf08c')
+  text(26,150,'WEAPON',34,'#7dffab');text(w-26,150,gunPower==null?'SAFE':Math.round(gunPower*100)+'%',34,gunPower==null?'#ffc768':'#d9ffe6','right')
+  bar(26,166,w-52,34,gunPower,30,()=>'#5cf08c')
  })
  const limit=kps(a.mode==='bay'?0:a.patrolSpeed),actual=kps(Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz))
  for(const [key,n] of [['set',limit],['kps',actual]])into(key,'#04100a',(w,h)=>{
@@ -219,7 +223,7 @@ function instruments(c,regions,s,craft,a,model,time,danger){
   c.font='700 56px "Bahnschrift","Arial Narrow",Arial';c.textAlign='center';c.fillStyle=on?'#160806':'#6b261b';c.fillText(label,w/2,h/2+20)
  })
  warn('eject','EJECT',danger&&time%1<.5,['#c81f0c','#ff6a3a'])
- warn('lock','LOCK',!!a.locked,['#c81f0c','#ff6a3a'])
+ warn('lock','LOCK',!!(s.stick?.i===a.i&&s.stick.ready&&s.stick.weapon&&s.stick.weapon!=='DF'),['#c81f0c','#ff6a3a'])
  warn('auto','AUTO',a.mode==='patrol'&&!a.fault,['#2fae3f','#a9ff86'])
  const code=(key,rows)=>into(key,'#04100a',(w,h)=>rows.forEach((n,j)=>{
   text(w/2,62+j*78,String(Math.abs(Math.round(n))%100).padStart(2,'0'),66,green,'center')
@@ -284,7 +288,7 @@ function instruments(c,regions,s,craft,a,model,time,danger){
   for(const x of [20,w-24])for(const [k,e,ink] of [[0,.55,'#46e070'],[.55,.78,'#e9ea4c'],[.78,1,'#f0301c']]){c.fillStyle=ink;c.fillRect(x,64+(h-90)*k,4,(h-90)*(e-k)-2)}
   c.strokeStyle='#2c9a55';c.lineWidth=4;c.strokeRect(96,72,w-192,124);c.strokeRect(96,212,w-192,h-240)
   text(110,122,'MAIN',36,'#4aa56f');text(w-110,174,pct(fuel)+'%',50,scale(fuel),'right')
-  text(110,258,'GUN',36,'#4aa56f');text(w-110,258,pct(a.gunPower),36,green,'right')
+  text(110,258,'GUN',36,'#4aa56f');text(w-110,258,pct(gunPower),36,green,'right')
   text(110,304,'HULL',36,'#4aa56f');text(w-110,304,pct(hull),36,scale(hull),'right')
   text(110,346,'STA',36,'#4aa56f');text(w-110,346,String(a.stand+1),36,green,'right')
  })
@@ -296,7 +300,7 @@ function instruments(c,regions,s,craft,a,model,time,danger){
   text(w/2,206,'ARMOR',38,'#b9c4c8','center')
   ;['FORE','AFT','PORT','STBD'].forEach((k,j)=>row(258+j*56,k,hull,scale(hull),'#0c3319'))
  })
- for(const [key,f] of [['fuel',fuel],['power',a.gunPower]])into(key,'#120805',(w,h)=>{
+ for(const [key,f] of [['fuel',fuel],['power',gunPower]])into(key,'#120805',(w,h)=>{
   text(w/2,42,key==='fuel'?'FUEL':'GUNS',42,'#e0b070','center')
   ladder(24,58,w-48,h-76,f,12,k=>key==='power'?'#ff7a2a':k<.18?'#ff3a20':k<.36?'#ff8a2a':'#ffb84a')
  })
@@ -310,10 +314,10 @@ function instruments(c,regions,s,craft,a,model,time,danger){
   }
   const speed=Math.hypot(a.vx,a.vy,a.vz)/Math.max(1,a.patrolSpeed||1)
   dial(112,108,92,speed*.7,'VEL');dial(w-112,108,92,(a.y+40)/400,'ALT')
-  ;[fuel,hull,.5+(a.bank??0)/180,.5+(a.pitch??0)/90,a.gunPower??0,shield??0,.6,a.fault?.95:.4].forEach((f,k)=>dial(62+(k%4)*(w-124)/3,256+Math.floor(k/4)*86,38,f))
+  ;[fuel,hull,.5+(a.bank??0)/180,.5+(a.pitch??0)/90,gunPower??0,shield??0,.6,a.fault?.95:.4].forEach((f,k)=>dial(62+(k%4)*(w-124)/3,256+Math.floor(k/4)*86,38,f))
  })
- into('gunsWide','#0d0605',(w,h)=>bar(10,12,w-20,h-24,a.gunPower,30,f=>f>.8?red:f>.5?gold:'#4fe07f'))
- into('gunsTall','#0a0605',(w,h)=>ladder(8,6,w-16,h-10,a.gunPower,26,f=>f<.2?red:f<.5?gold:'#4fe07f'))
+ into('gunsWide','#0d0605',(w,h)=>bar(10,12,w-20,h-24,gunPower,30,f=>f>.8?red:f>.5?gold:'#4fe07f'))
+ into('gunsTall','#0a0605',(w,h)=>ladder(8,6,w-16,h-10,gunPower,26,f=>f<.2?red:f<.5?gold:'#4fe07f'))
  into('ejectTall',danger&&time%1<.5?'#d8280f':'#1c0806',(w,h)=>{
   c.font='700 50px "Bahnschrift","Arial Narrow",Arial';c.textAlign='center';c.fillStyle=danger&&time%1<.5?'#160806':'#7a2b1e'
   ;[...'EJECT'].forEach((t,j)=>c.fillText(t,w/2,52+j*57))
