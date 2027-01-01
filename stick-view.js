@@ -117,7 +117,7 @@ export function stickView(){
     const at=Math.atan2(-on(v1),on(r)),R=Math.min(w,h)*.27,x=w/2+Math.cos(at)*R,y=h/2+Math.sin(at)*R
     // The locked target already has its own arrow.
     if(cat!==aim?.b){c.save();c.translate(x,y);c.rotate(at);c.strokeStyle=amber;c.lineWidth=3*u;c.beginPath();for(const q of [0,9]){c.moveTo((q-6)*u,-11*u);c.lineTo((q+4)*u,0);c.lineTo((q-6)*u,11*u)}c.stroke();c.restore()}
-    text('ON YOUR TAIL  ·  '+Math.round(Math.hypot(...v)*1.97/10)*10+' m',w/2,h*.255,15*u,amber,'center')
+    text('ON YOUR TAIL  ·  '+Math.round(Math.hypot(...v)*1.97/10)*10+' m',w/2,h*(cockpit?.205:.255),15*u,amber,'center')
    }
    // The cockpit has its own radar. Outside, WC2's round scope: what is ahead
    // sits in the middle, what is behind runs along the rim.
@@ -161,9 +161,9 @@ export function stickView(){
    if(k.ready&&k.weapon&&k.weapon!=='DF'&&now%360<230)text(k.weapon==='torpedo'?'TORPEDO LOCKED':'MISSILE LOCKED',w/2,h*.64,18*u,red,'center')
    // Warnings in the middle, where the eyes are.
    const missile=Math.min(...[s.raid,s.skirmish].map(g=>g?incoming(g,'pilot'+a.i,[a.x,a.y,a.z])??Infinity:Infinity))
-   if(missile<1200&&now%300<190)text('MISSILE  '+Math.round(missile*1.97/10)*10+' m',w/2,h*.3,24*u,red,'center')
-   if(k.scrape)text('COLLISION',w/2,h*.35,20*u,amber,'center')
-   else if(armor<.35&&now%900<500)text('EJECT  ·  HULL CRITICAL',w/2,h*.35,17*u,red,'center')
+   if(missile<1200&&now%300<190)text('MISSILE  '+Math.round(missile*1.97/10)*10+' m',w/2,h*(cockpit?.43:.3),24*u,red,'center')
+   if(k.scrape)text('COLLISION',w/2,h*(cockpit?.38:.35),20*u,amber,'center')
+   else if(armor<.35&&now%900<500)text('EJECT  ·  HULL CRITICAL',w/2,h*(cockpit?.38:.35),17*u,red,'center')
    const order={free:'Free to attack',form:'On your wing',mine:'On your target',help:'Covering you'}[k.order],mate=craft[a.i^1]
    if(mate.mode==='patrol')text(mate.pilot.callsign+'  ·  '+(mate.battle?.disabled?'Out of the fight':order),w/2,h-20*u,13*u,'#8fd9b0','center')
    if(k.kills)text('KILLS '+k.kills,w/2,h*.055,15*u,amber,'center')

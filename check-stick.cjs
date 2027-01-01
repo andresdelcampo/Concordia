@@ -41,7 +41,8 @@ const part=process.argv[2]??'views'
    await page.keyboard.up(' ')
    await page.keyboard.press('f');await page.keyboard.press('x')
    await page.keyboard.press('Escape')
-   assert.match(await text('log'),/I have the stick/)
+   // A radio call may already have replaced the message in the log.
+   await page.waitForFunction(()=>!document.querySelector('#ui').classList.contains('piloting'),null,{timeout:20000})
    await shot('released')
   }
   assert.deepEqual(errors,[])
