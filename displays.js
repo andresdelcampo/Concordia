@@ -342,7 +342,7 @@ export function repeater(c,port,s,craft,time){
 }
 
 // The single-window Ferret shares its nav page with the essential airframe data.
-export function fighterDisplay(c,a,mate,s,model,nav,single,msg,time){
+export function fighterDisplay(c,a,mate,s,model,nav,single,msg,time,hull=a.frame.condition){
  panel(c,300,270,green,p=>{
   const {text,right,box,dim,ink,white,meter}=p
   if(nav&&msg){
@@ -354,7 +354,7 @@ export function fighterDisplay(c,a,mate,s,model,nav,single,msg,time){
    text(9,255,words.slice(half).join(' '),17,caution,282)
    return
   }
-  const fuel=a.fuel??100,hull=a.frame.condition
+  const fuel=a.fuel??100
   if(!nav){
    p.heading('SYS / '+unit(a),a.pilot.callsign,30,17)
    text(10,55,model.name,17,white,211)

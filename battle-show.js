@@ -147,6 +147,7 @@ export function battleShow(scene,{model,carrier}){
   if(!hull)at.addScaledVector(out,(a.length??7.5)*.34)
   const color=gunColor(e.gun)
   jolts[e.on]=fx.now
+  if(!e.shield)jolts[e.on+' skin']=fx.now
   if(e.shield){
    const tint=a.hostile?[.55,.34,1]:[.16,.5,1]
    if(hull){
@@ -407,6 +408,8 @@ export function battleShow(scene,{model,carrier}){
     {life:between(.8,1.6)*(a.capital?1.5:1),size:[size*.35,size*between(.9,1.6)*(.4+.6*out)],heat:out>.35||random()<out?1.05*(.5+.5*out):.3,drag:.5,cover:.8})
   }
  }
+ // Seconds since a pilot's shield and plating were last hit, for the cockpit.
+ scene.userData.felt=i=>[fx.now-(jolts['pilot'+i]??-99),fx.now-(jolts['pilot'+i+' skin']??-99)]
  return {
   fx,
   wear(a,marks){

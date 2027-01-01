@@ -71,13 +71,14 @@ export function cockpitView(id){
 
  // The windscreen catches the sun in its scratches and the screens at its foot.
  const sunward=new T.Vector3()
- scratches??=smears()
+ scratches??=smears();cracks??=shatter()
  const glass=new T.Mesh(new T.PlaneGeometry(620,360),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
-  uniforms:{marks:{value:scratches},sun:{value:sunward},tint:{value:new T.Color()},lit:{value:1},screens:{value:new T.Color(.1,.62,.34)}},
+  transparent:true,depthWrite:false,side:T.DoubleSide,
+  blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  uniforms:{cracks:{value:cracks},hurt:{value:0},struck:{value:0},flare:{value:new T.Color()},time:{value:0},marks:{value:scratches},sun:{value:sunward},tint:{value:new T.Color()},lit:{value:1},screens:{value:new T.Color(.1,.62,.34)}},
   vertexShader:`varying vec2 spot;varying vec3 ray;
   void main(){spot=uv;vec4 p=modelMatrix*vec4(position,1.);ray=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-  fragmentShader:`uniform sampler2D marks;uniform vec3 sun,tint,screens;uniform float lit;
+  fragmentShader:`uniform sampler2D marks,cracks;uniform vec3 sun,tint,screens,flare;uniform float lit,hurt,struck,time;
   varying vec2 spot;varying vec3 ray;
   void main(){
    vec4 m=texture2D(marks,spot*vec2(2.1,1.2));
@@ -87,12 +88,57 @@ export function cockpitView(id){
    vec3 c=tint*lit*veil*(m.r*.8+.2)*rim.x*rim.y;
    vec2 q=(spot-vec2(.5,.31))*vec2(1.72,1.);
    float a=exp(-pow(length((abs(q)-vec2(.37,.0))/vec2(.17,.1)),4.));
-   gl_FragColor=vec4(c+screens*a*.011*(.7+m.g),1.);
+   c+=screens*a*.011*(.7+m.g);
+   // Three cracks, each in its own channel, open up as the armour goes.
+   vec3 open=smoothstep(vec3(.35,.6,.8),vec3(.42,.67,.87),vec3(hurt));
+   float split=dot(texture2D(cracks,(spot-.5)/vec2(.34,.3)+.5).rgb,open);
+   c+=split*(tint*lit*(.035+.5*pow(facing,3.))+screens*.03+flare*.5);
+   c+=flare*(.05+.35*m.r+.4*(1.-rim.x*rim.y));
+   // Smoke from burning wiring drifts up in front of the panel.
+   float haze=0.;
+   if(hurt>.55){
+    vec2 w=spot*vec2(5.,3.)+vec2(sin(time*.3+spot.y*6.)*.35,-time*.22);
+    float g=texture2D(marks,w*.13).g+texture2D(marks,w*.31+vec2(.3,-time*.03)).g*.6;
+    haze=smoothstep(.01,.13,g)*smoothstep(.55,1.,hurt)*.42*smoothstep(.95,.25,spot.y);
+   }
+   c+=haze*(tint*lit*.05+vec3(.07,.055,.05)+screens*.05);
+   gl_FragColor=vec4(c,haze);
   }`}))
  glass.position.set(0,10,-30);glass.rotation.x=.5;cabin.add(glass)
 
+ // Sparks jump from the panel when a shot goes through the plating.
+ const sparks=Array.from({length:26},()=>({at:new T.Vector3(),v:new T.Vector3(),end:0,life:1})),line=new T.BufferGeometry()
+ line.setAttribute('position',new T.BufferAttribute(new Float32Array(sparks.length*6),3))
+ line.setAttribute('color',new T.BufferAttribute(new Float32Array(sparks.length*6),3))
+ const shower=new T.LineSegments(line,new T.LineBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
+ shower.frustumCulled=false;shower.visible=false;cabin.add(shower)
+ const flash=bulb(0xffa050,0,0,-40,40,200)
+ let burst=99,clock=0
+ function spit(now,skin){
+  const dt=Math.min(.05,Math.max(0,now-clock));clock=now
+  if(skin<burst){
+   const d=Math.random()<.5?-1:1,x=d*(20+Math.random()*gx*.7)
+   for(const p of sparks){
+    p.at.set(x,gy+20,34);p.life=.25+Math.random()*.8;p.end=now+p.life
+    p.v.set((Math.random()-.5)*150-d*40,30+Math.random()*130,20+Math.random()*90)
+   }
+  }
+  burst=skin
+  const lit=sparks.some(p=>p.end>now)
+  shower.visible=lit;flash.intensity=skin<.5?.02*Math.exp(-skin*9)*(Math.sin(now*90)>-.3?1:.2):0
+  if(!lit)return
+  const at=line.attributes.position,ink=line.attributes.color
+  sparks.forEach((p,i)=>{
+   p.v.y-=260*dt;p.at.addScaledVector(p.v,dt)
+   const left=Math.max(0,(p.end-now)/p.life),k=left>0?.016+.012*left:0
+   at.setXYZ(2*i,p.at.x,p.at.y,p.at.z);at.setXYZ(2*i+1,p.at.x-p.v.x*k,p.at.y-p.v.y*k,p.at.z-p.v.z*k)
+   ink.setXYZ(2*i,9*left,5*left*left,1.6*left*left);ink.setXYZ(2*i+1,0,0,0)
+  })
+  at.needsUpdate=ink.needsUpdate=true
+ }
+
  const q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),head=new T.Vector3()
- let yaw=0,last=0,cover=-1,star,tick=-1,bank=0,pitch=0,speed=0,shake=0
+ let rattle=0,yaw=0,last=0,cover=-1,star,tick=-1,bank=0,pitch=0,speed=0,shake=0
  function reset(){yaw=0;last=0;cover=-1}
  // Aim both cameras. Returns the layout row that holds the boresight.
  function aim(camera,model,seat,direction,a,aspect){
@@ -105,7 +151,8 @@ export function cockpitView(id){
   // The pilot breathes, leans into turns and is pressed back by the catapult,
   // which is also the only thing that rattles the cabin.
   shake+=((a.mode==='launch'?.12:0)-shake)*(1-Math.exp(-dt*3))
-  head.set(-bank*.012+shake*Math.sin(now*31)*.5,.15*Math.sin(now*1.1)+shake*Math.sin(now*43)-pitch*.02,push*2).multiplyScalar(unit)
+  const knock=rattle*.9
+  head.set(knock*Math.sin(now*67)-bank*.012+shake*Math.sin(now*31)*.5,.15*Math.sin(now*1.1)+shake*Math.sin(now*43)+knock*Math.sin(now*83)-pitch*.02,push*2).multiplyScalar(unit)
   lens.position.copy(head);lens.rotation.set(0,yaw,0)
   camera.position.copy(head).applyQuaternion(model.quaternion).add(seat)
   camera.quaternion.copy(model.quaternion).multiply(lens.quaternion)
@@ -133,18 +180,26 @@ export function cockpitView(id){
   scene.environmentIntensity=1.15*(1-.6*cover)
   glass.material.uniforms.tint.value.copy(star.color);glass.material.uniforms.lit.value=1-cover
   stick.rotation.set(-pitch*.004,0,-T.MathUtils.clamp((a.bank??0),-70,70)*.0022)
-  const hull=a.frame.condition/100,danger=hull<.45||!!a.fault
+  const fight=a.battle&&specs[types[a.type]]
+  const hull=Math.min(a.frame.condition/100,fight?a.battle.armor/fight.armor:1),danger=hull<.45||!!a.fault
+  const [felt,skin]=world.userData.felt?.(index)??[99,99],u=glass.material.uniforms
+  u.hurt.value=1-hull;u.time.value=time%600
+  // Shields flare blue across the glass, and a hit on the plating glows orange.
+  const bare=skin<=felt+.01,jolt=Math.exp(-felt*8)
+  u.flare.value.setRGB(bare?1:.12,bare?.42:.35,bare?.12:1).multiplyScalar(felt<1?jolt*(bare?.5:.38):0)
+  rattle=felt<1?Math.exp(-felt*5)*(bare?1:.45):0
+  spit(time,skin)
   alarm.intensity=danger&&time%1<.5?.006:0
   const step=Math.floor(time*20)+index*1e6
   if(step===tick)return
   tick=step
   for(const [{map,c},nav] of ship.single?[[right,true]]:[[left,false],[right,true]]){
    c.save();c.setTransform(2.4,0,0,2.4,0,0)
-   fighterDisplay(c,a,craft[index^1],s,model,nav,!!ship.single,msg,time)
-   c.restore();c.setTransform(1,0,0,1,0,0);map.needsUpdate=true
+   fighterDisplay(c,a,craft[index^1],s,model,nav,!!ship.single,msg,time,hull*100)
+   c.restore();c.setTransform(1,0,0,1,0,0);jam(c,skin,hull);map.needsUpdate=true
   }
   instruments(panel.c,regions,s,craft,a,model,time,danger)
-  panel.map.needsUpdate=true
+  jam(panel.c,skin,hull);panel.map.needsUpdate=true
  }
  return {scene,lens,aim,update,reset,axis,window:ship.window}
 }
@@ -169,6 +224,53 @@ function smears(){
  }
  for(let i=0;i<1700;i++){c.fillStyle='rgba(255,190,0,'+r()*.4+')';c.fillRect(r()*1024,r()*1024,1+r(),1+r())}
  const map=new T.CanvasTexture(el);map.wrapS=map.wrapT=T.MirroredRepeatWrapping;map.anisotropy=8
+ return map
+}
+
+// A hit tears the picture on the screens, and a wrecked fighter's never settle.
+function jam(c,skin,hull){
+ const power=Math.max(skin<.7?1-skin/.7:0,hull<.3&&Math.random()<.14?.45:0),{width:w,height:h}=c.canvas
+ if(power<.05)return
+ for(let i=0;i<10*power;i++){
+  const y=Math.random()*h*.94|0,t=6+Math.random()*h*.09|0
+  c.drawImage(c.canvas,0,y,w,t,(Math.random()-.5)*w*.22*power,y,w,t)
+ }
+ for(let i=0;i<7*power;i++){
+  c.fillStyle='rgba('+(Math.random()<.5?'150,255,190':'20,40,30')+','+(.1+Math.random()*.35)+')'
+  c.fillRect(0,Math.random()*h,w,1+Math.random()*7)
+ }
+}
+
+// Cracks in the canopy: one star of splinters in each colour channel.
+let cracks
+function shatter(){
+ const el=document.createElement('canvas');el.width=2048;el.height=1280
+ const c=el.getContext('2d');c.scale(2,2)
+ let n=4177
+ const r=()=>((n=n*16807%2147483647)/2147483647)
+ c.fillStyle='#000';c.fillRect(0,0,1024,640);c.globalCompositeOperation='lighter';c.lineCap='round'
+ ;[[300,210,210,'255,0,0'],[745,300,260,'0,255,0'],[500,120,330,'0,0,255']].forEach(([x,y,size,ink])=>{
+  const arms=Array.from({length:13},(_,i)=>{
+   const a=(i+r()*.8)*2*Math.PI/13,far=size*(.25+r()*.9),p=[[x,y]]
+   for(let d=6;d<far;d+=14+r()*26)p.push([x+Math.cos(a+(r()-.5)*.22)*d,y+Math.sin(a+(r()-.5)*.22)*d])
+   return p
+  })
+  const draw=(p,w,f)=>{
+   for(let i=1;i<p.length;i++){
+    c.strokeStyle='rgba('+ink+','+f*(1-i/p.length*.75)+')';c.lineWidth=w*(1-i/p.length*.7)
+    c.beginPath();c.moveTo(...p[i-1]);c.lineTo(...p[i]);c.stroke()
+   }
+  }
+  for(const p of arms){draw(p,1.1,.95);draw(p.map(([u,v])=>[u+1.6,v+1.2]),2.6,.14)}
+  // Rings between neighbouring arms.
+  arms.forEach((p,i)=>{
+   const o=arms[(i+1)%arms.length]
+   for(const k of [1,2,4])if(p[k]&&o[k]&&r()<.8)draw([p[k],o[k]],1,.6-.1*k)
+  })
+  const g=c.createRadialGradient(x,y,0,x,y,15);g.addColorStop(0,'rgba('+ink+',.9)');g.addColorStop(1,'rgba('+ink+',0)')
+  c.fillStyle=g;c.fillRect(x-15,y-15,30,30)
+ })
+ const map=new T.CanvasTexture(el);map.anisotropy=8
  return map
 }
 
