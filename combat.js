@@ -412,6 +412,39 @@ function broadside(group,a,b,t,damage,pause){
  }
 }
 
+// Anti-matter guns punch through the heaviest shields. Concordia carries eight
+// single mounts, and her escorts answer with their own. They batter a phase
+// shielded hull but leave the end to a torpedo or the Phase-Transit Cannon.
+const amg={reach:740,rounds:8,every:9,pause:330,damage:2.2,floor:.35}
+function returnFire(r,s){
+ if(s.jump)return
+ const t=s.sectorTick,foes=r.ships.filter(b=>b.capital&&fit(b)&&!b.base)
+ if(!foes.length)return
+ const book=r.batteries??={}
+ const guns=[[s,'carrier'],...screenGroup(s).filter(a=>!a.jump&&!a.gone).map(a=>[a,a.id??a.name])]
+ for(const [n,[a,key]] of guns.entries()){
+  const b=nearest(a,foes)
+  if(!b||range(a,b)>amg.reach)continue
+  const own=book[key]??={at:t+30+n*75}
+  const k=(t-own.at)/amg.every
+  if(k===0&&a===s){
+   if(s.reactor.weapons<50||s.ptc?.phase==='charge'){own.at=t+60;continue}
+   s.reactor.weapons-=10
+   if(!(t-r.gunnery?.tick<60*16))r.gunnery={tick:t,enemy:r.ships.indexOf(b)}
+  }
+  if(k>=0&&k<amg.rounds&&Number.isInteger(k))heavyRound(r,a,b,t,k)
+  if(k>=amg.rounds)own.at=t+amg.pause+Math.round(90*dice(t,n))
+ }
+}
+function heavyRound(r,a,b,t,k){
+ const to0=point(b),from=platingPoint(a,to0,.5*dice(t,k)-.25)
+ const duration=Math.max(6,Math.round(60*separation(from,to0)/boltSpeed))
+ const lead=to0.map((v,j)=>v+[b.vx??0,b.vy??0,b.vz??0][j]*duration/60)
+ const to=platingPoint({...b,x:lead[0],y:lead[1],z:lead[2]},from,.6*dice(t,k+7)-.3)
+ r.effects.push({born:t,from,to,center:lead,enemy:false,life:duration,duration,target:r.ships.indexOf(b),amg:true,by:'carrier',
+  damage:amg.damage,h:Math.atan2(to[0]-from[0],from[2]-to[2])/rad,bank:0,mounts:[['flak',-.8],['flak',.8]]})
+}
+
 // Approximate battery locations sampled from the packed hull surfaces,
 // in fractions of hull length. Mirror the outboard stations to port.
 const kilrathiBatteries={
@@ -652,9 +685,10 @@ function land(group,s,e,b,hull,emit,route){
   }
   return
  }
- const absorbed=e.torpedo?0:Math.min(e.damage,pool.shield)
+ const absorbed=e.torpedo||e.amg?0:Math.min(e.damage,pool.shield)
+ const floor=e.amg&&protectedHull(b)?Math.min(pool.armor,amg.floor*specs[b.type].armor):0
  pool.shield-=absorbed
- pool.armor=Math.max(0,pool.armor-e.damage+absorbed)
+ pool.armor=Math.max(floor,pool.armor-e.damage+absorbed)
  // A missile alone never takes one of the other pilots out of the fight.
  if(e.missile&&b.battle&&!atStick(s,b))pool.armor=Math.max(pool.armor,6)
  if(!pool.armor&&!b.capital&&b.hostile&&spared(group,b,s.sectorTick,e.by))pool.armor=1
@@ -954,6 +988,7 @@ export function combat(s,craft,emit){
  resolveShots(r,s,craft,emit)
  pointDefense(s,r)
  flakScreen(r,s,craft)
+ returnFire(r,s)
  if(r.kills!==kills)emit('combatKill',s.id,r.ships.length-r.kills)
  const wing=craft.filter(a=>!s.strike?.members.includes(a.i)&&a.mode==='patrol'&&a.mission==='patrol'&&!a.fault&&!craft[a.i^1]?.fault&&a.u>1.6&&!routeFor(s,a))
  const live=r.ships.filter(fit)

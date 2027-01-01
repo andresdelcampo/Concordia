@@ -202,6 +202,22 @@ function torpedoShot(m,s,craft,t,{raw:shot}){
 
 // The winners come home down the deck: first with them, the ship growing ahead,
 // then from the roof of the bridge as they roll past overhead.
+// Two big ships trading heavy fire, from over Concordia's far shoulder.
+const gunnery=230
+function gunneryShot(s,groups,t,shot){
+ for(const group of groups){
+  const g=group.gunnery,b=group.ships[g?.enemy],age=t-g?.tick
+  if(!b||!(age<gunnery)||b.gone||b.destroyed)continue
+  const from=new Vector3(s.x,s.y??0,s.z),to=new Vector3(b.x,b.y,b.z),line=to.clone().sub(from).setY(0).normalize()
+  const across=new Vector3(-line.z,0,line.x),nose=new Vector3(Math.sin(s.h*Math.PI/180),0,-Math.cos(s.h*Math.PI/180))
+  // Stand toward the stern, so that the deck leads the eye to the enemy.
+  const side=across.dot(nose)>0?-1:1,u=age/gunnery
+  const eye=from.clone().addScaledVector(line,-190).addScaledVector(across,side*(185-50*u))
+  eye.y+=105-18*u
+  shot(eye,from.clone().lerp(to,.55),50)
+  return {combat:true,focus:-1,gunnery:true,escort:titleOf(s,group)+'  ·  Trading fire with '+b.name.split(' / ')[0]}
+ }
+}
 function flypastShot(s,craft,{raw}){
  const f=s.flypast,a=craft[f.lead],b=craft[f.lead^1],ahead=facing(s,0),right=new Vector3().crossVectors(ahead,up)
  const local=(x,y,z)=>point(s).addScaledVector(right,x).addScaledVector(up,y).addScaledVector(ahead,-z)
@@ -428,6 +444,8 @@ export function combatShot(s,craft,aspect,raw){
  if(ride)return ride
  const missile=missileShot(m,groups,craft,t,aspect,shot)
  if(missile){missile.escort=titleOf(s,missile.group)+'  ·  '+missile.escort;delete missile.group;return missile}
+ const guns=gunneryShot(s,groups,t,shot)
+ if(guns)return guns
  for(const group of [s.skirmish,s.raid]){
   const fire=group?.turretShot
   if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue

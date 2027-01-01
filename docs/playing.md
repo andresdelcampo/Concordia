@@ -14,7 +14,7 @@ Changing either helm slider takes over from automatic navigation.
 
 ## Main campaign
 
-The patrol opens in Gwynedd, Enigma Sector, on Stardate 2665.112. **I** opens Rooms for briefings, crew reports, and the Observation Deck. Save patrol is available on every tab. **R** opens wing orders and the assignment selector. Change assignments with the whole wing ready on deck. The simulator saves and reloads the ship to fit the new models. Strike includes the Broadsword and Epee, and Mixed Escort pairs a Broadsword with a Rapier. The two new exteriors are provisional adaptations of the supplied models. Three escort ships keep station around Concordia and jump with her. Combat is deferred.
+The patrol opens in Gwynedd, Enigma Sector, on Stardate 2665.112. **I** opens Rooms for briefings, crew reports, and the Observation Deck. Save patrol is available on every tab. **R** opens wing orders and the assignment selector. Change assignments with the whole wing ready on deck. The simulator saves and reloads the ship to fit the new models. Strike includes the Broadsword and Epee, and Mixed Escort pairs a Broadsword with a Rapier. The two new exteriors are provisional adaptations of the supplied models. Three escort ships keep station around Concordia and jump with her.
 
 ### Crew
 
@@ -44,7 +44,7 @@ Tolwyn sends Concordia first to systems under attack, then to those with the few
 
 Every system has a front, shown in percent on the campaign map. Deliveries, kills and finished operations raise it. Lost transports, failed operations and raiders that escape lower it.
 
-* **Operations.** Once the supplies are in, the flight group gets the system's decisive mission, taken from the matching WC2 series: a strike on a Fralthra, Ralatha or Kamekh, an intercept of troop transports, or the defense of a station. Concordia closes to about two kilometres, a pair engages the fighters, and Broadswords follow with torpedoes. Phase shields stop guns, so a cruiser or destroyer only falls to torpedoes. Two failed attempts lose the operation.
+* **Operations.** Once the supplies are in, the flight group gets the system's decisive mission, taken from the matching WC2 series: a strike on a Fralthra, Ralatha or Kamekh, an intercept of troop transports, or the defense of a station. Concordia closes to about two kilometres, a pair engages the fighters, and Broadswords follow with torpedoes. Phase shields stop fighter guns, so a cruiser or destroyer only falls to torpedoes or Concordia's Phase-Transit Cannon. Two failed attempts lose the operation.
 * **Scouts.** Raiders that get home report where Concordia is, and the next wave brings bombers or capital ships. Destroy them all and the Kilrathi have to send scouts again. A jump shakes them off.
 * **Offensives.** About every twelve minutes the Kilrathi attack another system. The map counts down the time left to get there. Ground that nobody defends is lost.
 * **Aces.** Rakti flies over Heaven's Gate, Kur against Ghorah Khar and Khasra in Tesla. An ace may eject the first time and come back.
@@ -65,6 +65,44 @@ The stardate moves with every jump. Lines nobody has recorded yet appear as capt
 Fighters approach in formation and split up once the enemy is close or opens fire. From there each pilot reads the situation as WC2's computer pilots do: burn after a distant target, throttle back to turn inside a close one, cut across a turn, or roll and break when someone is on their tail. They fly over, under or around the big ships in their way. Kilrathi capital ships hold off at gun range and run alongside to trade broadsides in ripples of eight shells. Big ships on both sides fill the space around enemy fighters with flak. A close burst wears a fighter down but does not finish it. Torpedoes run all the way in to the hull. Laser shots are red, neutron rounds orange, particle shots blue and mass driver rounds metallic. Shots leave the guns straight ahead, about two volleys a second, and draw on a bank of energy that has to recharge. Many rounds miss, especially at long range, so expect several passes before a kill. A pilot who is hit breaks away before coming back. A beaten ship loses its engines, burns and tumbles for a second or two, and then blows up. Gun volleys, impacts and ship explosions have separate sounds. The Director frames the incoming formation, then follows one enemy through its fight: from over the tail of the fighter chasing it, from ahead of it, over its own tail, or from the side. Once a ship is badly damaged it trails fire, and one continuous shot stays with it while it fights on, until it goes up. It rides behind each torpedo it picks up until the torpedo hits or is shot down. With Audio on, click once in the game to start playback if Chrome is waiting for input. Concordia spends weapon power on point defense. Enemy hits drain shields and a breach overheats the reactor. Sabres and Broadswords carry torpedoes for Ralatha destroyers and Fralthra cruisers. A fighter that loses its armor breaks off with its partner and returns for service. There are no permanent friendly losses.
 
 On **Jump now**, healthy Broadswords on patrol follow Concordia and return for landing. Other fighters outside the carrier stay in their current system until you come back. Sartha, Drakhri and Jalkehi operate locally. Grikath and Kilrathi capital ships can jump.
+
+## Fighting the battle yourself
+
+The Director and the pilots fight every battle without help. These keys let you step in.
+
+### Take the stick
+
+Press **Z** to fly a fighter that is out on patrol. Your wingman stays with you, and the other flights carry on as before. Move the pointer away from the middle of the screen to turn, or use the arrow keys.
+
+| Key | Action |
+| --- | --- |
+| Pointer or arrow keys, **Q** / **E** | Turn, roll |
+| **+** / **−** or the wheel, **0** | Throttle, full stop |
+| **Shift** or **Tab** | Afterburner |
+| Left button or **Space** | Guns |
+| Right button or **Enter** | Missile or torpedo |
+| **T**, **R** | Next target, target in the sights |
+| **W**, **X** | Choose a weapon, drop a chaff pod |
+| **B**, **F**, **A**, **H**, **G**, **Y** | Wingman: break and attack, form up, attack my target, help me out, report damage. Y taunts the Kilrathi |
+| **V**, **C** | Outside view, look around |
+| **I** | Reverse up and down |
+| **P**, **L** | Pause, head home |
+| **Z** or **Esc** | Hand the fighter back to its pilot |
+
+Heat seekers need the target's engines in front of them, image recognition missiles need a lock, and a chaff pod can draw either away. Torpedoes need a steady aim before they will leave the rail, and nothing else from a fighter gets through a cruiser's phase shields.
+
+### Battle view
+
+Press **A** to follow the fighting yourself, and **S** for the next ship. Press **A** again to change the camera: chase, tactical, battle, nose and missile. **D** returns to the Director.
+
+### The big guns
+
+* Press **X**, or use the Engineering console on the bridge, to order the **Phase-Transit Cannon**. Concordia turns her bow onto the nearest capital ship and charges for about 14 seconds. One hit destroys anything short of a starbase. It needs 60% weapon charge, takes a minute and a half to cool, and now and then it breaks down. Press **X** again to stand down. During the campaign the officers fire it by themselves when the shields are nearly gone.
+* When a Kilrathi capital ship comes within gun range, Concordia and her escorts answer with **anti-matter guns**. They wear a cruiser down through its phase shields. A torpedo or the cannon has to finish it.
+
+### Pilots
+
+Each pilot fights in their own way, and gets a little better with every kill. Kills are on their page in **Crew reports**. A pilot in a badly damaged fighter breaks off and heads home while the wingman covers them. Kilrathi aces are tougher, aim better and fly harder than the rest. When a raid on Concordia is destroyed, the screen shows who shot down whom, and if the flight with the most kills is free, it comes home over the bridge with a roll.
 
 ## A living carrier
 

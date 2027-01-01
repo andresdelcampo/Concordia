@@ -176,3 +176,12 @@ Run `npm test` for a ten-minute simulated watch, deck clearance, continuous cove
 Send `{type:'jump',value:1,mode:'recall'}` to end the watch, recover the wing and depart for Niven after docking. During recovery, `{type:'cancelJump'}` cancels departure and leaves recovery in effect. Jumping immediately ends the watch and stops queued launches. At tick 120 of the 240-tick transition, craft outside the carrier remain in the departure system in away mode. They retain their pilot, airframe, flight post, position and fuel while off-system. Local orders and sensors skip them. Returning to that system places the carrier at the recorded departure point and automatically requests recovery. Unoccupied systems use the origin. Both modes clear local navigation and emit an arrival event. The browser runs the exterior shot at normal speed and restores the selected time multiplier afterwards.
 
 Run `node check-jump.cjs` after building for the offline Chrome check. The simulation tests include mid-jump replay and separate survey records.
+
+## Combat modules
+
+- `combat.js` runs raids and mission fights, resolves every shot and keeps the story the Director follows (`group.focus`, `group.exchange`, `group.gunnery`, `group.tally`). Shots are entries in `group.effects`. All of it is plain JSON, and a restored save must play out identically.
+- `dogfight.js` holds the pilots' decisions, `temper.js` how each of them differs, `missiles.js` guided missiles and chaff.
+- `ptc.js` holds the state of the Phase-Transit Cannon and `cannon.js` runs it. They are separate because `command-watch.js` imports the first, and `combat.js` must stay out of that loop.
+- `stick.js` flies the fighter the player has taken, from `s.stick`. `stick-keys.js` reads the controls and `stick-view.js` draws the sights.
+- `flypast.js` brings the best pair over the deck after a won raid.
+- `combat-camera.js` frames the Director's combat shots and `battle-camera.js` the manual battle view. `battle-show.js` and `battle-fx.js` only read the state and draw.
