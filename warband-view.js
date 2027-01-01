@@ -7,8 +7,8 @@ import {unpackWC2,wc2Mesh} from './wc2-models.js'
 import {kilrathiDrive} from './exhaust.js'
 import {jumpFlash} from './traffic-view.js'
 import {kilrathi,warbands} from './warband.js'
-import {battleShow} from './battle-show.js'
-import {batter,marks} from './wrecks.js'
+import {battleShow,mauled} from './battle-show.js'
+import {wearing} from './wrecks.js'
 
 const rad=Math.PI/180
 // These few appear in one mission each.
@@ -30,11 +30,7 @@ export function warbandModels(scene,carrier){
    const g=new Group(),packed=model(type),hull=wc2Mesh(packed,length)
    g.rotation.order='YXZ'
    // Every ship wears its own damage.
-   const wear=marks(),own=m=>{
-    const {onBeforeCompile,customProgramCacheKey}=m
-    return batter(Object.assign(m.clone(),{onBeforeCompile,customProgramCacheKey}),wear,Math.max(...packed.size),capital)
-   }
-   hull.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(own):own(m.material)})
+   const wear=wearing(hull,Math.max(...packed.size),capital)
    g.add(hull);scene.add(g);g.visible=false
    const drive=kilrathiDrive(hull,packed.engines,capital)
    return {g,hull,drive,wear}
@@ -47,16 +43,18 @@ export function warbandModels(scene,carrier){
  }
  for(const [type,{capital}] of Object.entries(kilrathi))
   pool[type]=Array.from({length:reserve[type]??(capital?0:4)+Math.max(...warbands.map(group=>group.filter(k=>k===type).length))},()=>add(type))
+ const spare=Object.entries(kilrathi).filter(([type])=>pool[type].length).map(([type,spec])=>show.stock(type,spec))
  return {
   // Draw every hull once behind the startup screen, so that none stutters in.
-  warm(on){for(const {g} of all){g.visible=on;g.traverse(m=>m.frustumCulled=!on)}},
+  warm(on){for(const g of [...all.map(k=>k.g),...spare]){g.visible=on;g.traverse(m=>m.frustumCulled=!on)}},
   // Rounds so short that they come and go between two pictures.
   effect:show.effect,
   shake:show.shake,
   get struck(){return show.struck},
-  sync(ships,time,camera,s,craft){
+  sync(ships,time,camera,s,craft,wing){
    show.update(s,craft,time)
    if(carrier)show.wear(s,carrier.wear)
+   wing?.forEach((m,i)=>{if(m.userData.wear)m.userData.wear.worn.value=craft[i]?mauled(craft[i]):0})
    draw([s.raid,s.skirmish,s.range].flatMap(g=>g&&(g===s.range||g.system===s.system)?g.effects.filter(modelled):[]))
    for(const {g} of all)g.visible=false
    flash(ships.find(a=>a.jump))

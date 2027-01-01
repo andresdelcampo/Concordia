@@ -50,4 +50,18 @@ const order=w=>command(w,'cv',{type:'captain',value:'cannon'})
  assert(!restore(JSON.stringify(w)).ships[0].ptc)
 }
 const [x,,z]=muzzle({x:0,y:0,z:0,h:90});assert(x>200&&Math.abs(z)<1)
+// Concordia and her escorts answer a cruiser with anti-matter guns. They wear
+// its armour down through the phase shields but never finish it.
+{
+ const w=battle(),s=w.ships[0],b=s.raid.ships.find(a=>a.type==='fralthra')
+ const whole=b.armor,from=new Set();let rounds=0
+ for(const a of s.raid.ships)if(a!==b)a.gone=true
+ for(let i=0;i<60*40;i++){
+  step(w)
+  for(const e of s.raid.effects)if(e.amg&&e.born===s.sectorTick){rounds++;from.add(e.by)}
+  if(s.raid.effects.some(e=>e.bomber!=null))break
+ }
+ assert(rounds>=16&&b.armor<whole&&b.armor>whole*.34&&!b.destroyed,rounds+' rounds, armour '+b.armor)
+ assert(s.raid.gunnery.enemy===s.raid.ships.indexOf(b))
+}
 console.log('Phase-Transit Cannon ok')

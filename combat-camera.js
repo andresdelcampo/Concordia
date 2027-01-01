@@ -147,10 +147,11 @@ export function doomShot(b,blast,t,side,aspect,shot){
  const c=blast?new Vector3().fromArray(blast.to):point(b)
  const drift=blast?.drift?new Vector3().fromArray(blast.drift):v
  const wreck=blast?c.clone().addScaledVector(drift,after):c
- const course=Math.atan2(v.x,-v.z)+side*(48+9*age)*Math.PI/180
+ const course=Math.atan2(v.x,-v.z)+side*(48+(b.base?2:9)*age)*Math.PI/180
  const size=b.capital?b.length*1.45:long(b)*3.6+19
  const eye=c.clone().add(new Vector3(Math.sin(course),.26,-Math.cos(course)).multiplyScalar(
-  size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35*(1-Math.exp(-after*1.6))+.06*after:.75*(1-Math.exp(-after*1.6))))))
+  // A starbase tears itself apart for a minute: stand off and let it.
+  b.base?1020*(1+.012*Math.min(age,20)):size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35*(1-Math.exp(-after*1.6))+.06*after:.75*(1-Math.exp(-after*1.6))))))
  if(blast)eye.addScaledVector(drift,after).addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
  shot(eye,wreck,42)
 }
@@ -198,6 +199,40 @@ function torpedoShot(m,s,craft,t,{raw:shot}){
  const title=run.end==null?flak?'Kilrathi point defense':'Torpedo away':run.stopped?'Broadsword torpedo destroyed':'Torpedo hit'
  const pilot=round.bomber??group.pilot??-1
  return {combat:true,strike:true,torpedo:true,focus:pilot,escort:title+'  ·  '+group.ships[round.target].name.split(' / ')[0]}
+}
+
+// The winners come home down the deck: first with them, the ship growing ahead,
+// then from the roof of the bridge as they roll past overhead.
+// Two big ships trading heavy fire, from over Concordia's far shoulder.
+const gunnery=230
+function gunneryShot(s,groups,t,shot){
+ for(const group of groups){
+  const g=group.gunnery,b=group.ships[g?.enemy],age=t-g?.tick
+  if(!b||!(age<gunnery)||b.gone||b.destroyed)continue
+  const from=new Vector3(s.x,s.y??0,s.z),to=new Vector3(b.x,b.y,b.z),line=to.clone().sub(from).setY(0).normalize()
+  const across=new Vector3(-line.z,0,line.x),nose=new Vector3(Math.sin(s.h*Math.PI/180),0,-Math.cos(s.h*Math.PI/180))
+  // Stand toward the stern, so that the deck leads the eye to the enemy.
+  const side=across.dot(nose)>0?-1:1,u=age/gunnery
+  const eye=from.clone().addScaledVector(line,-190).addScaledVector(across,side*(185-50*u))
+  eye.y+=105-18*u
+  shot(eye,from.clone().lerp(to,.55),50)
+  return {combat:true,focus:-1,gunnery:true,escort:titleOf(s,group)+'  ·  Trading fire with '+b.name.split(' / ')[0]}
+ }
+}
+function flypastShot(s,craft,{raw}){
+ const f=s.flypast,a=craft[f.lead],b=craft[f.lead^1],ahead=facing(s,0),right=new Vector3().crossVectors(ahead,up)
+ const local=(x,y,z)=>point(s).addScaledVector(right,x).addScaledVector(up,y).addScaledVector(ahead,-z)
+ const z=-point(a).sub(point(s)).dot(ahead),cut={focus:a.i,combat:true,flypast:true,escort:names[a.i>>1]+' flight  ·  Flyby'}
+ if(z<-520){
+  const mid=point(a),back=facing(a,.1)
+  raw(mid.clone().addScaledVector(back,-19).addScaledVector(up,5.5).addScaledVector(right,-5),mid.clone().addScaledVector(right,1).addScaledVector(back,60),40)
+  return cut
+ }
+ const eye=local(-30,52,96),mid=point(a).lerp(point(b),.4)
+ // Hold the line of the deck in the picture until they are nearly overhead.
+ const near=MathUtils.smoothstep(z,-330,-60)
+ raw(eye,mid.lerp(local(0,30,-150),.3*(1-near)),44)
+ return cut
 }
 
 // The Phase-Transit Cannon: the ship swings onto her target, the battle goes
@@ -399,6 +434,7 @@ export function combatShot(s,craft,aspect,raw){
     ...blast?{destruction:true}:b.doom!=null?{dying:true}:{}}
   }
  }
+ if(s.flypast?.stage==='run')return flypastShot(s,craft,shot)
  const cannon=s.ptc&&cannonShot(s,groups,aspect,shot,shot)
  if(cannon)return cannon
  const riding=m.torpedo&&torpedoShot(m,s,craft,t,shot)
@@ -409,6 +445,8 @@ export function combatShot(s,craft,aspect,raw){
  if(ride)return ride
  const missile=missileShot(m,groups,craft,t,aspect,shot)
  if(missile){missile.escort=titleOf(s,missile.group)+'  ·  '+missile.escort;delete missile.group;return missile}
+ const guns=gunneryShot(s,groups,t,shot)
+ if(guns)return guns
  for(const group of [s.skirmish,s.raid]){
   const fire=group?.turretShot
   if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue
