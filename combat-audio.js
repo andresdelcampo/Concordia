@@ -84,6 +84,40 @@ const recipes={
    return Math.tanh(1.7*(jet*.85*hit(t,.09,.75)+low*1.5*hit(t,.03,.8)+kick*hit(t,.001,.05)+Math.sin(tau*fall(t,110,44,9)*t)*.8*hit(t,.002,.16)))
   }
  }],
+ missile:[1.5,3,(noise,v)=>{
+  const f=filter(),g=filter(),h=filter()
+  return t=>{
+   const [,jet]=f(noise(),900+3000*Math.min(1,t*5)*Math.exp(-t*1.6),.4),[low]=g(noise(),260,.8),[,kick]=h(noise(),1500,.9)
+   return Math.tanh(1.8*(jet*.95*hit(t,.03,.42)+low*1.1*hit(t,.01,.4)+kick*hit(t,.0008,.04)+Math.sin(tau*(640-v*60)*Math.exp(-t*1.1)*t)*.1*hit(t,.05,.5)))
+  }
+ }],
+ chaff:[1.3,2,noise=>{
+  const f=filter(),bits=Array.from({length:34},()=>[.03+Math.abs(noise())**1.6*.95,2600+5200*Math.abs(noise()),.25+.75*Math.abs(noise())])
+  return t=>{
+   const [,pop]=f(noise(),760,.8);let ring=0
+   for(const [at,hz,level] of bits)if(t>at&&t<at+.12)ring+=level*Math.sin(tau*hz*(t-at))*Math.exp((at-t)*55)
+   return Math.tanh(1.5*(pop*1.3*hit(t,.001,.05)+ring*.34*(1-t/1.3)+Math.sin(tau*fall(t,210,70,20)*t)*.8*hit(t,.002,.06)))
+  }
+ }],
+ // The Phase-Transit Cannon draws on the whole ship for fourteen seconds.
+ charge:[15,1,noise=>{
+  let a=0,b=0,c=0;const f=filter(),g=filter()
+  return t=>{
+   const u=Math.min(1,t/14),hz=34+62*u*u
+   a+=tau*hz/rate;b+=tau*hz*2.006/rate;c+=tau*(180+1500*u**3)/rate
+   const beat=.72+.28*Math.sin(tau*(1.4*t+.28*t*t))
+   const [,air]=f(noise(),300+2700*u*u,.16),[low]=g(noise(),90,.7)
+   return Math.tanh(.5+1.9*(Math.sin(a+.9*Math.sin(b))*(.3+.6*u)*beat+Math.sin(b)*.3*u+Math.sin(c+2*Math.sin(b))*.22*u*u+air*.4*u*u+low*.7*u))-.46
+  }
+ }],
+ phase:[7,1,noise=>{
+  let a=0,b=0;const f=filter(),g=filter(),h=filter()
+  return t=>{
+   a+=tau*fall(t,1700,38,9)/rate;b+=tau*fall(t,74,19,1.9)/rate
+   const [,tear]=f(noise(),fall(t,5200,240,3.2),.3),[low]=g(noise(),fall(t,900,60,1.8),.8),[,tail]=h(noise(),150,.5)
+   return Math.tanh(2.6*(Math.sin(a+4*Math.exp(-t*5)*Math.sin(a*.503))*hit(t,.001,.22)+tear*1.1*hit(t,.002,.5)+Math.sin(b)*1.3*hit(t,.004,1.3)+low*1.3*hit(t,.004,.7)+tail*.9*hit(t,.1,1.9)))*Math.min(1,(7-t)*1.5)
+  }
+ }],
  shield:[.72,4,(noise,v)=>{
   const f=filter(),g=filter(),k=1+v*.11
   return t=>{
@@ -148,8 +182,7 @@ const recipes={
    const [low]=f(reed,2100,.7)
    return .6*low*Math.min(1,u*40,Math.max(0,(.62-u)*24))
   }
- }],
- lock:[.5,1,()=>t=>.5*Math.sin(tau*1480*t)*(t%.125<.07?1:0)*Math.min(1,(.5-t)*20)]
+ }]
 }
 function blast(noise,{crack,sub,body,tail,pops,length,after=[]}){
  const f=filter(),g=filter(),h=filter(),d=filter()
@@ -210,7 +243,8 @@ function hall(audio){
 const mix={
  laser:[.3,34,.1],neutron:[.34,36,.12],particle:[.3,34,.12],mass:[.34,34,.08],flak:[.34,110,.25],cannon:[.62,190,.35],
  torpedo:[.55,90,.25],shield:[.36,40,.16],hull:[.5,42,.14],burst:[.4,80,.3],explosion:[.95,130,.4],heavy:[1.25,620,.5],
- quake:[.9,1e9,.25],whizz:[.34,1e9,.06],flyby:[.42,1e9,.1],alarm:[.2,1e9,.3],lock:[.07,1e9,.05]
+ quake:[.9,1e9,.25],whizz:[.34,1e9,.06],flyby:[.42,1e9,.1],alarm:[.2,1e9,.3],
+ missile:[.46,60,.18],chaff:[.34,45,.2],charge:[.55,900,.2],phase:[1.5,1500,.5]
 }
 const voicesAtOnce=30
 
@@ -251,7 +285,7 @@ export function combatAudio(audio){
   const x=at[0]-ear.x,y=at[1]-ear.y,z=at[2]-ear.z,d=Math.hypot(x,y,z)
   return [d,d>1?(x*right.x+y*right.y+z*right.z)/d*Math.min(1,d/14):0]
  }
- function play(name,at,{gain=1,wait=0,speed=1,gap=.04}={}){
+ function play(name,at,{gain=1,wait=0,speed=1,gap=.04,exact=false}={}){
   if(audio.state!=='running')return
   const now=audio.currentTime,[level,near,echo]=mix[name],[d,side]=place(at)
   if(now+wait-(last.get(name)??-9)<gap)return
@@ -266,7 +300,7 @@ export function combatAudio(audio){
   last.set(name,now+wait)
   const voice=audio.createBufferSource(),amp=audio.createGain(),dull=audio.createBiquadFilter(),pan=audio.createStereoPanner()
   voice.buffer=buffers.get(name+turn)
-  voice.playbackRate.value=speed*(.95+.1*Math.random())
+  voice.playbackRate.value=speed*(exact?1:.95+.1*Math.random())
   amp.gain.value=loud
   dull.type='lowpass';dull.frequency.value=Math.max(420,17000/(1+d/Math.max(160,near*1.6)))
   pan.pan.value=Math.max(-.85,Math.min(.85,side))
@@ -277,12 +311,20 @@ export function combatAudio(audio){
   active.add(voice)
   voice.onended=()=>{active.delete(voice);for(const n of [voice,amp,dull,pan,send])n.disconnect()}
   voice.start(now+wait)
+  return {stop(){amp.gain.setTargetAtTime(0,audio.currentTime,.12);voice.stop(audio.currentTime+.6)}}
  }
+ let hum=null
  const passed=new Map()
  function effect(e){
   if(audio.state!=='running')return
-  if(e.missile){if(e.life>=e.duration-1)play('torpedo',e.to,{gain:.5,speed:1.3})}
-  else if(e.ptc)play('heavy',e.from,{gain:1.3,speed:.8})
+  if(e.missile){if(e.life>=e.duration-1)play('missile',e.from??e.to,{speed:e.enemy?.85:1})}
+  else if(e.chaff)play('chaff',e.to)
+  else if(e.hum){hum?.stop();hum=play('charge',e.to,{exact:true})}
+  else if(e.ptc){
+   hum?.stop();hum=null
+   play('phase',e.from,{exact:true})
+   if(inside!=='open')play('quake',null,{gain:1.2})
+  }
   else if(e.stoppedBlast)play('explosion',e.to,{gain:.9})
   else if(e.airburst)play('burst',e.to,{gain:.45+e.airburst*.02,gap:.05})
   else if(e.impact){
@@ -324,7 +366,8 @@ export function combatAudio(audio){
   play,
   alarm(){play('alarm',null,{gain:inside==='open'?.4:1,gap:20})},
   // Once a frame, before the sounds of the next one.
-  listen(camera,where,ships=[]){
+  listen(camera,where,ships=[],charging=true){
+   if(hum&&!charging){hum.stop();hum=null}
    ear=camera.position
    const m=camera.matrixWorld.elements
    right={x:m[0],y:m[1],z:m[2]}

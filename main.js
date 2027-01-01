@@ -1,4 +1,5 @@
 import {combatAudio} from './combat-audio.js'
+import {battleScore,battleMood} from './score.js'
 import {priorities,priorityHints,detection} from './reactor.js'
 import {detectedTraffic} from './campaign.js'
 import {asteroidField} from './asteroids.js'
@@ -295,7 +296,7 @@ function enterSystem(){
  selectSky(s.system)
 }
 enterSystem()
-let audio,gain,engine,battleSounds,updateEngines,transmit,voices,logEnd=0,soundOn=true
+let audio,gain,engine,battleSounds,score,musicOn=true,updateEngines,transmit,voices,logEnd=0,soundOn=true
 function announce(msg,chime=true){
  $('log').textContent='›  '+msg;logEnd=performance.now()+4300
  if(chime&&soundOn&&audio?.state==='running'){
@@ -334,6 +335,7 @@ try{
  audio=new AudioContext();gain=audio.createGain();gain.gain.value=.013;gain.connect(audio.destination)
  updateEngines=engineMix(audio,craft)
  battleSounds=combatAudio(audio)
+ score=battleScore(audio)
  voices=createVoices(audio);transmit=radio(audio,voices)
  for(let f of [42,43.2,84,124]){
  engine=audio.createOscillator();engine.frequency.value=f;engine.connect(gain);engine.start()
@@ -343,10 +345,19 @@ try{
  $('sound').onclick=()=>{
   soundOn=!soundOn
   if(soundOn)unlock()
-  else {battleSounds.stop();voices.stop();globalThis.speechSynthesis?.cancel();audio.suspend().catch(audioStatus)}
+  else {battleSounds.stop();score.silence();voices.stop();globalThis.speechSynthesis?.cancel();audio.suspend().catch(audioStatus)}
   audioStatus()
  }
  audioStatus()
+ try{musicOn=localStorage.getItem('concordia-music')!=='0'}catch{}
+ const music=$('music'),tune=()=>{music.classList.toggle('on',musicOn);music.setAttribute('aria-pressed',String(musicOn));music.title=musicOn?'Turn the battle score off':'Turn the battle score on'}
+ music.onclick=()=>{
+  musicOn=!musicOn
+  if(!musicOn)score.silence()
+  try{localStorage.setItem('concordia-music',musicOn?'1':'0')}catch{}
+  tune()
+ }
+ tune()
 }catch{
  soundOn=false;$('sound').disabled=true;$('sound').title='Audio unavailable'
 }
@@ -716,7 +727,7 @@ $('orders').onclick=()=>openConsole(2)
 $('board').onclick=()=>toggleConsole(6)
 $('cameras').onclick=e=>{if(e.target.closest('button'))$('cameras').hidePopover()}
 $('plot').onclick=()=>setView(2)
-$('pause').onclick=()=>{paused=!paused;if(paused)battleSounds?.stop();$('pause').textContent=paused?'▶':'Ⅱ'}
+$('pause').onclick=()=>{paused=!paused;if(paused){battleSounds?.stop();score?.silence()}$('pause').textContent=paused?'▶':'Ⅱ'}
 $('warp').onclick=()=>{warp=warp===1?3:warp===3?8:1;$('warp').textContent=warp+'×'}
 $('guide').onclick=()=>{$('help').style.display=$('help').style.display==='block'?'none':'block'}
 $('close').onclick=$('guide').onclick
@@ -1225,7 +1236,7 @@ async function prepareViews(){
   await paint()
   await paint()
   if(fleet){
-   kilrathiFleet=warbandModels(scene)
+   kilrathiFleet=warbandModels(scene,ship)
    kilrathiFleet.warm(true)
   }
   if(room){
@@ -1263,6 +1274,7 @@ async function prepareViews(){
 }
 // Blasts shake the lens, and a fight close to Concordia puts the bridge on red.
 let alert=0
+const mood=battleMood()
 function shaken(onBridge,pilot){
  const t=time(),power=kilrathiFleet?.shake(camera.position,pilot)??0
  const wave=(a,b)=>Math.sin(t*a)*.6+Math.sin(t*b+1.7)*.4
@@ -1468,9 +1480,11 @@ function frame(now){
  if(audio?.state==='running'){
   updateEngines?.(s,camera,focused,paused,onBridge)
   camera.updateMatrixWorld()
-  battleSounds?.listen(camera,where,paused?[]:visibleEnemies)
+  // The score follows the fight, sinks below the radio and waits out a pause.
+  score?.update(musicOn&&!paused&&warp<=3?mood(s,time()):null,paused?0:(voices?.busy()?.2:.42)*(where==='open'?1:where==='cockpit'?.85:.6))
+  battleSounds?.listen(camera,where,paused?[]:visibleEnemies,s.ptc?.phase==='charge')
  }
- if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene)
+ if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene,ship)
  kilrathiFleet?.sync(enemies,(world.tick+world.fraction)/60,camera,s,craft)
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
