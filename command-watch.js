@@ -4,6 +4,7 @@ import {aboard,systemOf,systems} from './systems.js'
 import {types} from './campaign.js'
 import {personality,debrief,plan,relieve} from './careers.js'
 import {names,ready} from './patrol.js'
+import {aimCannon,hold,standDown,cannonName} from './ptc.js'
 
 const departments={
  fleet:['Tolwyn','14th Fleet deployment'],flight:['Angel','Flight assignments'],
@@ -88,6 +89,18 @@ export function captain(s,craft,tick,c,send){
    if(b.meet||!send({type:'speed',value:0}))return false
    b.meet=true
    say('navigation','Plotting an intercept with '+traffic(s)[1].name+'.');break
+  case 'cannon':{
+   if(s.ptc?.phase==='charge'){
+    if(c.officer||!standDown(s,tick))return false
+    say('engineering','Cannon standing down. Bleeding off the charge.');break
+   }
+   const why=hold(s,tick)
+   if(why){if(!c.officer)say('engineering',why);break}
+   const b=aimCannon(s,c.officer?'Shaw':'Captain',tick)
+   if(c.officer)say('executive','Nothing else will stop that '+cannonName(b)+'. Phase-Transit Cannon, now.')
+   say('engineering','Reactor to the Phase-Transit Cannon. Point defence goes dark.')
+   say('helm','Bringing the bow onto the '+cannonName(b)+'.');break
+  }
   case 'power':
    if(typeof c.enabled!=='boolean')return false
    b.autoPower=c.enabled

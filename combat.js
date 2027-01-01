@@ -10,6 +10,7 @@ import {think,tracking,situation,agility,topSpeed,keepStation,nose,dice,boltSpee
 import {hulls,clearCourse,keepOut,berthOf,sidestep,platingPoint,bigHull,within} from './avoid.js'
 import {guide,closest,fuse,consider,counter} from './missiles.js'
 import {atStick,wingTarget} from './stick.js'
+import {strikeHome} from './cannon.js'
 
 const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -22,7 +23,8 @@ const protectedHull=b=>b.type==='ralatha'||b.type==='fralthra'||b.base
 
 // Still in the fight: a ship that has taken its last hit is out of it, even
 // while it burns.
-export const fit=a=>!a.gone&&!a.destroyed&&a.doom==null
+import {fit} from './ptc.js'
+export {fit}
 
 // What everyone has to fly around this tick. Rebuilt before each use, never
 // saved. See avoid.js.
@@ -492,7 +494,7 @@ function resolveDefense(r,emit,id){
 
 // A ship that has taken its last hit burns and tumbles for a few seconds
 // before it blows up, as in WC2, so that there is an end to watch.
-function condemn(b,t,by){
+export function condemn(b,t,by){
  if(by!=null)b.killer=by
  b.doom=t+(b.capital?170:80+Math.round(45*dice(t,b.slot??1)))
  b.hurtAt=t
@@ -555,7 +557,7 @@ function spotlight(group,craft,t){
   if(f.shot!=='doom')Object.assign(f,{was:f.shot,shot:'doom'})
   return
  }
- if(b?.destroyed&&t-b.lostAt<90)return
+ if(b?.destroyed&&t-b.lostAt<170)return
  const show=(i,fighter,shot,hold,begun)=>{
   group.focus={enemy:i,fighter,shot,since:t,hold,begun,n:(f?.n??-1)+1,side:dice(t,i)<.5?-1:1,
    h:Math.round(group.ships[i].h)}
@@ -712,6 +714,11 @@ export function resolveShots(group,s,craft,emit,route){
  for(const e of flying){
   if(e.stopped){
    group.effects.push({born:s.sectorTick,to:track(e,1),from:e.from,stoppedBlast:true,life:48,defender:e.bomber!=null?e.target:null,source:e.bomber??e.grikath,launch:e.born})
+   continue
+  }
+  if(e.ptc||e.hum){
+   if(--e.life>0)group.effects.push(e)
+   else if(e.ptc&&!group.done)strikeHome(group,e,s.sectorTick)
    continue
   }
   if(e.missile){if(!group.done)flyMissile(group,s,craft,e,emit,route);continue}
@@ -897,6 +904,10 @@ function coverGrikaths(s,r,live,pursuers,age,withdraw){
  }
 }
 
+// Wrecks keep burning for a while, and the lens stays to watch.
+export const mourned=b=>b.capital?500:180
+const smoking=(group,t)=>group.ships.some(b=>b.destroyed&&t-b.lostAt<mourned(b))
+
 export function combat(s,craft,emit){
  lookAround(s,craft)
  const t=s.sectorTick,seconds=t/60-arrives,n=Math.floor(seconds/cycle)
@@ -910,7 +921,7 @@ export function combat(s,craft,emit){
  }
  if(s.raid?.spawnTick!=null){
   const r=s.raid
-  if(!r.effects.length&&(withdrawing(r,raidAge(s,r)-8)||r.kills===r.ships.length))delete s.raid
+  if(!r.effects.length&&!smoking(r,t)&&(withdrawing(r,raidAge(s,r)-8)||r.kills===r.ships.length))delete s.raid
  }
  if(s.raid?.spawnTick==null){
   if(seconds<0||seconds-n*cycle>=stays){delete s.raid;return}
@@ -1092,7 +1103,7 @@ export function missionCombat(s,craft,emit){
  if(group){
   resolveShots(group,s,craft,emit,r?.start===group.route?r:null)
   if(!group.done&&group.system===s.system){pointDefense(s,group);flakScreen(group,s,craft)}
-  if(group.system!==s.system||group.done&&!group.effects.length){
+  if(group.system!==s.system||group.done&&!group.effects.length&&!smoking(group,t)){
    delete s.skirmish
    group=null
   }else if(group.done)return

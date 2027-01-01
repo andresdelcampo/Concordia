@@ -75,10 +75,11 @@ export function cinema(renderer){
   type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
  })
  const type=target.texture.type,fog=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false}),bright=glare(renderer,type)
+ let painted=0,pace=16,part=2,changed=0
  const clear=new T.Color()
  const pass=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const uniforms={
-  gas:{value:fog.texture},glow:{value:null},burning:{value:false},cabin:{value:false},lit:{value:0},
+  gas:{value:fog.texture},mood:{value:new T.Vector2()},glow:{value:null},burning:{value:false},cabin:{value:false},indoors:{value:false},lit:{value:0},
   place:{value:Array.from({length:lamps},()=>new T.Vector4())},color:{value:Array.from({length:lamps},()=>new T.Vector3())},
   frame:{value:target.texture},depth:{value:target.depthTexture},
   px:{value:new T.Vector2()},inv:{value:new T.Matrix4()}
@@ -87,7 +88,7 @@ export function cinema(renderer){
  vertexShader:`varying vec2 coord;
  void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`uniform sampler2D frame,depth,gas,glow;
- uniform bool burning,cabin;uniform int lit;uniform vec4 place[LAMPS];uniform vec3 color[LAMPS];
+ uniform bool burning,cabin,indoors;uniform vec2 mood;uniform int lit;uniform vec4 place[LAMPS];uniform vec3 color[LAMPS];
  uniform vec2 px;
  uniform mat4 inv;
  varying vec2 coord;
@@ -120,13 +121,20 @@ export function cinema(renderer){
     // A cabin is a few centimetres wide on a scale of its own.
     vec3 d=cabin?place[i].xyz:place[i].xyz-p;
     float l=length(d),reach=place[i].w,near=l/reach;
-    shine+=color[i]*max(0.,dot(n,d)/max(l,.001)*.8+.2)/(.25+near*near)*smoothstep(7.,2.,near);
+    shine+=color[i]*max(0.,dot(n,d)/max(l,.001)*.6+.4)/(.25+near*near)*smoothstep(7.,2.,near);
    }
-   col+=shine*(col*.5+.05)*(1.-smoothstep(900.,1700.,-p.z));
+   // Indoors only what comes in through the windows.
+   if(indoors)shine*=.06+.94*smoothstep(12.,26.,-p.z);
+   col+=shine*(cabin?col*.7+.006:col*.5+.05)*(1.-smoothstep(900.,1700.,-p.z));
    col*=max(.22,exp(-ao*.215));
   }
   // The world behind a cockpit shows where the cabin left the depth empty.
   if(burning&&(!cabin||far)){vec4 g=texture2D(gas,coord);col=col*(1.-g.a)+g.rgb;}
+  // Battle stations on the bridge: the lamps turn red, and falter on a hit.
+  if(mood.x+mood.y>0.){
+   float room=1.-smoothstep(9.,16.,-p.z);
+   col*=mix(vec3(1.),vec3(1.16,.66,.6),mood.x*room)*(1.-mood.y*room);
+  }
   col+=texture2D(glow,coord).rgb*.09;
   col*=1.09-.64*dot(coord-.5,coord-.5);
   // Soft highlight shoulder, cool blacks and subtle fine-grain dither.
@@ -153,7 +161,14 @@ export function cinema(renderer){
   if(burning){
    battle.prepare(renderer)
    const {uniforms:u}=battle
-   fog.setSize(Math.max(1,size.x>>1),Math.max(1,size.y>>1))
+   // Slow graphics cards get coarser clouds instead of a slower picture.
+   const now=performance.now(),spent=now-painted
+   painted=now
+   if(spent<200&&!battle.soft){
+    pace+=(spent-pace)*.05
+    if(pace>30&&part<4){part++;pace=20;changed=now}else if(pace<15&&part>2&&now-changed>8000){part--;changed=now}
+   }
+   fog.setSize(Math.max(1,Math.floor(size.x/part)),Math.max(1,Math.floor(size.y/part)))
    u.depth.value=target.depthTexture;u.screen.value.set(fog.width,fog.height)
    u.range.value.set(camera.near,camera.far)
    const star=scene.userData.sun
@@ -165,7 +180,8 @@ export function cinema(renderer){
    renderer.setClearColor(0,0);renderer.setRenderTarget(fog);renderer.render(battle.scene,camera)
    renderer.setClearColor(clear,alpha);renderer.setRenderTarget(target)
   }
-  uniforms.burning.value=burning;uniforms.cabin.value=!!inside
+  uniforms.burning.value=burning;uniforms.cabin.value=!!inside;uniforms.indoors.value=!!scene.userData.indoors
+  uniforms.mood.value.set(scene.userData.alert??0,scene.userData.falter??0)
   uniforms.lit.value=battle?battle.light(camera,uniforms.place.value,uniforms.color.value):0
   if(inside){
    renderer.autoClear=false;renderer.clearDepth();renderer.render(inside.scene,inside.lens);renderer.autoClear=true

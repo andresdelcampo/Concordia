@@ -9,6 +9,7 @@ import {range} from './sim.js'
 import {panel,communications,cyan,green,amber,caution,alarm,clock,deg,meters,speed,phase,unit,distance} from './displays.js'
 import {callsign} from './instruments.js'
 import {fronts} from './war.js'
+import {hold,charged} from './ptc.js'
 
 export const consoleTitles=['CONN / HELM','NAV / JUMP','COMM / ALS','FLIGHT OPS','ENGINEERING','COMMAND','TACTICAL']
 export const consolePalettes=[cyan,cyan,green,cyan,amber,cyan,cyan]
@@ -205,7 +206,10 @@ function engineering(c,p,s,craft,ui,k){
  priorities.forEach((v,i)=>button(14+i*92,187,88,29,v.toUpperCase(),()=>ui.do.priority(v),{
   on:r.priority===v,size:14,hint:priorityHints[i]}))
  const auto=!!s.command?.autoPower
- button(490,184,262,32,auto?'TAKE POWER CONTROL':'DELEGATE POWER',()=>ui.do.captain('power'),{on:auto,hint:auto?'Take back manual control of the reactor':'Let Iqbal manage heat, reserves and power distribution'})
+ const loading=s.ptc?.phase==='charge',why=hold(s)
+ button(624,184,128,32,loading?'STAND DOWN '+Math.floor(charged(s)*100)+'%':'FIRE CANNON',()=>ui.do.captain('cannon'),{on:loading,off:!loading&&!!why,color:caution,size:13,
+  hint:loading?'Stop charging the Phase-Transit Cannon and give the helm back':'Phase-Transit Cannon (X)  ·  '+(why||'one shot kills any ship; empties the weapon reserve')})
+ button(490,184,128,32,auto?'TAKE POWER':'DELEGATE',()=>ui.do.captain('power'),{on:auto,hint:auto?'Take back manual control of the reactor':'Let Iqbal manage heat, reserves and power distribution'})
  text(15,246,overheated(s)?'LIMIT / THRUST 65% / CHARGE 50%':auto?s.command.staff.engineering.intent.toUpperCase():'MANUAL / '+r.priority.toUpperCase(),17,overheated(s)?alarm:ink,450)
  right(752,246,r.debris?'DEBRIS INBOUND × '+r.debris:s.ops.incident?.component??'NO FAULT REPORT',15,ink,265)
 }

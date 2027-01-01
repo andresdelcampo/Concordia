@@ -53,12 +53,13 @@ for(const [type,caption] of [['watch','Carrier defense'],['navPatrol','Nav 1 int
   if(cut.destruction){
    // Never cut to the end of a ship that has not been on screen.
    const name=cut.escort.split('  ·  ')[1].replace(' destroyed','')
-   assert(group.effects.some(e=>e.blast&&e.name.startsWith(name)))
+   assert(group.ships.some(a=>a.destroyed&&a.name.startsWith(name)&&s.sectorTick-a.lostAt<(a.capital?500:180)))
    assert(alive.get(name)>=60,cut.escort)
    flash=true
   }
   const subjects=group.ships.filter(a=>!a.gone).map(a=>new Vector3().copy(a))
-  for(const e of group.effects)if(e.blast)subjects.push(new Vector3().fromArray(e.to).addScaledVector(new Vector3().fromArray(e.drift??[0,0,0]),(e.duration-e.life)/60))
+  for(const a of group.ships)if(a.destroyed&&s.sectorTick-a.lostAt<500)subjects.push(new Vector3().copy(a).addScaledVector(new Vector3(a.vx,a.vy,a.vz),.3*(s.sectorTick-a.lostAt)/60))
+  for(const e of group.effects)if(e.blast&&!group.ships.some(a=>a.name===e.name))subjects.push(new Vector3().fromArray(e.to))
   if(subjects.some(p=>{
    p.project(lens)
    return Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=1

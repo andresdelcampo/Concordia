@@ -3,6 +3,8 @@ import {traffic} from './traffic.js'
 import {names} from './patrol.js'
 import {hulls,keepOut} from './avoid.js'
 import {raidAge,withdrawing} from './warband.js'
+import {mourned} from './combat.js'
+import {aimed,muzzle,charged,cannonName} from './ptc.js'
 
 const span=a=>a.length??120
 
@@ -142,7 +144,7 @@ export function doomShot(b,blast,t,side,aspect,shot){
  const course=Math.atan2(v.x,-v.z)+side*(48+9*age)*Math.PI/180
  const size=b.capital?b.length*1.45:long(b)*3.6+19
  const eye=c.clone().add(new Vector3(Math.sin(course),.26,-Math.cos(course)).multiplyScalar(
-  size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35:.75)*(1-Math.exp(-after*1.6)))))
+  size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35*(1-Math.exp(-after*1.6))+.06*after:.75*(1-Math.exp(-after*1.6))))))
  if(blast)eye.addScaledVector(drift,after).addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
  shot(eye,wreck,42)
 }
@@ -190,6 +192,45 @@ function torpedoShot(m,s,craft,t,{raw:shot}){
  const title=run.end==null?flak?'Kilrathi point defense':'Torpedo away':run.stopped?'Broadsword torpedo destroyed':'Torpedo hit'
  const pilot=round.bomber??group.pilot??-1
  return {combat:true,strike:true,torpedo:true,focus:pilot,escort:title+'  ·  '+group.ships[round.target].name.split(' / ')[0]}
+}
+
+// The Phase-Transit Cannon: the ship swings onto her target, the battle goes
+// on while it charges, then the bow lights up and the lens goes with the bolt.
+function cannonShot(s,groups,aspect,{raw},shot){
+ const cut=(title,b)=>({combat:true,strike:true,cannon:true,focus:-1,escort:'Phase-Transit Cannon  ·  '+title+'  ·  '+cannonName(b)})
+ for(const group of groups){
+  const e=group.effects.find(e=>e.ptc)
+  if(!e)continue
+  const from=new Vector3().fromArray(e.from),to=new Vector3().fromArray(e.to),b=group.ships[e.target]
+  const axis=to.clone().sub(from),flown=e.duration-e.life,k=flown/e.duration,length=axis.length()
+  axis.normalize()
+  const side=new Vector3().crossVectors(axis,up).normalize(),p=from.clone().addScaledVector(axis,length*k)
+  if(flown<16){
+   // Stand off the bow for the muzzle blast.
+   const eye=from.clone().addScaledVector(axis,120).addScaledVector(side,95).addScaledVector(up,-24)
+   shot(eye,from.clone().addScaledVector(axis,18),58)
+  }else{
+   // Fall behind near the end, with room for what is coming.
+   const late=MathUtils.smoothstep(k,.55,1),back=Math.min(70+b.length*1.5*late,length*k+60)
+   raw(p.clone().addScaledVector(axis,-back).addScaledVector(side,22+b.length*.35*late).addScaledVector(up,14+b.length*.2*late),
+    p.clone().addScaledVector(axis,90),50)
+  }
+  return cut('Fired',b)
+ }
+ const aim=aimed(s),u=charged(s)
+ if(!aim||!u&&s.sectorTick-s.ptc.since>300)return
+ const bow=new Vector3().fromArray(muzzle(s)),to=point(aim.b),axis=to.clone().sub(bow).normalize(),side=new Vector3().crossVectors(axis,up).normalize()
+ if(u<.24){
+  // Over the stern: the long deck comes round onto the enemy.
+  const eye=point(s).addScaledVector(facing(s,0),-330).addScaledVector(new Vector3().crossVectors(facing(s,0),up),70).addScaledVector(up,118)
+  shot(eye,eye.clone().add(point(s).addScaledVector(facing(s,0),190).sub(eye).normalize().lerp(to.clone().sub(eye).normalize(),.45)),48)
+  return cut('Coming onto target',aim.b)
+ }
+ if(u<.66)return
+ const close=MathUtils.smoothstep(u,.66,1),ahead=facing(s,0)
+ const eye=bow.clone().addScaledVector(ahead,185-75*close).addScaledVector(new Vector3().crossVectors(ahead,up),105-40*close).addScaledVector(up,-34+10*close)
+ shot(eye,bow.clone().addScaledVector(ahead,10),46)
+ return cut('Charging '+Math.floor(u*100)+'%',aim.b)
 }
 
 function grikathShot(s,craft,group,aspect,shot){
@@ -294,12 +335,12 @@ export function combatShot(s,craft,aspect,raw){
  const ending=()=>{
   for(const group of groups){
    // A big ship going down is the event of the battle.
-   const giant=group.ships.find(a=>a.capital&&(a.doom!=null||a.destroyed&&group.effects.some(e=>e.blast&&e.name===a.name)))
+   const giant=group.ships.find(a=>a.capital&&(a.doom!=null||a.destroyed&&t-a.lostAt<mourned(a)))
    const f=giant?{shot:'doom',side:1}:group.focus,b=giant??group.ships[f?.enemy]
    const last=f?.shot==='last'||f?.shot==='doom'&&f.was==='last'
    if(!b||f.shot!=='doom'&&!last||f.shot==='doom'&&b.doom==null&&!b.destroyed)continue
-   const blast=group.effects.findLast(e=>e.blast&&e.name===b.name)
-   if(b.destroyed&&!blast)continue
+   if(b.destroyed&&!(t-b.lostAt<mourned(b)))continue
+   const blast=b.destroyed?{to:[b.x,b.y,b.z],drift:[b.vx??0,b.vy??0,b.vz??0].map(v=>v*.3),duration:t-b.lostAt,life:0}:null
    const ace=craft[f.fighter]?.mode==='patrol'?craft[f.fighter]:null
    if(last)lastShot(f,b,blast,ace,t,aspect,shot)
    else doomShot(b,blast,t,f.side,aspect,shot)
@@ -309,6 +350,8 @@ export function combatShot(s,craft,aspect,raw){
     ...blast?{destruction:true}:b.doom!=null?{dying:true}:{}}
   }
  }
+ const cannon=s.ptc&&cannonShot(s,groups,aspect,shot,shot)
+ if(cannon)return cannon
  const riding=m.torpedo&&torpedoShot(m,s,craft,t,shot)
  if(riding)return riding
  const last=ending()

@@ -157,7 +157,7 @@ function film(renderer){
  }
  renderer.setRenderTarget(before);renderer.autoClear=clear
  quad.geometry.dispose();quad.material.dispose();noise.dispose()
- return target.texture
+ return [target.texture,soft]
 }
 
 const path=`
@@ -303,7 +303,8 @@ const bolts={
  mass:[[.6,.62,1],.17,1.9,.009],
  neutron:[[1,.3,.03],.26,3,.0105],
  particle:[[.1,.2,1],.24,4.6,.014],
- flak:[[1,.36,.12],.45,2.4,.016]
+ flak:[[1,.36,.12],.45,2.4,.016],
+ phase:[[.55,.24,1],.3,5,.011]
 }
 export const gunColor=gun=>bolts[gun]?.[0]??bolts.laser[0]
 
@@ -378,7 +379,7 @@ export function battleEffects(scene){
   layer:{
    scene:gasScene,uniforms:gasUniforms,pixel:glowUniforms.pixel,
    get busy(){return gasMesh.visible},
-   prepare(renderer){gasUniforms.film.value??=film(renderer)},
+   prepare(renderer){if(!gasUniforms.film.value)[gasUniforms.film.value,fx.layer.soft]=film(renderer)},
    // The strongest lights as the lens sees them: place and reach, then colour.
    light(camera,places,colors){
     const lit=[]

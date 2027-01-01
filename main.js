@@ -132,6 +132,10 @@ function onEvent(event){
   killTick=event.tick
   return announce((ace?ace.pilot.callsign+(s.stick?.i===ace.i?' (you)':'')+' / '+ace.pilot.career.kills+(ace.pilot.career.kills===1?' kill':' kills')+' · ':'TCS Concordia / ')+relay.replace('Kilrathi ','')+' destroyed')
  }
+ if(type==='ptcCharging'){showBeat('Phase-Transit Cannon','Charging · target '+relay);return announce('Iqbal / Phase-Transit Cannon charging · '+relay)}
+ if(type==='ptcFired')return announce('Phase-Transit Cannon / Fired at the '+relay)
+ if(type==='ptcFault')return announce('Iqbal / Cannon fault · the coils burnt out before the shot')
+ if(type==='ptcStandDown')return announce('Iqbal / Target lost · cannon standing down')
  if(type==='navAmbush'&&outbound(s)?.nav!=null){
   const beat=missionBeat(s,craft,event)
   showBeat(...beat);return announce(beat.join(' / '))
@@ -148,6 +152,7 @@ function onEvent(event){
  if(type==='torpedoImpact')return announce('Torpedo hit / Shields '+relay+'%')
  if(type==='scramble')return announce('Scramble Broadswords / Fighter escort assigned')
  if(type==='torpedoAway')return announce('Torpedo away / '+relay)
+ if(type==='raidWarning'&&warp<=3)battleSounds?.alarm()
  if(type==='raidWarning')return announce('Inbound Kilrathi raid / '+(deployed(craft)?'Flight ops alerted':'P for carrier defence'))
  if(type==='hostiles')return announce('Red alert / '+relay+' Kilrathi contacts')
  if(type==='combatKill'&&relay&&killTick===event.tick)return
@@ -941,6 +946,7 @@ window.onkeydown=e=>{
  if(k==='a')$('battle').click()
  if(k==='s'&&view===0&&mode===13)announce(battle.cycleStyle())
  if(k==='z')$('stick').click()
+ if(k==='x')ui.do.captain('cannon')
  if(k==='c')enterCockpit()
  if(k==='g'){
   if(view===0&&mode===8&&escortCode==='GB')$('gettysburg').click()
@@ -1255,6 +1261,22 @@ async function prepareViews(){
  last=await paint()
  frame(last)
 }
+// Blasts shake the lens, and a fight close to Concordia puts the bridge on red.
+let alert=0
+function shaken(onBridge,pilot){
+ const t=time(),power=kilrathiFleet?.shake(camera.position,pilot)??0
+ const wave=(a,b)=>Math.sin(t*a)*.6+Math.sin(t*b+1.7)*.4
+ if(power>.004){
+  camera.rotateX(power*.021*wave(61,97))
+  camera.rotateY(power*.016*wave(53,83))
+  camera.rotateZ(power*.014*wave(47,71))
+ }
+ const danger=detectedRaiders(s).some(a=>Math.hypot(a.x-s.x,a.z-s.z)<1900)
+ alert+=((danger?1:0)-alert)*.03
+ const hit=kilrathiFleet?.struck??99
+ scene.userData.alert=onBridge&&alert>.01?alert*(.62+.38*Math.sin(t*3.1)):0
+ scene.userData.falter=onBridge&&hit<1.6?.62*Math.exp(-hit*2.2)*(Math.sin(t*71)+Math.sin(t*43)>.1?1:.25):0
+}
 let last=performance.now(),next=0,locationName='',captionUntil=0
 function frame(now){
  let dt=Math.min(.2,(now-last)/1000);last=now
@@ -1264,7 +1286,7 @@ function frame(now){
   (carrier,e)=>{
    if(carrier!==s)return
    kilrathiFleet?.effect(s,e,craft)
-   if(soundOn&&audio?.state==='running')battleSounds.effect(e)
+   if(soundOn&&audio?.state==='running')battleSounds?.effect(e)
   })
  orders.update();listen();updateBeat(now)
  const transit=!paused&&s.jump?.phase==='jump'
@@ -1439,8 +1461,15 @@ function frame(now){
  if(onBridge)cockpit.frameCrew(camera)
  pilotSeat=seated?cut.pilot:null
  jumpShot(camera,at,s,ship.g,wing,craft,transit,contacts)
+ shaken(onBridge,flyingView?followIndex:seated?cut.pilot:null)
  const focused=flyingView?followIndex:filming&&battle.subject?.startsWith('f')?+battle.subject.slice(1):cut?.focus??cut?.follow??(view===0&&mode===2&&airborne(craft[followIndex])?followIndex:-1)
- if(audio?.state==='running')updateEngines?.(s,camera,focused,paused,onBridge)
+ const where=onBridge||lounging?'bridge':flyingView||seated?'cockpit':inside||inCruiser()||onStationDeck()||cut?.deck?'hangar':'open'
+ scene.userData.indoors=where==='bridge'||where==='hangar'
+ if(audio?.state==='running'){
+  updateEngines?.(s,camera,focused,paused,onBridge)
+  camera.updateMatrixWorld()
+  battleSounds?.listen(camera,where,paused?[]:visibleEnemies)
+ }
  if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene)
  kilrathiFleet?.sync(enemies,(world.tick+world.fraction)/60,camera,s,craft)
  camera.updateProjectionMatrix();stars.position.copy(camera.position)

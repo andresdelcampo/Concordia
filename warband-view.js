@@ -20,7 +20,7 @@ export function raiderSpan(a){
 const model=type=>unpackWC2(kilrathi[type].elite?elite:kilrathi[type].capital?capships:fighters)[type]
 
 // Everything else is fire and light: see battle-show.js.
-const modelled=e=>e.torpedo||e.missile||e.chaff||e.ptc||e.pod
+const modelled=e=>e.torpedo||e.missile||e.chaff
 export function warbandModels(scene){
  const pool={},flash=jumpFlash(scene),eye=new Vector3(),draw=weapons(scene)
  const show=battleShow(scene,{model})
@@ -46,6 +46,7 @@ export function warbandModels(scene){
   // Rounds so short that they come and go between two pictures.
   effect:show.effect,
   shake:show.shake,
+  get struck(){return show.struck},
   sync(ships,time,camera,s,craft){
    show.update(s,craft,time)
    draw([s.raid,s.skirmish,s.range].flatMap(g=>g&&(g===s.range||g.system===s.system)?g.effects.filter(modelled):[]),camera)

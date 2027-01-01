@@ -1,5 +1,7 @@
 import {coordinateStrike,coordinateIntercept} from './strike.js'
 import {runStick} from './stick.js'
+import {checkCannon,lastResort} from './ptc.js'
+import {runCannon} from './cannon.js'
 import {resolveShots,flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
@@ -234,6 +236,8 @@ export function step(w,notify){
    watchWar(s,w.tick,emit)
    const strike=s.skirmish?.strike?s.skirmish:s.raid?.strike?s.raid:null
    if(s.strike&&strike&&!strike.done)flyStrike(s,craft,strike,emit)
+   if(lastResort(s,w.tick))command(w,s.id,{type:'captain',value:'cannon',officer:true})
+   runCannon(s,craft,emit)
    if(s.range)resolveShots(s.range,s,craft,emit)
    if(s.stick||s.range)runStick(s,craft,emit)
    for(const a of craft)if(!routeFor(s,a)&&a.battle?.disabled&&a.mission==='patrol'&&a.mode==='patrol'){
@@ -359,7 +363,7 @@ export function restore(json){
   ids.add(a.id)
   if(a.kind==='carrier'){
    a.system??=0;a.jump??=null
-   checkReactor(a)
+   checkReactor(a);checkCannon(a,w.tick)
    const j=a.jump
    if(!index(a.system,systems)||j!==null&&(a.model!==1||!index(j.to,systems)||!Number.isInteger(j.ticks)||
     !valid(j.ticks,2*flashTicks-1)||!['recall','charge','jump'].includes(j.phase)||j.phase!=='jump'&&j.ticks!==0||

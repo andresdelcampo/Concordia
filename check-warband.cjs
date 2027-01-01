@@ -48,7 +48,7 @@ const band=process.argv[2]??'0',mission=['nav','convoy'].includes(band)
    window.combatSounds=[]
    const start=AudioBufferSourceNode.prototype.start
    AudioBufferSourceNode.prototype.start=function(...args){
-    if(this.context.state==='running'&&this.buffer?.sampleRate===22050){
+    if(this.context.state==='running'&&this.buffer?.sampleRate===44100){
      const samples=this.buffer.getChannelData(0)
      if(samples.some(v=>Math.abs(v)>.1))window.combatSounds.push(this.buffer.duration)
     }
