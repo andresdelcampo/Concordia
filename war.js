@@ -42,6 +42,9 @@ const hostile=i=>!!systems[i].hostile
 const plan=([task,mission,nav])=>task==='survey'?{task,tries:0}:{task,record:mission===35?finalRecord:at(mission,nav),nav:Math.min(3,Math.max(1,nav))-1,tries:0}
 export const offensiveEvery=12*3600,offensiveLasts=16*3600
 export const openingDay=112
+// A pilot adrift has eight minutes of life support. A Broadsword needs eight
+// seconds on the tractor beam to bring one in.
+export const lifeSupport=8*3600,reelTicks=480
 
 // Named pilots of the Enigma campaign, with the ship and system WC2 gives them.
 export const aces={
@@ -76,16 +79,18 @@ export function composition(ids){
 const flagshipOf=op=>hull[Math.max(...recordOf(op)[2])]
 export const transports=op=>op.task==='strike'&&!recordOf(op)[2].some(id=>id>13)
 export function opTitle(op){
- return op.road?'Ralatha pursuit':op.record===finalRecord?'Starbase assault':op.task==='survey'?'Jump trace patrol':op.task==='defend'?'Station defense':transports(op)?'Transport intercept':flagshipOf(op)+' strike'
+ return op.task==='rescue'?'Search and rescue':op.road?'Ralatha pursuit':op.record===finalRecord?'Starbase assault':op.task==='survey'?'Jump trace patrol':op.task==='defend'?'Station defense':transports(op)?'Transport intercept':flagshipOf(op)+' strike'
 }
 export function opOrder(s,op){
  const where='Nav '+((op.nav??0)+1)
- return op.road?'Shadow the Ralatha past all three nav points to its jump':op.record===finalRecord?'Destroy K’tithrak Mang':op.task==='survey'?'Sweep all three nav points for Kilrathi jump traces':
+ return op.task==='rescue'?'Bring home the pilot adrift at '+where+' before the Kilrathi get there':
+  op.road?'Shadow the Ralatha past all three nav points to its jump':op.record===finalRecord?'Destroy K’tithrak Mang':op.task==='survey'?'Sweep all three nav points for Kilrathi jump traces':
   op.task==='defend'?'Hold '+systemOf(s).station.name+' against '+composition(recordOf(op)[2]):
   transports(op)?'Stop the troop transports at '+where+' before they rejoin their convoy':
   'Destroy the '+flagshipOf(op)+' at '+where
 }
 function briefing(s,op){
+ if(op.task==='rescue')return 'We have a distress beacon at Nav '+(op.nav+1)+'. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.'
  if(op.road)return 'A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.'
  if(op.record===finalRecord)return 'This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase.'
  if(op.task==='survey')return 'A strike fleet passed through here. Sweep the nav points and find its jump traces.'
@@ -149,6 +154,30 @@ const change=(s,i,n)=>{
  shift(f,n)
  return systems[i].name+' '+before+' → '+f.hold+'%'
 }
+// A beacon is what is left of somebody's patrol. Nobody is left behind in
+// passing: it comes before the supplies, and it does not wait.
+function beacon(s,tick){
+ const w=s.war,n=w.jumps=(w.jumps??0)+1,f=front(s)
+ if(f.threat||hostile(s.system)||n!==1&&dice(n*7+s.system)>.3)return
+ const op=pick(s.system,n+17,'rescue')
+ if(op)f.ops.unshift({...op,until:tick+lifeSupport})
+}
+export const adrift=s=>{const op=currentOp(s);return op?.task==='rescue'?op:null}
+// Where the pilot is, and how far the tractor beam has brought them in.
+export function castaway(s){
+ const op=adrift(s)
+ if(!op||s.jump)return null
+ const r=s.routes?.find(r=>r.task==='rescue'&&r.system===s.system)
+ if(r?.leg||r?.cold||!r?.scan&&s.sectorTick>op.until)return null
+ const [x,z]=systemOf(s).nav[op.nav]
+ return {x,y:40,z,reel:r?.scan?r.scan/reelTicks:0,team:r?.scan?r.team:null}
+}
+// Somebody else can get there when Concordia cannot.
+export function relayRescue(s,tick,cruiser){
+ front(s).ops.shift()
+ voiced(s,tick,'communications',cruiser+' is closer to that beacon. They will make the pickup.')
+ log(s,tick,'Park','Rescue passed to '+cruiser)
+}
 const number=n=>['None','One','Two','Three','Four','Five','Six','Seven','Eight'][n]??n
 
 function settleRaid(s,r,tick,emit){
@@ -196,6 +225,8 @@ export function watchWar(s,tick,emit){
   voiced(s,tick,'flight','They came out of nowhere. Nothing on the scopes until they fired.','',s.routes?.find(r=>r.start===ghosts.route)?.pilots[0],'Flight')
   voiced(s,tick,'fleet','There are no stealth fighters. I suggest you have those flight recorders checked.','',undefined,'14th Fleet')
  }
+ const sar=s.routes?.find(r=>r.task==='rescue'&&!r.reason)
+ if(sar&&!sar.leg&&!sar.scan&&!sar.cold&&tick>(adrift(s)?.until??0))sar.cold=true
  const g=s.skirmish,route=g&&s.routes?.find(r=>r.start===g.route)
  if(route){
   route.prizes=g.ships.filter(a=>a.capital).length
@@ -209,6 +240,7 @@ export function watchWar(s,tick,emit){
 export function verdict(r){
  if(r.task==='strike')return r.sunk&&r.sunk===r.prizes?'Complete':r.record===finalRecord?'Starbase holds':'Target escaped'
  if(r.task==='defend')return (r.kills??0)*2>=(r.foes??0)?'Complete':'Driven off'
+ if(r.task==='rescue')return r.cold?'Too late':'Complete'
  return 'Complete'
 }
 
@@ -217,7 +249,7 @@ export const achieved=r=>r.reason==='Complete'||r.task==='strike'&&!!r.sunk&&r.s
 export const stageRaid=s=>!!s.raid&&!s.raid.settled&&raidAge(s,s.raid)>0&&!withdrawing(s.raid,raidAge(s,s.raid))&&s.raid.ships.some(a=>!a.destroyed)
 export function muster(s,tick){s.war.due=Math.max(s.war.due,tick+offensiveEvery/2)}
 
-const gains={identify:2,supply:6,survey:4,strike:14,defend:12}
+const gains={identify:2,supply:6,survey:4,strike:14,defend:12,rescue:5}
 // Credit a finished fleet assignment. Returns true when it closed an operation.
 export function settleFlight(s,r,tick,emit){
  const f=s.war.fronts[r.system],success=achieved(r),op=f.ops[0]
@@ -230,6 +262,7 @@ export function settleFlight(s,r,tick,emit){
    if(op.road)s.war.found=true
    if(op.record===finalRecord)victory(s,tick)
    if(assignment==='survey')f.alert=1
+   if(op.task==='rescue')s.war.rescued=(s.war.rescued??0)+1
    voiced(s,tick,'fleet',won(s,op),'',undefined,'14th Fleet')
    emit('opWon',s.id,opTitle(op))
    return true
@@ -237,25 +270,26 @@ export function settleFlight(s,r,tick,emit){
   return false
  }
  if(r.loss)log(s,tick,'Tolwyn','Transport lost · '+change(s,r.system,-6),r.system)
- if(op?.task!==assignment||!['Target escaped','Driven off','Combat damage','Starbase holds'].includes(r.reason))return false
+ if(op?.task!==assignment||!['Target escaped','Driven off','Combat damage','Starbase holds','Too late','Emergency','Fuel reserve'].filter(x=>op?.task==='rescue'||x!=='Emergency'&&x!=='Fuel reserve').includes(r.reason))return false
  // A starbase takes more than one wave.
  const last=op.record===finalRecord?4:2
- if(++op.tries<last){
+ if(++op.tries<last&&!r.cold){
   log(s,tick,'Tolwyn',opTitle(op)+(last>2?' · Wave '+(op.tries+1)+' ordered · ':' failed. Second attempt ordered · ')+change(s,r.system,-3),r.system)
   return false
  }
- f.alert=Math.min(3,f.alert+1)
+ if(op.task!=='rescue')f.alert=Math.min(3,f.alert+1)
  // Headquarters can wait for another day. Everything else is lost for good.
  if(hostile(r.system)){op.tries=0;s.war.withdrawn=4;change(s,0,-4)}
  else if(op.road)op.tries=0
  else{f.ops.shift();f.threat=null}
- log(s,tick,'Tolwyn',opTitle(op)+' failed · '+change(s,r.system,-9),r.system)
+ log(s,tick,'Tolwyn',opTitle(op)+' failed · '+change(s,r.system,op.task==='rescue'?-3:-9),r.system)
  voiced(s,tick,'fleet',lost(s,op),'',undefined,'14th Fleet')
  emit('opLost',s.id,opTitle(op))
  return true
 }
 function won(s,op){
  const name=systemOf(s).name
+ if(op.task==='rescue')return 'Well done. One of ours is home tonight.'
  if(op.road)return 'We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault.'
  if(op.record===finalRecord)return 'K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia.'
  if(op.task==='survey')return 'Good work. Those traces point to Ghorah Khar.'
@@ -266,6 +300,7 @@ function won(s,op){
 function lost(s,op){
  const name=systemOf(s).name
  if(hostile(s.system))return 'Break off. We are too deep in enemy space to stay. We will be back.'
+ if(op.task==='rescue')return 'The beacon has gone silent. Write it down as missing in action.'
  if(op.road)return 'We lost the trail. Keep looking.'
  if(op.task==='defend')return 'The Kilrathi own the space around '+systemOf(s).station.name+'. We will have to come back.'
  if(transports(op))return 'The transports got through. Expect Kilrathi troops in '+name+'.'
@@ -304,6 +339,7 @@ function pick(system,n,task){
  const pool=encounters.map((e,k)=>k).filter(k=>{
   const [mission,,ids]=encounters[k]
   if(!seriesOf[system].includes(mission>>2))return false
+  if(task==='rescue')return ids.length>=2&&ids.length<=3&&ids.every(id=>id<8)
   return task==='strike'?ids.some(capital)&&ids.filter(id=>id>13).length<2:!ids.some(capital)&&ids.length>=3&&ids.length<=5
  })
  if(!pool.length)return null
@@ -351,6 +387,7 @@ export function jumped(s){
  w.days+=4+(w.days*3+s.system)%5
  // A jump shakes off whoever was tracking the carrier.
  for(const f of w.fronts)f.alert=1
+ for(const f of w.fronts)f.ops=f.ops.filter(o=>o.task!=='rescue')
  w.visit={served:hostile(s.system),fought:false}
  if(w.withdrawn)w.withdrawn--
  const f=front(s)
@@ -359,6 +396,7 @@ export function jumped(s){
   const op=pick(s.system,++w.serial,'strike')
   if(op)f.ops.push(op)
  }
+ beacon(s,s.sectorTick??0)
 }
 export function validateWar(s){
  const w=s.war
@@ -368,7 +406,7 @@ export function validateWar(s){
  if(!w||![w.days,w.serial,w.due].every(whole)||![w.withdrawn,w.base?.armor].every(whole)||![w.found,w.won].every(v=>typeof v==='boolean')||!w.pilots||![w.visit?.served,w.visit?.fought].every(v=>typeof v==='boolean')||Object.entries(w.pilots).some(([id,p])=>!aces[id]||!whole(p?.met)||!whole(p.downs)||p.back!==undefined&&!whole(p.back))||
   !Array.isArray(w.fronts)||w.fronts.length!==systems.length||w.fronts.some(f=>!whole(f?.hold)||f.hold>100||!whole(f.alert)||f.alert>3||!Array.isArray(f.ops)||f.ops.length>6||
    f.threat!==null&&![f.threat?.since,f.threat?.due].every(whole)||
-   f.ops.some(o=>!['strike','defend','survey'].includes(o?.task)||!whole(o.tries)||o.task!=='survey'&&(!recordAt(o.record)||![0,1,2].includes(o.nav)))))throw Error('Invalid war')
+   f.ops.some(o=>!['strike','defend','survey','rescue'].includes(o?.task)||(o.task==='rescue')!==(o.until!==undefined)||o.until!==undefined&&!whole(o.until)||!whole(o.tries)||o.task!=='survey'&&(!recordAt(o.record)||![0,1,2].includes(o.nav)))))throw Error('Invalid war')
 }
 
 // The state of every front, for the campaign display.
@@ -382,6 +420,8 @@ export const fronts=(s,tick)=>systems.map(({name},i)=>{
 export function warCard(s,{type,relay}){
  if(!s.war)return null
  const f=front(s)
+ if(type==='beacon')return ['Distress beacon','Confederation pilot adrift at Nav '+(relay+1)+' · Life support is running out']
+ if(type==='campaign')return ['The war for Enigma','Hold six systems · Find the Kilrathi headquarters · Destroy it']
  if(type==='arrival'&&hostile(s.system)&&!s.war.won)return ['K’tithrak Mang','Stardate '+stardate(s)+' · Behind enemy lines']
  if(type==='arrival')return [systemOf(s).name+' System','Stardate '+stardate(s)+' · '+theater[s.system].world+' · '+control(f.hold)]
  if(type==='raidOver')return relay?[number(relay)+' got away','They know where Concordia is · '+(f.alert>1?'expect bombers or capital ships':'expect another wave')]:
@@ -392,6 +432,8 @@ export function warCard(s,{type,relay}){
  if(type==='opWon'&&relay==='Ralatha pursuit')return ['Jump point found','The coordinates of K’tithrak Mang · Kilrathi sector headquarters']
  if(type==='opWon'&&hostile(s.system))return [relay+' · Success','The way to the starbase is open']
  if(type==='opLost'&&hostile(s.system))return ['Assault repelled','Starbase hull '+Math.ceil(s.war.base.armor/22.5)+'% · Concordia withdraws']
+ if(type==='opWon'&&relay==='Search and rescue')return ['Pilot recovered',(s.war.rescued===1?'First rescue':s.war.rescued+' rescued')+' · Back aboard Concordia']
+ if(type==='opLost'&&relay==='Search and rescue')return ['Beacon silent','Missing in action']
  if(type==='opWon')return [relay+' · Success',systemOf(s).name+' · '+control(f.hold)+' · '+f.hold+'%']
  if(type==='opLost')return [relay+' · Failed',systemOf(s).name+' · '+control(f.hold)+' · '+f.hold+'%']
  if(type==='offensive')return ['Kilrathi offensive',systems[relay].name+' under attack · '+composition(recordOf(front(s,relay).ops.find(o=>o.threat))[2])]

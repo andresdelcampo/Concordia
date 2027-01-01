@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import {fresh,advance,command,restore,step} from './sim.js'
 import {systems} from './systems.js'
 import {spawnRaid,warband} from './warband.js'
-import {theater,stardate,composition,opTitle,opOrder,opBrief,recordOf,recordAt,tide,road,verdict,achieved,settleFlight,runWar,watchWar,jumped,urgent,cast,raidPool,warCard,fronts,offensiveEvery,offensiveLasts,strikePoint,aces} from './war.js'
+import {theater,stardate,composition,opTitle,opOrder,opBrief,recordOf,recordAt,tide,road,verdict,achieved,settleFlight,runWar,watchWar,jumped,urgent,cast,raidPool,warCard,fronts,offensiveEvery,offensiveLasts,strikePoint,aces,castaway,adrift,lifeSupport} from './war.js'
+import {missionBeat,objective as line} from './mission-beats.js'
 
 const copy=w=>restore(JSON.stringify(w)),quiet=()=>{}
 const campaign=()=>{const w=fresh();command(w,'cv',{type:'fleet',value:true});return w}
@@ -150,3 +151,46 @@ assert.equal(theater.length,systems.length)
  assert.equal(road(s),null)
 }
 console.log('War fronts, offensives, aces, strikes, saves and replay passed')
+
+// A beacon waits in the first system Concordia jumps to. A Broadsword comes up
+// from the hold for the tractor beam, and goes back once the pilot is aboard.
+{
+ const w=campaign(),s=w.ships[0],craft=w.ships.slice(1)
+ const next=()=>{s.fleet.ports[1].identified=false;s.system=1;jumped(s);s.fleet.due=w.tick}
+ next()
+ const op=adrift(s)
+ assert.equal(op.until,w.tick+lifeSupport)
+ assert(recordOf(op)[2].every(id=>id<8))
+ assert(opOrder(s,op)&&opBrief(s,op)&&opTitle(op)==='Search and rescue')
+ const spoiled=JSON.parse(JSON.stringify(w));delete spoiled.ships[0].war.fronts[1].ops[0].until
+ assert.throws(()=>restore(JSON.stringify(spoiled)))
+ const seen=[],hold=s.war.fronts[1].hold;let reel=0,saved
+ for(let i=0;i<400&&!s.war.rescued;i++){
+  advance(w,1,1,e=>seen.push(e.type))
+  const r=s.routes?.find(r=>r.task==='rescue')
+  if(r){
+   assert(craft[r.team*2].type===4||craft[r.team*2+1].type===4)
+   assert(line(s,craft)||r.reason)
+   if(castaway(s))reel=Math.max(reel,castaway(s).reel)
+   if(r.scan>100&&!saved){saved=copy(w);assert.deepEqual(saved.ships[0].routes,s.routes)}
+  }
+ }
+ assert(saved&&reel>.7&&seen.includes('beacon')&&seen.includes('opWon'))
+ assert.equal(s.war.rescued,1)
+ assert(s.war.fronts[1].hold>hold)
+ // Saving a pilot is not the mission this system was waiting for.
+ assert.equal(s.war.visit.fought,false)
+ assert.equal(castaway(s),null)
+ advance(w,30)
+ assert(craft.every(a=>!a.stowed))
+ const before=w.tick;advance(saved,(before-saved.tick)/60)
+ assert.equal(saved.ships[0].war.rescued,1)
+ // No time left: the local cruiser takes it. Too late: the beacon is silent.
+ const late=campaign(),q=late.ships[0];q.system=1;jumped(q);q.fleet.due=0;q.war.opened=true
+ adrift(q).until=late.tick+3600;advance(late,2)
+ assert.equal(adrift(q),null);assert(!q.routes?.some(r=>r.task==='rescue'))
+ assert.equal(verdict({task:'rescue',cold:true}),'Too late')
+ // Every later jump leaves old beacons behind.
+ const old=campaign(),o=old.ships[0];o.system=1;jumped(o);o.system=2;jumped(o)
+ assert(!o.war.fronts[1].ops.some(x=>x.task==='rescue'))
+}

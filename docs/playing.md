@@ -48,6 +48,7 @@ Every system has a front, shown in percent on the campaign map. Deliveries, kill
 * **Scouts.** Raiders that get home report where Concordia is, and the next wave brings bombers or capital ships. Destroy them all and the Kilrathi have to send scouts again. A jump shakes them off.
 * **Offensives.** About every twelve minutes the Kilrathi attack another system. The map counts down the time left to get there. Ground that nobody defends is lost.
 * **Aces.** Rakti flies over Heaven's Gate, Kur against Ghorah Khar and Khasra in Tesla. An ace may eject the first time and come back.
+* **Search and rescue.** Some jumps end with a distress beacon, yellow on the radar. The pilot has eight minutes of life support and the Kilrathi are closing in. A Broadsword comes up from the hold, because only its rear turret carries a tractor beam, and it needs eight steady seconds to pull the pilot in. If Concordia cannot make it, the local cruiser takes the call.
 * **K'tithrak Mang.** When the sector stands at 66% or more, a flight shadows a Ralatha to its jump point and finds the Kilrathi headquarters. The starbase keeps its damage between waves, and Prince Thrakhath leads its defense.
 
 The stardate moves with every jump. Lines nobody has recorded yet appear as captions.
@@ -93,7 +94,7 @@ Heat seekers need the target's engines in front of them, image recognition missi
 
 ### Battle view
 
-Press **A** to follow the fighting yourself, and **S** for the next ship. Press **A** again to change the camera: chase, tactical, battle, nose and missile. **D** returns to the Director.
+Press **A** to follow the fighting yourself, and again for the next ship. Press **S** to change the camera: chase, tactical, battle, nose and missile. **D** returns to the Director.
 
 ### The big guns
 
