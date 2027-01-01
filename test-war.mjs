@@ -212,3 +212,25 @@ console.log('War fronts, offensives, aces, strikes, saves and replay passed')
  const g={ships:[{type:'strakha'},{type:'strakha'}],effects:[],kills:0}
  assert(cloaked(g));g.effects.push({});assert(!cloaked(g));assert(!cloaked(null))
 }
+
+// The same battle does not come round twice in a row, and systems without a
+// station get fighter sweeps. A trail lost at Nav 3 is taken up at Nav 3.
+{
+ const w=campaign(),s=w.ships[0],seen={};let sweeps=0
+ for(let i=0;i<40;i++){
+  s.war.due=w.tick;for(const f of s.war.fronts){f.threat=null;f.ops=[]}
+  runWar(s,w.tick,(type,id,target)=>{
+   if(type!=='offensive')return
+   const op=s.war.fronts[target].ops[0],ship={...s,system:target}
+   assert.notEqual(op.record,seen[target]);seen[target]=op.record
+   assert(opOrder(ship,op)&&opBrief(ship,op)&&strikePoint(ship,op).every(Number.isFinite))
+   assert.equal(!!op.sweep,op.task==='defend'&&!systems[target].station)
+   if(op.sweep){sweeps++;assert.equal(opTitle(op),'Fighter sweep')}
+  })
+  copy(w)
+ }
+ assert(sweeps)
+ s.war.fronts[0].ops=[{task:'survey',road:true,tries:0}]
+ settleFlight(s,{system:0,assignment:'survey',reason:'Combat damage',leg:2},w.tick,quiet)
+ assert.equal(s.war.fronts[0].ops[0].reached,2)
+}

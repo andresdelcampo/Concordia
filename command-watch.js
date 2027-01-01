@@ -28,15 +28,23 @@ export function commission(s,craft,tick){
 }
 // said: what goes on air when it differs from the logged text.
 // voice: the part of it that has a recording. Empty for a caption alone.
+// A line said often comes in several versions, chosen by the clock.
+const pickLine=(lines,tick)=>lines[Math.floor(tick/60)%lines.length]
+const clearSky=['Scopes are clear. Well flown, all of you.','That is the last of them. Good shooting.','Raid broken. Form up and come home.','Nothing left out there but wreckage. Nicely done.','All contacts destroyed. Concordia is safe for now.']
+const bruised=['They took a beating, but the target is gone and everyone is home.','Target destroyed. Sparks will want a word about those fighters.','Mission done. Get those fighters down to Sparks.']
+const standing=['The starbase is still there. Next wave, man your fighters.','We hurt it. Rearm, and go back in.','Not enough torpedoes got through. We try again.']
 export function note(s,tick,role,text,by,channel='Bridge',said,voice){
  const b=s.command,o=b.staff[role]
  const last=b.log.findLast(e=>e.air!=null)
  const start=Math.max(tick,(last?.air??-300)+300)
- const repeated=b.log.some(e=>e.text===text&&tick-e.tick<7200)
- const air=role==='deck'||repeated||start>tick+600?null:start
+ // Iqbal's reactor routine wears out sooner than an order does.
+ const fresh=role==='engineering'?36000:7200
+ const repeated=b.log.some(e=>e.text===text&&e.air!=null&&tick-e.tick<fresh)
+ // A null voice keeps a line to the log.
+ const air=role==='deck'||voice===null||repeated||start>tick+600?null:start
  const e={id:++b.serial,tick,role,by:by??o.by,text,channel,air}
  if(said!==undefined)e.said=said
- if(voice!==undefined)e.voice=voice
+ if(voice!=null)e.voice=voice
  b.log.push(e);if(b.log.length>96)b.log.shift()
  o.history.push(e);if(o.history.length>12)o.history.shift()
 }
@@ -158,10 +166,13 @@ export function distress(s,tick){
 export function crewFlight(s,craft,teams,tick,task){
  const choice=plan(s,craft,teams,tick,task)
  if(!choice)return null
+ let told=false
  choice.flight.forEach((a,i)=>{
   const p=choice.pilots[i]
   if(a.pilot===p)return
-  note(s,tick,'flight',a.pilot.callsign+' needs rest. '+p.callsign+' takes the seat.')
+  // One relief on the air is enough; the other goes in the log.
+  note(s,tick,'flight',a.pilot.callsign+' needs rest. '+p.callsign+' takes the seat.',undefined,undefined,undefined,told?null:undefined)
+  told=true
   relieve(s,a,p,tick)
  })
  return choice
@@ -231,6 +242,11 @@ export function observe(s,craft,tick,type,id){
  if(type==='breach')note(s,tick,'engineering','Shield breach. Reactor at thermal limit.')
  if(type==='impact')note(s,tick,'engineering','Debris impact. Shields at '+Math.round(s.reactor.shields/10)*10+' percent.')
  if(type==='mayday')note(s,tick,'communications','Priority lane reserved for '+a.pilot.callsign+'. Sparks, stand by.')
+ if(type==='battleOver')note(s,tick,'flight',pickLine(clearSky,tick),undefined,undefined,undefined,'')
+ if(type==='flypast'&&a){
+  note(s,tick,'flight','Concordia, requesting a flyby.',a.pilot.callsign,'Flight',undefined,'')
+  note(s,tick,'executive','Approved. You have earned it.',undefined,undefined,undefined,'')
+ }
  if(type==='holding')note(s,tick,'helm','Holding station at the assigned nav point.')
  if(type==='transfer')note(s,tick,'deck',s.ops.move.frame.id+' withdrawn for '+s.ops.incident.component.toLowerCase()+' service.')
  if(type==='restored')note(s,tick,'deck',tail(a)+' passed power checks. '+a.pilot.callsign+' cleared for duty.')
@@ -251,7 +267,8 @@ export function observe(s,craft,tick,type,id){
    note(s,tick,'flight',lines[i],crew[i].callsign,'Flight')
    if(r.reason==='Complete')note(s,tick,'flight',crew[i].callsign+', that makes '+crew[i].duty.bonds[crew[1-i].callsign]+' together. See you on the Observation Deck.',crew[1-i].callsign,'Flight')
   }
-  if(r.sunk&&r.sunk===r.prizes&&r.task==='strike')note(s,tick,'flight','They took a beating, but the target is gone and everyone is home.',undefined,undefined,undefined,'')
+  if(r.sunk&&r.sunk===r.prizes&&r.task==='strike')note(s,tick,'flight',pickLine(bruised,tick),undefined,undefined,undefined,'')
+  else if(r.reason==='Starbase holds')note(s,tick,'flight',pickLine(standing,tick),undefined,undefined,undefined,'')
   else if(r.reason!=='Complete'&&r.task==='rescue')note(s,tick,'flight',r.cold?'We were too late.':'They had to turn back. That beacon is still out there.',undefined,undefined,undefined,'')
   else if(r.reason!=='Complete')note(s,tick,'flight',r.reason+'. '+(s.fleet?.active?'I’ll detail a rested crew for another run.':'Flight stood down.'))
  }

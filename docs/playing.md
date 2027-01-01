@@ -45,9 +45,10 @@ Tolwyn sends Concordia first to systems under attack, then to those with the few
 Every system has a front, shown in percent on the campaign map. Deliveries, kills and finished operations raise it. Lost transports, failed operations and raiders that escape lower it.
 
 * **Operations.** Once the supplies are in, the flight group gets the system's decisive mission, taken from the matching WC2 series: a strike on a Fralthra, Ralatha or Kamekh, an intercept of troop transports, or the defense of a station. Concordia closes to about two kilometres, a pair engages the fighters, and Broadswords follow with torpedoes. Phase shields stop fighter guns, so a cruiser or destroyer only falls to torpedoes or Concordia's Phase-Transit Cannon. Two failed attempts lose the operation.
+* **Fighter sweeps.** In systems without a station, some attacks are fighters alone holding a nav point. The same battle never comes twice in a row in one system.
 * **Scouts.** Raiders that get home report where Concordia is, and the next wave brings bombers or capital ships. Destroy them all and the Kilrathi have to send scouts again. A jump shakes them off.
 * **Offensives.** About every twelve minutes the Kilrathi attack another system. The map counts down the time left to get there. Ground that nobody defends is lost.
-* **Aces.** Rakti flies over Heaven's Gate, Kur against Ghorah Khar and Khasra in Tesla. An ace may eject the first time and come back.
+* **Aces.** Rakti flies over Heaven's Gate, Kur against Ghorah Khar and Khasra in Tesla. An ace may eject the first time and come back, but not within the next twelve minutes.
 * **Losing ground.** If the sector falls below 30%, the Kilrathi come for Concordia with bombers and capital ships in every system, until it is back at 40%.
 * **Search and rescue.** Some jumps end with a distress beacon, yellow on the radar. The pilot has eight minutes of life support and the Kilrathi are closing in. A Broadsword comes up from the hold, because only its rear turret carries a tractor beam, and it needs eight steady seconds to pull the pilot in. If Concordia cannot make it, the local cruiser takes the call.
 * **K'tithrak Mang.** When the sector stands at 66% or more, a flight shadows a Ralatha to its jump point and finds the Kilrathi headquarters. The starbase keeps its damage between waves, and Prince Thrakhath leads its defense.
@@ -92,6 +93,8 @@ Press **Z** to fly a fighter that is out on patrol. Your wingman stays with you,
 | **Z** or **Esc** | Hand the fighter back to its pilot |
 
 Heat seekers need the target's engines in front of them, image recognition missiles need a lock, and a chaff pod can draw either away. Torpedoes need a steady aim before they will leave the rail, and nothing else from a fighter gets through a cruiser's phase shields.
+
+The two Kilrathi closest to you come after you, and the other flights leave them to you and your wingman. Four white ticks around the sight mean your rounds are hitting. The sight steadies a little near the lead cross, so small corrections are enough. An amber warning tells you when somebody is on your tail and which way to turn. In the outside view a round radar shows what is ahead in the middle and what is behind along the rim. When the sky is clear you get your score and your hit rate. If you are beaten, the pilot takes the fighter home, and **Z** puts you in another one.
 
 ### Battle view
 

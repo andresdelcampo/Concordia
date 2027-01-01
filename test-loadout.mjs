@@ -192,6 +192,8 @@ for(const value of Object.keys(expected)){
  order(w,'recover')
  for(let k=0;k<60*240&&(ops(w).incident||craft.some(a=>a.mode!=='bay'||a.turnaround));k++)step(w)
  advance(w,10)
+ // A strike that has just left the deck comes home first.
+ for(let k=0;k<60*240&&(w.ships[0].strike||craft.some(a=>a.mode!=='bay'||a.turnaround||a.stowed));k++)step(w)
  assert(order(w,'loadout',value==='standard'?'strike':'standard'));inventory(w)
 }
 

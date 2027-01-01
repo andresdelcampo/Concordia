@@ -1,0 +1,292 @@
+[
+ {
+  "who": "Angel",
+  "text": "fighter sweep.",
+  "say": "fighter sweep."
+ },
+ {
+  "who": "Angel",
+  "text": "starbase assault.",
+  "say": "starbase assault."
+ },
+ {
+  "who": "Angel",
+  "text": "Ralatha strike.",
+  "say": "Ralatha strike."
+ },
+ {
+  "who": "Angel",
+  "text": "Kamekh strike.",
+  "say": "Kamekh strike."
+ },
+ {
+  "who": "Angel",
+  "text": "Fralthra strike.",
+  "say": "Fralthra strike."
+ },
+ {
+  "who": "Angel",
+  "text": "transport intercept.",
+  "say": "transport intercept."
+ },
+ {
+  "who": "Angel",
+  "text": "station defense.",
+  "say": "station defense."
+ },
+ {
+  "who": "Angel",
+  "text": "jump trace patrol.",
+  "say": "jump trace patrol."
+ },
+ {
+  "who": "Angel",
+  "text": "search and rescue.",
+  "say": "search and rescue."
+ },
+ {
+  "who": "Angel",
+  "text": "Ralatha pursuit.",
+  "say": "Ralatha pursuit."
+ },
+ {
+  "who": "Angel",
+  "text": "Target destroyed. Sparks will want a word about those fighters.",
+  "say": "Target destroyed. Sparks will want a word about those fighters."
+ },
+ {
+  "who": "Angel",
+  "text": "All contacts destroyed. Concordia is safe for now.",
+  "say": "All contacts destroyed. Concordia is safe for now."
+ },
+ {
+  "who": "Angel",
+  "text": "Raid broken. Form up and come home.",
+  "say": "Raid broken. Form up and come home."
+ },
+ {
+  "who": "Angel",
+  "text": "Nothing left out there but wreckage. Nicely done.",
+  "say": "Nothing left out there but wreckage. Nicely done."
+ },
+ {
+  "who": "Angel",
+  "text": "Scopes are clear. Well flown, all of you.",
+  "say": "Scopes are clear. Well flown, all of you."
+ },
+ {
+  "who": "Angel",
+  "text": "That is the last of them. Good shooting.",
+  "say": "That is the last of them. Good shooting."
+ },
+ {
+  "who": "Angel",
+  "text": "Mission done. Get those fighters down to Sparks.",
+  "say": "Mission done. Get those fighters down to Sparks."
+ },
+ {
+  "who": "Angel",
+  "text": "They took a beating, but the target is gone and everyone is home.",
+  "say": "They took a beating, but the target is gone and everyone is home."
+ },
+ {
+  "who": "Angel",
+  "text": "Kilrathi fighters hold Nav 1.",
+  "say": "Kilrathi fighters hold Nav One."
+ },
+ {
+  "who": "Angel",
+  "text": "Kilrathi fighters hold Nav 2.",
+  "say": "Kilrathi fighters hold Nav Two."
+ },
+ {
+  "who": "Angel",
+  "text": "Kilrathi fighters hold Nav 3.",
+  "say": "Kilrathi fighters hold Nav Three."
+ },
+ {
+  "who": "Angel",
+  "text": "No capital ships with them. Go and take it back.",
+  "say": "No capital ships with them. Go and take it back."
+ },
+ {
+  "who": "Angel",
+  "text": "Guns will not touch a Ralatha’s phase shields.",
+  "say": "Guns will not touch a Ralatha’s phase shields."
+ },
+ {
+  "who": "Angel",
+  "text": "Guns will not touch a Fralthra’s phase shields.",
+  "say": "Guns will not touch a Fralthra’s phase shields."
+ },
+ {
+  "who": "Angel",
+  "text": "Find it, clear the fighters and let the Broadswords through.",
+  "say": "Find it, clear the fighters and let the Broadswords through."
+ },
+ {
+  "who": "Angel",
+  "text": "A Kamekh leads the task force at Nav 1.",
+  "say": "A Kamekh leads the task force at Nav One."
+ },
+ {
+  "who": "Angel",
+  "text": "A Kamekh leads the task force at Nav 2.",
+  "say": "A Kamekh leads the task force at Nav Two."
+ },
+ {
+  "who": "Angel",
+  "text": "A Kamekh leads the task force at Nav 3.",
+  "say": "A Kamekh leads the task force at Nav Three."
+ },
+ {
+  "who": "Angel",
+  "text": "Find it, clear its fighters and hold them off the Broadswords.",
+  "say": "Find it, clear its fighters and hold them off the Broadswords."
+ },
+ {
+  "who": "Angel",
+  "text": "That is Kur Human-Killer.",
+  "say": "That is Kur Human-Killer."
+ },
+ {
+  "who": "Angel",
+  "text": "That is Rakti Blooddrinker.",
+  "say": "That is Rakti Blooddrinker."
+ },
+ {
+  "who": "Angel",
+  "text": "That is Khasra Redclaw.",
+  "say": "That is Khasra Redclaw."
+ },
+ {
+  "who": "Angel",
+  "text": "That is Prince Thrakhath.",
+  "say": "That is Prince Thrakhath."
+ },
+ {
+  "who": "Angel",
+  "text": "Nobody takes him alone.",
+  "say": "Nobody takes him alone."
+ },
+ {
+  "who": "Angel",
+  "text": "Kur Human-Killer survived.",
+  "say": "Kur Human-Killer survived."
+ },
+ {
+  "who": "Angel",
+  "text": "Rakti Blooddrinker survived.",
+  "say": "Rakti Blooddrinker survived."
+ },
+ {
+  "who": "Angel",
+  "text": "Khasra Redclaw survived.",
+  "say": "Khasra Redclaw survived."
+ },
+ {
+  "who": "Angel",
+  "text": "Prince Thrakhath survived.",
+  "say": "Prince Thrakhath survived."
+ },
+ {
+  "who": "Angel",
+  "text": "Finish it this time.",
+  "say": "Finish it this time."
+ },
+ {
+  "who": "Angel",
+  "text": "The starbase is still there. Next wave, man your fighters.",
+  "say": "The starbase is still there. Next wave, man your fighters."
+ },
+ {
+  "who": "Angel",
+  "text": "We hurt it. Rearm, and go back in.",
+  "say": "We hurt it. Rearm, and go back in."
+ },
+ {
+  "who": "Angel",
+  "text": "Not enough torpedoes got through. We try again.",
+  "say": "Not enough torpedoes got through. We try again."
+ },
+ {
+  "who": "Angel",
+  "text": "This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase.",
+  "say": "This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase."
+ },
+ {
+  "who": "Angel",
+  "text": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.",
+  "say": "Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them."
+ },
+ {
+  "who": "Angel",
+  "text": "A strike fleet passed through here. Sweep the nav points and find its jump traces.",
+  "say": "A strike fleet passed through here. Sweep the nav points and find its jump traces."
+ },
+ {
+  "who": "Angel",
+  "text": "A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.",
+  "say": "A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates."
+ },
+ {
+  "who": "Angel",
+  "text": "We have a distress beacon at Nav 1.",
+  "say": "We have a distress beacon at Nav One."
+ },
+ {
+  "who": "Angel",
+  "text": "We have a distress beacon at Nav 2.",
+  "say": "We have a distress beacon at Nav Two."
+ },
+ {
+  "who": "Angel",
+  "text": "We have a distress beacon at Nav 3.",
+  "say": "We have a distress beacon at Nav Three."
+ },
+ {
+  "who": "Angel",
+  "text": "The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.",
+  "say": "The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam."
+ },
+ {
+  "who": "Angel",
+  "text": "We were too late.",
+  "say": "We were too late."
+ },
+ {
+  "who": "Angel",
+  "text": "They had to turn back. That beacon is still out there.",
+  "say": "They had to turn back. That beacon is still out there."
+ },
+ {
+  "who": "Angel",
+  "text": "Olympus Station is under attack.",
+  "say": "Olympus Station is under attack."
+ },
+ {
+  "who": "Angel",
+  "text": "Pembroke Station is under attack.",
+  "say": "Pembroke Station is under attack."
+ },
+ {
+  "who": "Angel",
+  "text": "Caernarvon Station is under attack.",
+  "say": "Caernarvon Station is under attack."
+ },
+ {
+  "who": "Angel",
+  "text": "If they win the space around it, the Grikath come next.",
+  "say": "If they win the space around it, the Grikath come next."
+ },
+ {
+  "who": "Angel",
+  "text": "Target escaped.",
+  "say": "Target escaped."
+ },
+ {
+  "who": "Angel",
+  "text": "Driven off.",
+  "say": "Driven off."
+ }
+]

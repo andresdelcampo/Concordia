@@ -28,14 +28,15 @@ export function fleetBoard(c,s,craft,world,panel,button){
  const lines=fronts(s,world.tick),red='#ff7d68'
  systems.forEach((sys,i)=>{
   if(!charted(s,i))return
-  const [x,y]=point(i),here=s.system===i,{hold,threat,control}=lines[i],col=threat||hold<30?red:hold<55?gold:mint
+  const [x,y]=point(i),here=s.system===i,{threat,control}=lines[i],hold=sys.hostile&&s.war.won?100:lines[i].hold,col=threat||hold<30?red:hold<55?gold:mint
   c.fillStyle=col;c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
   if(here){c.strokeStyle=gold;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()}
   if(threat&&world.tick%60<36){c.strokeStyle=red;c.lineWidth=2;c.strokeRect(x-13,y-13,26,26);c.lineWidth=1}
-  const left=i===2?x+16:x>295?x-125:x+16
-  text(left,y-8,sys.name,16,col,114)
-  c.fillStyle='#5d2620';c.fillRect(left,y-2,100,5);c.fillStyle=col;c.fillRect(left,y-2,hold,5)
-  text(left,y+18,control,12,threat?red:dim,114)
+  // Headquarters is named below its marker, clear of Gwynedd's label.
+  const left=sys.hostile?x-78:i===2?x+16:x>295?x-125:x+16,v=sys.hostile?y+28:y
+  text(left,v-8,sys.name,16,col,114)
+  c.fillStyle='#5d2620';c.fillRect(left,v-2,100,5);c.fillStyle=col;c.fillRect(left,v-2,hold,5)
+  text(left,v+18,control,12,threat?red:dim,114)
  })
  text(20,365,'SECTOR '+tide(s)+'%',17,tide(s)<45?red:mint)
  text(160,365,'FLIGHTS '+(f?.completed??0),17,mint)

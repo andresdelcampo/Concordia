@@ -1,7 +1,7 @@
 import {jumpTime,jumpAt} from './traffic.js'
 import {detection} from './reactor.js'
 import {encounters,specs} from './wc2-data.js'
-import {cloaked,cast,raidPool,recordAt,starbase,stealthRecord} from './war.js'
+import {cloaked,cast,rosterOf,raidPool,recordAt,starbase,stealthRecord} from './war.js'
 // Lengths from the Wing Commander II playguide, at Concordia's scale: 855 m is
 // 434 units. A fighter's length runs nose to tail, not across the wings.
 const scale=434/855
@@ -93,8 +93,7 @@ export function withBomberCover(s,group){
 export function missionGroup(s,r){
  const escort=r.task==='supply'
  if(r.nav!=null){
-  // The prince leads the first wave himself. He does not wait for the others.
-  const [mission,nav,all]=recordAt(r.record),ids=s.war.pilots.thrakhath?.downs?all.filter(id=>byId[id]!=='bloodfang'):all
+  const [mission,nav]=recordAt(r.record),ids=rosterOf(s,r)
   const group=cast(s,formation(s,0,mission,nav,ids))
   for(const a of group.ships)a.local=true
   return group

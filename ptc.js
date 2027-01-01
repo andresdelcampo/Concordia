@@ -60,7 +60,7 @@ export const charged=s=>s.ptc?.phase==='charge'?Math.min(1,s.ptc.charge/charge):
 // Without orders, the officers keep the cannon for the moment when nothing else
 // is left: no bombers on the way and the shields going.
 export function lastResort(s,tick){
- if(s.ptc?.phase==='charge'||s.strike||tick%120||!s.fleet?.active)return false
+ if(s.ptc?.phase==='charge'||s.strike||tick%120)return false
  return s.reactor.shields<45&&!hold(s,tick)
 }
 // A saved cannon that makes no sense is simply cold.

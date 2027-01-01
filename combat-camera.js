@@ -122,14 +122,18 @@ function wideShot(a,b,f,t,aspect,shot){
 // One continuous shot of a ship's last stand: travel with it at a steady
 // bearing while it twists and turns, with its pursuer beyond it, and stay
 // through the last hit, the fire and the explosion.
+// Level, from underneath with a wide lens, or from above with a long one:
+// bearing drift, height, distance and lens, in turn.
+const stands=[[5,.24,1,44],[7,-.3,.8,56],[-4,.62,1.5,31]]
 function lastShot(f,b,blast,ace,t,aspect,shot){
  const age=(t-f.since)/60,after=blast?(blast.duration-blast.life)/60:0
  const drift=blast?.drift?new Vector3().fromArray(blast.drift):new Vector3()
  const v=new Vector3(b.vx??0,b.vy??0,b.vz??0)
  const c=blast?new Vector3().fromArray(blast.to).addScaledVector(drift,after):point(b)
- const h=(f.h+f.side*5*age)*Math.PI/180
- const size=(long(b)*3.1+15)*Math.max(1,1.3/aspect)*(1.25-.25*MathUtils.smoothstep(age,0,2.2)+.75*(1-Math.exp(-after*1.6)))
- const eye=c.clone().add(new Vector3(Math.sin(h),.24,-Math.cos(h)).multiplyScalar(size))
+ const [drifts,height,reach,fov]=stands[(f.n??0)%3]
+ const h=(f.h+f.side*drifts*age)*Math.PI/180
+ const size=reach*(long(b)*3.1+15)*Math.max(1,1.3/aspect)*(1.25-.25*MathUtils.smoothstep(age,0,2.2)+.75*(1-Math.exp(-after*1.6)))
+ const eye=c.clone().add(new Vector3(Math.sin(h),height,-Math.cos(h)).multiplyScalar(size))
  // The wreck brakes as it breaks up. Let the lens run on a little.
  if(blast)eye.addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
  const look=c.clone()
@@ -138,7 +142,7 @@ function lastShot(f,b,blast,ace,t,aspect,shot){
   const to=point(ace).sub(eye).normalize(),out=c.clone().sub(eye).normalize()
   look.addScaledVector(to.clone().sub(out),size*.26*hold*MathUtils.smoothstep(to.dot(out),-.2,.5))
  }
- shot(eye,look,44)
+ shot(eye,look,fov)
 }
 // Alongside a dying ship until it goes up, then ease away on its old course.
 export function doomShot(b,blast,t,side,aspect,shot){
@@ -447,8 +451,6 @@ export function combatShot(s,craft,aspect,raw){
  if(ride)return ride
  const missile=missileShot(m,groups,craft,t,aspect,shot)
  if(missile){missile.escort=titleOf(s,missile.group)+'  ·  '+missile.escort;delete missile.group;return missile}
- const guns=gunneryShot(s,groups,t,shot)
- if(guns)return guns
  for(const group of [s.skirmish,s.raid]){
   const fire=group?.turretShot
   if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue
@@ -458,6 +460,10 @@ export function combatShot(s,craft,aspect,raw){
   frame(gunner,target,gunner.length??7,fire.mount==='port'?-1:1,aspect,shot)
   const name=fire.hostile?'Grikath':'Broadsword'
   return {combat:true,turret:true,focus:pilot.i,escort:name+' '+fire.mount+' turret  ·  Defensive fire'}
+ }
+ if(!groups.some(g=>g.duel)){
+  const guns=gunneryShot(s,groups,t,shot)
+  if(guns)return guns
  }
  if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
   const defense=grikathShot(s,craft,s.raid,aspect,shot)
@@ -513,8 +519,8 @@ export function combatShot(s,craft,aspect,raw){
   }
   // The wing comes in as one formation: look back at all of it from ahead of
   // the leader, then join your own flight on its way to meet it.
-  const wing=live.filter(a=>!a.capital&&a.type!=='grikath'&&a.doom==null)
-  const leader=wing[0]
+  const fighters=live.filter(a=>!a.capital&&a.type!=='grikath'&&a.doom==null),leader=fighters[0]
+  const wing=fighters.filter(a=>distance(a,leader)<320)
   if((group.split==null||t-group.split<66)&&leader&&wing.length>1&&!(group.spawnTick!=null&&live.some(a=>a.capital)&&age<1.6)&&distance(leader,s)<2600){
    const met=pilot&&distance(pilot,leader)<1500
    // Keep the shot that was running when the wing breaks up.

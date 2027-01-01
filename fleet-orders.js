@@ -3,7 +3,7 @@ export {fatigue} from './careers.js'
 import {systems,systemOf,aboard} from './systems.js'
 import {traffic,newPorts,convoyStage,planJumpNav,jumpRoute,jumpTime} from './traffic.js'
 import {navTeams,outbound} from './missions.js'
-import {road,recordAt,opBrief,currentOp,opTitle,opOrder,settleFlight,achieved,strikePoint,urgent,muster,voiced,stageRaid,adrift,relayRescue} from './war.js'
+import {road,recordAt,opBrief,currentOp,opTitle,opOrder,settleFlight,achieved,strikePoint,urgent,muster,voiced,stageRaid,adrift,relayRescue,atStation} from './war.js'
 import {pair,names} from './patrol.js'
 import {bombersReady,borrowBomber} from './strike.js'
 
@@ -142,9 +142,9 @@ function watchConvoy(s,tick,emit){
 // Concordia closes to where her Broadswords can reach the target, and holds.
 const standoff=1900,patience=240*60
 function closeIn(s,op,send){
- const [x,z]=op.task==='defend'?strikePoint(s,op):systemOf(s).nav[op.nav]
- const nav=op.task==='defend'?0:op.nav
- const d=op.task==='defend'?Math.hypot(s.x-systemOf(s).nav[0][0],s.z-systemOf(s).nav[0][1]):Math.hypot(s.x-x,s.z-z)
+ const [x,z]=atStation(s,op)?strikePoint(s,op):systemOf(s).nav[op.nav]
+ const nav=atStation(s,op)?0:op.nav
+ const d=atStation(s,op)?Math.hypot(s.x-systemOf(s).nav[0][0],s.z-systemOf(s).nav[0][1]):Math.hypot(s.x-x,s.z-z)
  if(d>standoff){
   if(s.target!==nav)send({type:'navigate',value:nav})
   return false
@@ -169,13 +169,10 @@ export function runFleet(w,s,craft,send,emit){
  // Tell the captain what the war is about before the first order.
  if(f.active&&!s.jump&&!s.war.opened){
   s.war.opened=true
-  // A campaign already under way needs no introduction.
-  if(!f.completed){
   f.due=Math.max(f.due,tick+600)
   voiced(s,tick,'fleet','The Kilrathi want Enigma, Concordia. Win it back, one system at a time.','',undefined,'14th Fleet')
   voiced(s,tick,'executive','Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters.')
   emit('campaign',s.id)
-  }
  }
  const sos=s.jump?null:adrift(s)
  if(f.active&&sos&&!sos.heard&&tick>=f.due-300){
@@ -234,14 +231,16 @@ export function runFleet(w,s,craft,send,emit){
  Object.assign(flight,{assignment,crew:pair(craft,team).map(a=>a.pilot.id),
   title:op?opTitle(op):{identify:'Contact check',supply:'Convoy escort',survey:'Sector survey'}[assignment]})
  if(op)flight.op=true
+ if(op?.reached)flight.leg=op.reached
+ if(op?.sweep)flight.sweep=true
  if(op?.nav!=null)Object.assign(flight,{nav:op.nav,record:op.record})
  if(assignment!=='survey')flight.task=assignment
  if(assignment==='supply')flight.jumpNav=planJumpNav(s)
  const preferred=pilots.find(p=>p.career.preference===assignment)
  const reason=teams.length<3?'Other aircraft unavailable.':preferred?preferred.callsign+' prefers this assignment.':'Both cleared for duty.'
  // The preference stays in the log; spoken aloud it sounds silly.
- const call=flight.pilots.join(' and ')+', '+(op?flight.title:flight.title.toLowerCase())+'.'
- note(s,tick,'flight',call+' '+reason,undefined,undefined,preferred&&teams.length>=3?call:undefined,op?'':undefined)
+ const call=flight.pilots.join(' and ')+', '+(/^(Fral|Kam|Ral)/.test(flight.title)?flight.title:flight.title.toLowerCase())+'.'
+ note(s,tick,'flight',call+' '+reason,undefined,undefined,preferred||teams.length<3?call:undefined,op?'':undefined)
  if(op&&op.task!=='survey'&&!op.tries)voiced(s,tick,'flight',opBrief(s,op))
  log(s,tick,'Tolwyn',directive(s))
  log(s,tick,'Angel',names[team]+' assigned · '+flight.pilots.join(' + '))

@@ -70,6 +70,14 @@ export function flyManual(a,s,dt,field){
  // With the stick at rest the wings come level by themselves.
  const idle=!k.roll&&Math.hypot(k.yaw,k.pitch)<.12&&Math.abs(a.pitch)<60
  if(idle)want[2]=clamp(-(a.bank??0)*1.1,-45,45)
+ // Close to the firing line the nose settles on it, unless you pull away.
+ const aim=targetOf(s)?.b
+ if(aim&&!aim.capital&&!burning&&range(a,aim)<520){
+  const p=leadPoint(a,aim),v=[p[0]-a.x,p[1]-a.y,p[2]-a.z],{ahead,right,up}=axes(a)
+  const on=q=>q[0]*v[0]+q[1]*v[1]+q[2]*v[2],f=on(ahead)
+  const off=[Math.atan2(on(right),f)/rad,Math.atan2(on(up),f)/rad],miss=Math.hypot(...off)
+  if(f>0&&miss<5)for(const j of [0,1])want[j]=want[j]*(.55+.09*miss)+clamp(off[j]*3.2,-11,11)*(1-.6*Math.min(1,Math.abs(want[j])/limit))
+ }
  k.w=k.w.map((v,i)=>{const n=v+(want[i]-v)*soft;return Math.abs(n)<1e-6?0:n})
  rotate(a,k.w[0]*dt,k.w[1]*dt,k.w[2]*dt)
  const n=nose(a)
@@ -85,6 +93,12 @@ export function flyManual(a,s,dt,field){
  delete a.rolled
 }
 
+export const scoreOf=k=>(k.kills===1?'1 kill':(k.kills||'No')+' kills')+(k.rounds?'  ·  '+Math.min(100,Math.round(100*(k.hits??0)/k.rounds))+'% of volleys on target':'')
+// Whoever is behind you with guns to bear.
+export function tailing(s,a){
+ return contactsOf(s,a).filter(({b})=>!b.capital&&b.prey===a.i&&range(a,b)<520&&situation(b,a).facing>.8&&situation(a,b).facing<.1)
+  .sort((p,q)=>range(a,p.b)-range(a,q.b))[0]?.b??null
+}
 const groups=s=>[['skirmish',s.skirmish],['raid',s.raid],['range',s.range]].filter(([,g])=>g&&!g.done&&g.system===s.system)
 const shown=a=>fit(a)&&!a.jump
 export function contactsOf(s,a){
@@ -118,6 +132,7 @@ export function runStick(s,craft,emit){
  if(s.range&&(!k||s.range.system!==s.system)&&!s.range.effects.length)delete s.range
  if(!k)return
  if(!free(a)||s.jump||a.mission!=='patrol'||!['bay','launch','patrol'].includes(a.mode)){
+  emit('stickScore',a?.id,scoreOf(k))
   releaseStick(s,a)
   emit('stickLost',a?.id,a?.battle?.disabled?'damage':a?.fault?'fault':'recall')
   return
@@ -132,6 +147,12 @@ export function runStick(s,craft,emit){
  if(aim&&range(a,aim.b)<1100){
   if(s.raid?.spawnTick!=null&&s.raid===aim.g)s.raid.spawnTick++
   if(s.skirmish===aim.g&&aim.g.leaving==null)aim.g.start++
+ }
+ // The sky is clear again: what did it come to?
+ if(aim&&range(a,aim.b)<1000&&!k.engaged)k.engaged=t
+ else if(k.engaged&&!near.some(c=>range(a,c.b)<2600)){
+  emit('stickClear',a.id,scoreOf(k))
+  delete k.engaged
  }
  const open=loads(a,state)
  if(!open.includes(k.weapon))k.weapon=open[0]??null
@@ -159,8 +180,9 @@ export function runStick(s,craft,emit){
    }
    const from=[a.x,a.y,a.z].map((c,i)=>c+n[i]*2.2+own[i]/60),list=spec.guns,spread=Math.max(1,...list.map(([,x])=>Math.abs(x)))
    group.effects.push({born:t,free:true,by:a.i,enemy:false,from,to:from.map((c,i)=>c+(way[i]*boltSpeed+own[i])*.8),
-    life:48,duration:48,damage:16,h:a.h,bank:Math.round(a.bank??0),
+    life:48,duration:48,damage:16,h:a.h,bank:Math.round(a.bank??0)||0,
     mounts:list.map(([gun,x])=>[gun,x/spread*2.16])})
+   k.rounds=(k.rounds??0)+1
    state.charge=charge-9;state.fired=t;state.cool=t+15
   }
  }

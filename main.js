@@ -127,14 +127,22 @@ function updateBeat(now){
  $('beat').hidden=!beatShown
  $('beat').classList.toggle('fade',!!beatShown&&now>beatUntil-500)
 }
-let killTick=-1
+let killTick=-1,lastScore=''
 function onEvent(event){
  const {type,id,relay}=event
  const fly=s.stick?'':' · Z to fly'
+ if(type==='stickClear'){sight.note('Skies clear  ·  '+relay+'  ·  L takes you home',7);return}
+ if(type==='stickScore'){lastScore=relay;return}
  if(type==='stickLost'){
-  if(view===0&&(mode===13||mode===7))setMode(6)
+  // Stay with the fighter as the pilot nurses it home.
+  if(view===0&&(mode===13||mode===7)){
+   const a=craft.find(a=>a.id===id)
+   if(a?.mode==='patrol'){battle.setStyle(0);battle.watch('f'+a.i);setMode(13)}else setMode(6)
+  }
+  if(relay==='damage')showBeat('Out of the fight',lastScore+'  ·  Z for another fighter')
   return announce(craft.find(a=>a.id===id)?.pilot.callsign+' / '+({damage:'Too badly hit · the pilot takes her home',fault:'Thrust failure · the pilot takes her home',recall:'Recalled · the pilot has the stick'})[relay])
  }
+ if(type==='kill'&&s.stick&&craft[s.stick.i]?.id===id)sight.note(relay.replace('Kilrathi ','')+' destroyed',3.2)
  if(type==='kill'){
   const ace=craft.find(a=>a.id===id)
   killTick=event.tick
@@ -198,7 +206,7 @@ function onEvent(event){
  const a=craft.find(f=>f.id===id)
  if(type==='debrief')return announce('Angel / '+routeLabel(s.debrief))
  if(a&&type==='reserveFuel')return announce(a.pilot.callsign+' / Fuel reserve, returning')
- if(a&&type==='navOutbound')return announce(a.pilot.callsign+' / Flight formed, proceeding to Nav 1')
+ if(a&&type==='navOutbound')return announce(a.pilot.callsign+' / Flight formed, proceeding to Nav '+((relay??0)+1))
  if(a&&type==='navArrival')return announce(a.pilot.callsign+' / Surveying Nav '+(relay+1))
  if(a&&type==='navClear')return announce(a.pilot.callsign+' / Nav '+(relay+1)+' clear · '+(relay===2?'Returning to Concordia':'Proceeding to Nav '+(relay+2)))
  if(type==='onStation'&&a)return announce(names[pairOf(a)]+'  /  On station')
@@ -230,7 +238,7 @@ function listen(){
  $('signal').firstChild.textContent=line.by+'   /   '+line.channel
  $('signal').lastChild.textContent=line.said??line.text
  if(radioOn()&&!paused)
-  voices?.report({...line,text:line.voice??line.said??line.text},Object.keys(s.command.staff).indexOf(line.role))
+  voices?.report({...line,text:line.said??line.text,short:line.voice},Object.keys(s.command.staff).indexOf(line.role))
 }
 if(stage)await stage('Loading star system…')
 const jumpShot=jumpEffect(scene)
