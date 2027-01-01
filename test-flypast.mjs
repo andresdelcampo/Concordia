@@ -18,7 +18,7 @@ for(let i=0;i<60*150;i++){
   rolled||=Math.abs(a.spin)>90
   if(Math.abs(z*c-x*b)<300){assert(Math.abs(x*c+z*b)<40,'flies down the middle of the deck');low=Math.min(low,a.y-(s.y??0))}
  }
- if(had&&!s.flypast)break
+ if(had&&!s.flypast&&rolled)break
 }
 const over=seen.find(e=>e.type==='battleOver')
 assert(over&&/\d/.test(over.relay),'the score names who shot down whom')

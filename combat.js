@@ -236,10 +236,10 @@ function defendBomber(group,a,b,t){
 // widens with range and with how hard the target is turning, so long shots
 // mostly streak past and the kills come out of close passes. Escorts that
 // guard a ship or stalk a bomber take steadier aim.
-function scatter(a,b,t,to){
+function scatter(a,b,t,to,foe=.034){
  const d=range(a,b),i=a.i??a.slot??11
  const jinking=Math.min(1,Math.abs(b.yaw??b.turn??0)/80)
- const wide=(1.5+d*(a.hostile?.034:.028)*(a.reactor?.45:a.screenSide?.7:a.pursuit!=null?.6:a.sworn===t&&a.prey===b.i?.62:1))*(1+.5*jinking)*(1-.35*(a.ace?.skill??(a.pilot?skillOf(a.pilot):0)))*Math.sqrt(dice(t,i))
+ const wide=(1.5+d*(a.hostile?foe:.028)*(a.reactor?.45:a.screenSide?.7:a.pursuit!=null?.6:a.sworn===t&&a.prey===b.i?.62:1))*(1+.5*jinking)*(1-.35*(a.ace?.skill??(a.pilot?skillOf(a.pilot):0)))*Math.sqrt(dice(t,i))
  const spin=2*Math.PI*dice(t,i,2246822507)
  const x=(to[0]-a.x)/Math.max(1,d),z=(to[2]-a.z)/Math.max(1,d)
  to[0]-=z*wide*Math.cos(spin);to[2]+=x*wide*Math.cos(spin)
@@ -249,7 +249,9 @@ function scatter(a,b,t,to){
 // Guns draw on a bank of capacitors, as in WC2: four or five volleys empty it,
 // and it has to recover before the pilot opens fire again. WC2's own pilots
 // fire about twice a second, all guns together.
-const guns={friend:{damage:16.5},foe:{damage:15}}
+const guns={friend:{damage:16.5},foe:{damage:15},raider:{damage:23}}
+// What a full ripple does to the carrier's shields.
+const weight={fralthra:15,ralatha:10,ktithrak:15}
 const volley=27,cost=22,refill=.34,recovered=66
 
 // A pilot who has just been hit breaks across the line of fire first.
@@ -317,7 +319,7 @@ export function hit(r,a,b,tick,damage,torpedo=false,turret=null,port=0){
  const to=big?platingPoint({...b,x:lead[0],y:lead[1],z:lead[2]},from,.6*dice(tick,a.i??a.slot??7)-.3):lead
  // Fixed guns fire where the nose points, give or take a few degrees.
  if(!torpedo&&!turret&&!a.capital&&!a.reactor)alongNose(a,from,to)
- if(!torpedo&&!big)scatter(a,b,tick,to)
+ if(!torpedo&&!big)scatter(a,b,tick,to,a.hostile&&r.route==null&&a.pursuit==null&&!a.screenSide?.025:.034)
  if(torpedo&&big)duration=Math.max(5,Math.round(60*separation(from,to)/torpedoSpeed))
  const spread=Math.max(1,...guns.map(([,x])=>Math.abs(x)))
  const mounts=turret?[['neutron',-.42],['neutron',.42]]:guns.map(([gun,x])=>[gun,x/spread*(a.length??6)*.36])
@@ -428,7 +430,7 @@ function returnFire(r,s){
   const own=book[key]??={at:t+30+n*75}
   const k=(t-own.at)/amg.every
   if(k===0&&a===s){
-   if(s.reactor.weapons<50||s.ptc?.phase==='charge'){own.at=t+60;continue}
+   if(s.reactor.weapons<(s.reactor.shields<60?75:50)||s.ptc?.phase==='charge'){own.at=t+60;continue}
    s.reactor.weapons-=10
    // With the fighters gone the two big ships are the whole battle.
    const alone=!r.ships.some(a=>fit(a)&&!a.capital)
@@ -905,12 +907,15 @@ function capitalScreen(s,craft,group,age){
  for(const [j,a] of guards.entries()){
   const i=group.ships.indexOf(a),side=j%2?1:-1
   const bomber=bombers.length?bombers[j%bombers.length]:null
+  // With an enemy this close an escort fights like anybody else.
+  if(!bomber&&!s.strike&&craft.some(p=>ready(p)&&p.mission==='patrol'&&range(p,a)<480))continue
   handled.add(a)
   if(!bomber||a.evadeUntil>t){
    const h=capital.h*rad
    const x=side*(330+60*Math.sin(t/120+j)),z=260+100*Math.cos(t/120+j)
+   // Low enough for the other side to come up and fight.
    const station={x:capital.x+x*Math.cos(h)-z*Math.sin(h),
-    y:capital.y+240,z:capital.z+x*Math.sin(h)+z*Math.cos(h)}
+    y:Math.min(capital.y+240,165),z:capital.z+x*Math.sin(h)+z*Math.cos(h)}
    steer(a,station,t,i,false,age,true)
    continue
   }
@@ -1036,11 +1041,11 @@ export function combat(s,craft,emit){
    emit('hostiles',s.id,live.length)
   }
   if(b!==s)defendBomber(r,b,a,t)
-  if(a.capital){if(b===s&&d<=740)broadside(r,a,s,t,5,250);continue}
+  if(a.capital){if(b===s&&d<=740)broadside(r,a,s,t,weight[a.type]??5,250);continue}
   if(!bomber&&b!==s&&r.split!=null&&consider(r,a,b,t,a.type,a,'pilot'+b.i))continue
   if(bomber||!armed(a,t)||d>450||a.off||!sighted(a,b,b===s?14:11))continue
   if(b===s)burst(r,a,s,t,1.2,a)
-  else if(b.battle)burst(r,a,b,t,guns.foe.damage,a)
+  else if(b.battle)burst(r,a,b,t,guns.raider.damage,a)
  }
  const pursuers=[]
  for(const a of wing){

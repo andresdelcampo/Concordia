@@ -447,8 +447,6 @@ export function combatShot(s,craft,aspect,raw){
  if(ride)return ride
  const missile=missileShot(m,groups,craft,t,aspect,shot)
  if(missile){missile.escort=titleOf(s,missile.group)+'  ·  '+missile.escort;delete missile.group;return missile}
- const guns=gunneryShot(s,groups,t,shot)
- if(guns)return guns
  for(const group of [s.skirmish,s.raid]){
   const fire=group?.turretShot
   if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue
@@ -458,6 +456,10 @@ export function combatShot(s,craft,aspect,raw){
   frame(gunner,target,gunner.length??7,fire.mount==='port'?-1:1,aspect,shot)
   const name=fire.hostile?'Grikath':'Broadsword'
   return {combat:true,turret:true,focus:pilot.i,escort:name+' '+fire.mount+' turret  ·  Defensive fire'}
+ }
+ if(!groups.some(g=>g.duel)){
+  const guns=gunneryShot(s,groups,t,shot)
+  if(guns)return guns
  }
  if(s.raid?.system===s.system&&s.raid.ships.some(a=>a.run)){
   const defense=grikathShot(s,craft,s.raid,aspect,shot)
