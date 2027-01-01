@@ -239,7 +239,7 @@ function defendBomber(group,a,b,t){
 function scatter(a,b,t,to){
  const d=range(a,b),i=a.i??a.slot??11
  const jinking=Math.min(1,Math.abs(b.yaw??b.turn??0)/80)
- const wide=(1.5+d*(a.hostile?.034:.028)*(a.reactor?.45:a.screenSide?.7:a.pursuit!=null?.6:1))*(1+.5*jinking)*(1-.35*(a.ace?.skill??(a.pilot?skillOf(a.pilot):0)))*Math.sqrt(dice(t,i))
+ const wide=(1.5+d*(a.hostile?.034:.028)*(a.reactor?.45:a.screenSide?.7:a.pursuit!=null?.6:a.sworn===t&&a.prey===b.i?.62:1))*(1+.5*jinking)*(1-.35*(a.ace?.skill??(a.pilot?skillOf(a.pilot):0)))*Math.sqrt(dice(t,i))
  const spin=2*Math.PI*dice(t,i,2246822507)
  const x=(to[0]-a.x)/Math.max(1,d),z=(to[2]-a.z)/Math.max(1,d)
  to[0]-=z*wide*Math.cos(spin);to[2]+=x*wide*Math.cos(spin)
@@ -323,7 +323,7 @@ export function hit(r,a,b,tick,damage,torpedo=false,turret=null,port=0){
  const mounts=turret?[['neutron',-.42],['neutron',.42]]:guns.map(([gun,x])=>[gun,x/spread*(a.length??6)*.36])
  const target=b.hostile?r.ships.indexOf(b):b.reactor?'carrier':b.kind==='freighter'?'freighter':b.kind==='tender'?'tender':'pilot'+b.i
  r.effects.push({born:tick,from,to,enemy:!!a.hostile,torpedo,life:duration,duration,target,
-  damage,h:turret?bearing(a,b):a.h,bank:turret?0:Math.round(a.bank??0),mounts})
+  damage,h:turret?bearing(a,b):a.h,bank:turret?0:Math.round(a.bank??0)||0,mounts})
  if(big)r.effects.at(-1).center=lead
  if(!a.hostile)r.effects.at(-1).by=a.reactor?'carrier':a.i
  if(turret)r.effects.at(-1).turret=turret.mount
@@ -673,7 +673,10 @@ function land(group,s,e,b,hull,emit,route){
  const flash={on:key,from:e.from}
  if(!e.torpedo)Object.assign(flash,{shield:(b.reactor?b.reactor.shields:pool.shield)>0,gun:e.missile??e.mounts[0][0]})
  if(e.missile)Object.assign(flash,{burst:true,size:15})
- if(s.stick&&e.by===s.stick.i&&b.hostile)b.struck=true
+ if(s.stick&&e.by===s.stick.i&&b.hostile){
+  b.struck=true;s.stick.landed=s.sectorTick
+  if(!e.missile&&!e.torpedo)s.stick.hits=(s.stick.hits??0)+1
+ }
  group.effects.push(e.torpedo&&b.capital?{born:s.sectorTick,to:e.to,impact:true,life:84,duration:84,launch:e.born,...flash}:
   {born:s.sectorTick,to:e.center?e.to:point(b),spark:true,life:e.missile?22:8,...e.missile&&{duration:22},...flash})
  // Whoever gets hit breaks hard, unless holding a bomb run or a pursuit.
@@ -1015,11 +1018,12 @@ export function combat(s,craft,emit){
  const available=defenders.filter(f=>!f.battle?.disabled)
  const guards=!withdraw&&capitalScreen(s,craft,r,age)
  const close=available.filter(f=>live.some(a=>range(a,f)<1700))
+ const duel=sworn(r,s,craft)
  const arrived=withdraw?new Set():arrive(r,live.filter(a=>!a.capital&&a.type!=='grikath'&&!a.screenSide&&!(guards&&guards.has(a))),close.length?close:[s],t)
  for(const [i,a] of r.ships.entries()){
   if(!fit(a)||a.screenSide||guards&&guards.has(a)||arrived.has(a))continue
   const bomber=a.type==='grikath'
-  const defender=!a.capital&&!bomber&&prey(a,available)
+  const defender=!a.capital&&!bomber&&prey(a,available,duel,t)
   const b=defender&&range(a,defender)<1050?defender:s
   if(bomber&&!withdraw&&!jumpPose(a,age).gone)bomberPass(r,a,s,i,age,emit)
   else if(!a.capital&&!bomber&&!withdraw)fight(a,b,t,i,r)
@@ -1041,7 +1045,9 @@ export function combat(s,craft,emit){
  for(const a of wing){
   const state=arm(a)
   if(state.disabled||withdraw||atStick(s,a))continue
-  const targets=live.filter(b=>!jumpPose(b,age).gone&&(!protectedHull(b)||state.torps))
+  // The captain's own opponents are left to the captain and the wingman.
+  const yours=b=>duel?.set.includes(b)&&(a.i===(duel.you.i^1)?s.stick.order==='free'&&duel.set[0]===b&&duel.set.length>1:true)
+  const targets=live.filter(b=>!jumpPose(b,age).gone&&(!protectedHull(b)||state.torps)&&!yours(b))
   const inbound=targets.filter(b=>b.run&&!b.run.breaking&&range(b,s)<1450)
   const response=r.counterfire?.[a.i]
   const attacker=response?.until>t?r.ships[response.enemy]:null
@@ -1085,8 +1091,16 @@ function quarry(group,a,targets,craft){
  return b??undefined
 }
 // The same for a Kilrathi pilot, who turns on whoever gets on its tail.
-function prey(a,pilots){
+// With the captain at the stick, the two closest cats want that scalp.
+function sworn(group,s,craft){
+ const you=s.stick&&craft[s.stick.i]
+ if(!you||!atStick(s,you)||you.battle?.disabled)return null
+ const reach=a=>range(a,you)-(a.prey===you.i?350:0)
+ return {you,set:group.ships.filter(a=>fit(a)&&!a.capital&&!a.run&&a.type!=='grikath'&&range(a,you)<1100).sort((p,q)=>reach(p)-reach(q)).slice(0,2)}
+}
+function prey(a,pilots,duel,t){
  const tail=pilots.find(p=>range(p,a)<330&&situation(p,a).event===5)
+ if(!tail&&duel?.set.includes(a)&&pilots.includes(duel.you)){a.prey=duel.you.i;a.sworn=t;return duel.you}
  const had=pilots.find(p=>p.i===a.prey)
  const b=tail??(had&&range(a,had)<750?had:nearest(a,pilots))
  if(b)a.prey=b.i;else delete a.prey
@@ -1143,7 +1157,9 @@ function deploy(group,targets,t,route,flight){
  group.escort=route.task==='supply'
  group.ships.forEach((a,i)=>{
   if(a.base)return
-  const b=targets[i%2],angle=(flight[i%2].h+(i%2?-1:1)*(group.escort?30+i*16:48+i*7))*rad
+  // Raiders on a convoy take a flank each. Anything else comes as one wing.
+  const f=group.escort?i%2:0
+  const b=targets[f],angle=(flight[f].h+(group.escort?(f?-1:1)*(30+i*16):48+i*3.2))*rad
   const reach=a.capital?850:group.escort?760:880
   a.x=b.x+reach*Math.sin(angle)
   a.z=b.z-reach*Math.cos(angle)
@@ -1216,11 +1232,12 @@ export function missionCombat(s,craft,emit){
  }
  const guards=capitalScreen(s,craft,group,age+24)
  const arrived=arrive(group,group.ships.filter(a=>fit(a)&&!a.capital&&!guards.has(a)),targets,t)
+ const duel=sworn(group,s,craft)
  for(const [i,a] of group.ships.entries()){
   if(!fit(a)||guards.has(a)||arrived.has(a))continue
   // Somebody on its tail draws an attacker off the transports for a while.
   const chaser=group.escort&&!a.capital&&a.jink>t-150&&nearest(a,defenders)
-  const b=chaser&&range(a,chaser)<380?chaser:group.escort||a.capital?targets[i%targets.length]:prey(a,targets)
+  const b=chaser&&range(a,chaser)<380?chaser:group.escort||a.capital?targets[i%targets.length]:prey(a,targets,duel,t)
   if(a.capital)steer(a,b,t,i,false,age+24)
   else fight(a,b,t,i,group)
   if(!group.escort)defendBomber(group,b,a,t)

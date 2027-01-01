@@ -513,8 +513,8 @@ export function combatShot(s,craft,aspect,raw){
   }
   // The wing comes in as one formation: look back at all of it from ahead of
   // the leader, then join your own flight on its way to meet it.
-  const wing=live.filter(a=>!a.capital&&a.type!=='grikath'&&a.doom==null)
-  const leader=wing[0]
+  const fighters=live.filter(a=>!a.capital&&a.type!=='grikath'&&a.doom==null),leader=fighters[0]
+  const wing=fighters.filter(a=>distance(a,leader)<320)
   if((group.split==null||t-group.split<66)&&leader&&wing.length>1&&!(group.spawnTick!=null&&live.some(a=>a.capital)&&age<1.6)&&distance(leader,s)<2600){
    const met=pilot&&distance(pilot,leader)<1500
    // Keep the shot that was running when the wing breaks up.

@@ -3,7 +3,7 @@
 import {Vector3} from 'three'
 import {specs} from './wc2-data.js'
 import {kps} from './campaign.js'
-import {targetOf,contactsOf,leadPoint,bank,atStick,loadName,types,axes} from './stick.js'
+import {targetOf,contactsOf,tailing,leadPoint,bank,atStick,loadName,types,axes} from './stick.js'
 import {incoming,magazine} from './missiles.js'
 import {arm} from './combat.js'
 
@@ -67,6 +67,12 @@ export function stickView(){
     c.beginPath();c.arc(sight.x,sight.y,r,0,7);c.stroke()
     for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){c.beginPath();c.moveTo(sight.x+x*r*.72,sight.y+y*r*.72);c.lineTo(sight.x+x*r*1.7,sight.y+y*r*1.7);c.stroke()}
     c.fillStyle=good?'#fff':green;c.fillRect(sight.x-1,sight.y-1,2.4,2.4)
+    // Rounds going home: four ticks close on the sight.
+    const since=t-(k.landed??-99)
+    if(since>=0&&since<9){
+     c.strokeStyle='#fff';c.lineWidth=2.6;const q=(9+since*.9)*u
+     for(const [x,y] of [[1,1],[-1,1],[-1,-1],[1,-1]]){c.beginPath();c.moveTo(sight.x+x*q,sight.y+y*q);c.lineTo(sight.x+x*(q+8*u),sight.y+y*(q+8*u));c.stroke()}
+    }
     // Where the mouse holds the stick.
     if(controls){c.globalAlpha=.55;c.beginPath();c.moveTo(centre[0],centre[1]);c.lineTo(controls[0],controls[1]);c.lineWidth=1;c.stroke();c.beginPath();c.arc(controls[0],controls[1],4*u,0,7);c.stroke();c.globalAlpha=1}
     c.shadowBlur=0
@@ -103,6 +109,29 @@ export function stickView(){
      const q=project(aim.b),full=k.weapon==='torpedo'?90:{HS:42,IR:108}[k.weapon]??1,f=Math.min(1,k.lock/full)
      if(q.on&&(!k.ready||now%360<230)){c.strokeStyle=red;c.lineWidth=2.4;c.beginPath();c.arc(q.x,q.y,(54-24*f)*u,-Math.PI/2,-Math.PI/2+2*Math.PI*f);c.stroke()}
     }
+   }
+   // The cat behind you, and the way to turn to face it.
+   const cat=tailing(s,a)
+   if(cat&&cat!==aim?.b||cat&&now%700<480){
+    const v=[cat.x-a.x,cat.y-a.y,cat.z-a.z],{right:r,up:v1}=axes(a),on=q=>q[0]*v[0]+q[1]*v[1]+q[2]*v[2]
+    const at=Math.atan2(-on(v1),on(r)),R=Math.min(w,h)*.27,x=w/2+Math.cos(at)*R,y=h/2+Math.sin(at)*R
+    c.save();c.translate(x,y);c.rotate(at);c.strokeStyle=amber;c.lineWidth=3*u;c.beginPath();for(const q of [0,9]){c.moveTo((q-6)*u,-11*u);c.lineTo((q+4)*u,0);c.lineTo((q-6)*u,11*u)}c.stroke();c.restore()
+    text('ON YOUR TAIL  ·  '+Math.round(Math.hypot(...v)*1.97/10)*10+' m',w/2,h*.255,15*u,amber,'center')
+   }
+   // The cockpit has its own radar. Outside, WC2's round scope: what is ahead
+   // sits in the middle, what is behind runs along the rim.
+   if(!cockpit){
+    const R=50*u,x=w/2,y=h-92*u,{right:r,up:v1}=axes(a)
+    c.fillStyle='#03120cb0';c.beginPath();c.arc(x,y,R+4*u,0,7);c.fill()
+    c.strokeStyle='#2f7d56aa';c.lineWidth=1;for(const q of [1,.5]){c.beginPath();c.arc(x,y,R*q,0,7);c.stroke()}
+    const dot=(b,ink,size)=>{
+     const v=[b.x-a.x,(b.y??0)-a.y,b.z-a.z],d=Math.hypot(...v)||1,on=q=>(q[0]*v[0]+q[1]*v[1]+q[2]*v[2])/d
+     const off=Math.acos(Math.max(-1,Math.min(1,on(ahead))))/Math.PI,p=on(r),q=-on(v1),n=Math.hypot(p,q)||1
+     c.fillStyle=ink;c.beginPath();c.arc(x+p/n*off*R,y+q/n*off*R,size*u,0,7);c.fill()
+    }
+    dot(s,blue,3.4)
+    for(const m of craft)if(m!==a&&m.mode==='patrol')dot(m,green,2.3)
+    for(const {b} of contactsOf(s,a))dot(b,b===aim?.b?'#fff':b.ace?amber:red,b.capital?4:b===aim?.b?3.2:2.5)
    }
    // Own ship, left; target, right.
    const y0=h-(cockpit?34:42)*u,left=26*u

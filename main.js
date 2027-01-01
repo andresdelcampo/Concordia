@@ -123,14 +123,22 @@ function updateBeat(now){
  $('beat').hidden=!beatShown
  $('beat').classList.toggle('fade',!!beatShown&&now>beatUntil-500)
 }
-let killTick=-1
+let killTick=-1,lastScore=''
 function onEvent(event){
  const {type,id,relay}=event
  const fly=s.stick?'':' · Z to fly'
+ if(type==='stickClear'){sight.note('Skies clear  ·  '+relay+'  ·  L takes you home',7);return}
+ if(type==='stickScore'){lastScore=relay;return}
  if(type==='stickLost'){
-  if(view===0&&(mode===13||mode===7))setMode(6)
+  // Stay with the fighter as the pilot nurses it home.
+  if(view===0&&(mode===13||mode===7)){
+   const a=craft.find(a=>a.id===id)
+   if(a?.mode==='patrol'){battle.setStyle(0);battle.watch('f'+a.i);setMode(13)}else setMode(6)
+  }
+  if(relay==='damage')showBeat('Out of the fight',lastScore+'  ·  Z for another fighter')
   return announce(craft.find(a=>a.id===id)?.pilot.callsign+' / '+({damage:'Too badly hit · the pilot takes her home',fault:'Thrust failure · the pilot takes her home',recall:'Recalled · the pilot has the stick'})[relay])
  }
+ if(type==='kill'&&s.stick&&craft[s.stick.i]?.id===id)sight.note(relay.replace('Kilrathi ','')+' destroyed',3.2)
  if(type==='kill'){
   const ace=craft.find(a=>a.id===id)
   killTick=event.tick
