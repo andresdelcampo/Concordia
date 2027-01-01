@@ -45,6 +45,7 @@ import {pilotView} from './pilot-view.js'
 import {watchroom} from './watchroom.js'
 import {observationDeck} from './observation.js'
 import {missionBeat,objective} from './mission-beats.js'
+import {stardate,warCard} from './war.js'
 async function initialize(){
 window.addEventListener('contextmenu',event=>event.preventDefault())
 const pilot=pilotView()
@@ -131,6 +132,10 @@ function onEvent(event){
   killTick=event.tick
   return announce((ace?ace.pilot.callsign+(s.stick?.i===ace.i?' (you)':'')+' / '+ace.pilot.career.kills+(ace.pilot.career.kills===1?' kill':' kills')+' · ':'TCS Concordia / ')+relay.replace('Kilrathi ','')+' destroyed')
  }
+ if(type==='navAmbush'&&outbound(s)?.nav!=null){
+  const beat=missionBeat(s,craft,event)
+  showBeat(...beat);return announce(beat.join(' / '))
+ }
  if(type==='navAmbush')return announce('Nav '+(relay+1)+' / Kilrathi fighters · scan on hold'+fly)
  if(type==='convoyAttack')return announce('Convoy under attack / '+relay+' Kilrathi inbound'+fly)
  if(type==='transportHit')return announce(relay+' / Taking fire')
@@ -148,6 +153,11 @@ function onEvent(event){
  if(type==='combatKill'&&relay&&killTick===event.tick)return
  if(type==='combatKill')return announce(relay?'Kill confirmed / '+relay+' hostiles remaining':'Kilrathi group destroyed')
  if(type==='combatDamage')return announce(craft.find(a=>a.id===id).pilot.callsign+' / Combat damage · breaking off')
+ const news=warCard(s,event)
+ if(news){
+  showBeat(...news)
+  if(type!=='arrival')return announce(news.join(' / '))
+ }
  const beat=missionBeat(s,craft,event)
  if(beat&&(type.startsWith('station')||type.startsWith('gettysburg'))){
   beats.length=0;beatUntil=0
@@ -159,7 +169,7 @@ function onEvent(event){
  }
  const mission=outbound(s)
  if(mission?.task&&['navOutbound','navArrival','navClear'].includes(type)){
-  const name=mission.task==='identify'?'Unknown contact':['Rendezvous','Convoy escort','Nav '+((mission.jumpNav??2)+1)+' jump point'][mission.leg]
+  const name=mission.op?mission.title:mission.task==='identify'?'Unknown contact':['Rendezvous','Convoy escort','Nav '+((mission.jumpNav??2)+1)+' jump point'][mission.leg]
   return announce(names[mission.team]+' / '+name+' · '+({navOutbound:'En route',navArrival:'Checking in',navClear:'Confirmed'})[type])
  }
  if(['escortJoined','convoyArrived','convoyDocked','convoyJumpOut','convoyJumpIn'].includes(type))return beat&&announce(beat[0]+' / '+beat[1])
@@ -204,7 +214,7 @@ function listen(){
  $('signal').firstChild.textContent=line.by+'   /   '+line.channel
  $('signal').lastChild.textContent=line.said??line.text
  if(radioOn()&&!paused)
-  voices?.report({...line,text:line.said??line.text},Object.keys(s.command.staff).indexOf(line.role))
+  voices?.report({...line,text:line.voice??line.said??line.text},Object.keys(s.command.staff).indexOf(line.role))
 }
 if(stage)await stage('Loading star system…')
 const jumpShot=jumpEffect(scene)
@@ -1328,7 +1338,7 @@ function frame(now){
  const place=subject??(lounging?'Forward Observation Deck':directing?cut?.bridge?'Bridge':s.ops.move?'Repair Deck':cut?.deck||craft.some(f=>f.mode==='launch'||f.mode==='land'||f.deck.prep)?'Flight Deck':systemOf(s).name:'')
  if(place!==locationName){
   locationName=place;captionUntil=now+2600
-  $('location').textContent=place+(subject?'':', TCS Concordia')+'   ·   Stardate 2665.112'
+  $('location').textContent=place+(subject?'':', TCS Concordia')+'   ·   Stardate '+stardate(s)
  }
  $('location').hidden=!place||now>captionUntil||!hidden
  const seated=directing&&cut.pilot!=null

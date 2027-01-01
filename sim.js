@@ -12,6 +12,7 @@ import {operations,acknowledge,emergency,refit,coordinate,report} from './operat
 import {dock,flyCarrier,flyFighter,relays} from './flight.js'
 import {pilotFor,startWatch,recallPair,directWatch,pair} from './patrol.js'
 import {deckState,preflight} from './deck.js'
+import {newWar,watchWar,runWar,jumped,validateWar} from './war.js'
 import {separation} from './formation.js'
 import {sidestep} from './avoid.js'
 import {dispatch,progressRoutes,returnFlight,validateRoutes,routeFor} from './missions.js'
@@ -40,6 +41,7 @@ export function addCarrier(w,id){
  }
  outfit(s,complement(w,id))
  stockConcordia(s)
+ s.war=newWar()
  commission(s,complement(w,id),w.tick)
  for(const a of complement(w,id))dock(s,a)
  return s
@@ -228,6 +230,7 @@ export function step(w,notify){
   if(s.model===1){
    combat(s,craft,emit)
    missionCombat(s,craft,emit)
+   watchWar(s,w.tick,emit)
    const strike=s.skirmish?.strike?s.skirmish:s.raid?.strike?s.raid:null
    if(s.strike&&strike&&!strike.done)flyStrike(s,craft,strike,emit)
    if(s.range)resolveShots(s.range,s,craft,emit)
@@ -250,7 +253,7 @@ export function step(w,notify){
   // Each visit starts a fresh survey: the nav points are swept again.
   const from=s.system
   progressJump(s,craft,emit)
-  if(s.system!==from)surveys(w,s).fill(0)
+  if(s.system!==from){surveys(w,s).fill(0);jumped(s)}
   progressRoutes(w,s,craft,assign,emit)
   const send=c=>{
    if(!execute(w,s.id,c))return false
@@ -264,6 +267,7 @@ export function step(w,notify){
   if(s.model===1){
    duty(s,craft,w.tick,send,surveys(w,s))
    if(s.fleet)runFleet(w,s,craft,send,emit)
+   runWar(s,w.tick,emit)
   }
   for(const a of craft)if(a.frame){
    a.frame.location=a.mode==='bay'?'stand/'+a.stand:a.mode
@@ -412,6 +416,8 @@ export function restore(json){
   checkInventory(s,craft,ids,pilots)
   validateRoutes(s,w.tick,craft)
   validateFleet(s,craft,w.tick)
+  s.war??=newWar(w.tick)
+  validateWar(s)
   for(const p of [...s.ops.pool,...craft.map(a=>a.pilot)])identify(p)
   commission(s,craft,w.tick)
   operations(s.id).officers.forEach(({name,rank},i)=>Object.assign(s.ops.officers[i],{name,rank}))

@@ -4,6 +4,7 @@ import {fleetBoard} from './fleet-board.js'
 import {commandStaff} from './campaign.js'
 import {routeLabel,scanTicks} from './missions.js'
 import {names,pair} from './patrol.js'
+import {stardate,theater,front,control,currentOp,opTitle,opBrief} from './war.js'
 import {crewReports} from './crew-reports.js'
 import {type,line,circle,green,gold,blue} from './instruments.js'
 
@@ -32,8 +33,16 @@ function briefing(panel,s,craft,world){
  const sys=systemOf(s)
  const a=card('Assignment')
  fact(a,'System',sys.name+' · Enigma Sector')
- fact(a,'Briefing',commandStaff.flight)
- fact(a,'Route','Nav 1 → 2 → 3 → Concordia')
+ const line=front(s),op=currentOp(s)
+ fact(a,'Front',theater[s.system].world+' · '+control(line.hold)+' · '+line.hold+'%')
+ el(a,'p',theater[s.system].stake,'quiet')
+ if(fleetActive(s)&&op){
+  fact(a,opTitle(op),commandStaff.flight)
+  el(a,'p',opBrief(s,op),'quiet')
+ }else{
+  fact(a,'Briefing',commandStaff.flight)
+  fact(a,'Route','Nav 1 → 2 → 3 → Concordia')
+ }
  fact(a,'Helm',s.target==null?'Manual course':'Autopilot to Nav '+(s.target+1))
  const f=card('Flights')
  // Every pair that is off the deck, with live progress for nav sweeps.
@@ -57,6 +66,7 @@ function briefing(panel,s,craft,world){
   fact(f,'Flight',names[r.team]+' · '+r.pilots.join(' + '))
   fact(f,'Mission',mission(r))
   fact(f,'Outcome',r.reason+(r.task||r.station?'':' · '+r.leg+'/3 nav points'),r.reason==='Complete'?'good':'warn')
+  if(r.kills)fact(f,'Kills',String(r.kills))
   fact(f,'Time out',duration(r.end-r.start))
  }
  const n=card('Nav points'),scan=surveys(world,s)
@@ -125,7 +135,7 @@ export function quarters(s,craft,world,save,setFleet){
   if(stamp===Math.floor(world.tick/15))return
   if(selected===4){
    stamp=Math.floor(world.tick/15)
-   dialog.querySelector('h2').textContent='14th Fleet   /   Relief campaign'
+   dialog.querySelector('h2').textContent='14th Fleet   /   War for the Enigma Sector   ·   Stardate '+stardate(s)
    return fleetBoard(c,s,craft,world,panel,fleetToggle)
   }
   const images=art[selected]
@@ -133,7 +143,7 @@ export function quarters(s,craft,world,save,setFleet){
   c.setTransform(canvas.width/960,0,0,canvas.width/960,0,0)
   c.fillStyle='#030811';c.fillRect(0,0,960,384);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
   images.forEach((img,j)=>{if(img.naturalWidth)c.drawImage(img,j*480,0,480,384)})
-  dialog.querySelector('h2').textContent=labels[selected]+'  /  TCS Concordia   ·   Stardate 2665.112'
+  dialog.querySelector('h2').textContent=labels[selected]+'  /  TCS Concordia   ·   Stardate '+stardate(s)
   panel.replaceChildren();panel.classList.add('brief')
   const bounds=[...systemOf(s).nav,[s.x,s.z]]
   const xs=bounds.map(p=>p[0]),zs=bounds.map(p=>p[1])

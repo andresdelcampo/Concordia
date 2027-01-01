@@ -1,8 +1,10 @@
-import {traffic,convoyStage,jumpRoute} from './traffic.js'
+import {specs} from './wc2-data.js'
+import {waypoints,traffic,convoyStage,jumpRoute} from './traffic.js'
 import {outbound,routeFor,routeLabel} from './missions.js'
 import {bayNumber} from './station-flight.js'
 import {names} from './patrol.js'
 import {systemOf} from './systems.js'
+import {composition,recordOf} from './war.js'
 
 // Title cards for the moments of a sortie, so a flight can be followed from
 // any camera: where the flight is, what it is doing and what happens next.
@@ -23,7 +25,13 @@ export function missionBeat(s,craft,{type,id,relay}){
  if(type==='stationCleared')return ['Bay '+bayNumber(r.visit),who+' cleared to land']
  // Keep the pilot and launch officer close-ups free of title cards.
  if(type==='stationClear')return ['Clear of '+r.title,who+' returning to Concordia']
- if(r.task==='identify'){
+ if(r.nav!=null){
+  const op=r,title=r.title
+  if(type==='navOutbound')return [title,composition(recordOf(op)[2])+' at '+(r.task==='defend'?systemOf(s).station.name:nav(r.nav))]
+  if(type==='navAmbush')return [title,who+' engaging'+(r.task==='strike'?' · Broadswords on the way':'')]
+  if(type==='navArrival')return [title,who+' sweeping the area for survivors']
+  if(type==='navClear')return null
+ }else if(r.task==='identify'){
   if(type==='navOutbound')return [nav(0)+' · Contact check',who+' outbound to an unidentified contact']
   if(type==='navArrival')return [nav(0)+' · Contact check',who+' closing on '+contact.name+' · reading the transponder']
   if(type==='navClear')return ['Contact identified','Transponder confirmed · '+who+' returning to Concordia']
@@ -55,10 +63,15 @@ export function objective(s,craft){
    const hulls=s.fleet.ports[s.system].hulls
    return who+' · '+count+' hostile · Hulls '+hulls.map(h=>Math.ceil(h.armor/1.8)+'%').join(' / ')
   }
+  if(r.nav!=null){
+   const big=s.skirmish.ships.find(a=>a.capital&&!a.destroyed&&!a.gone)
+   return who+' · '+r.title+' · '+count+' hostile'+(big?' · '+big.name.replace('Kilrathi ','')+' hull '+Math.ceil(100*big.armor/specs[big.type].armor)+'%':'')
+  }
   return who+' · '+nav(r.leg)+' · '+count+' hostile · Scan on hold'
  }
  if(r.phase==='launch')return who+' · Launching'
  if(r.station)return r.title+' · '+routeLabel(r)
+ if(r.nav!=null)return who+' · '+r.title+' · '+far(...waypoints(s,r)[0])
  if(r.task==='identify')return who+' · Contact check · '+contact.name+' · '+far(contact.x,contact.z)
  if(r.task==='supply'){
   if(r.leg===0)return who+' · Rendezvous with '+ship.name+' · '+far(ship.x,ship.z)

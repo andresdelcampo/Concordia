@@ -3,9 +3,9 @@ import {arrival} from './reactor.js'
 export const systems=[
  {name:'Gwynedd',station:{name:'Caernarvon Station',x:720,z:-2520},x:39,y:48,sun:0xfff0de,nav:[[250,-2200],[2550,-3800],[-1800,-4700]]},
  {name:'Niven',rendezvous:{x:-2340,z:-950},x:16,y:20,sun:0xffc48a,nav:[[-1400,-1600],[-3200,700],[1800,2300]]},
- {name:'Ghorah Khar',station:{name:'Mirage Terminal',x:940,z:-1790},x:72,y:18,sun:0xaccaff,nav:[[1900,-900],[3000,2450],[-2500,-3200]]},
+ {name:'Ghorah Khar',station:{name:'Olympus Station',x:940,z:-1790},x:72,y:18,sun:0xaccaff,nav:[[1900,-900],[3000,2450],[-2500,-3200]]},
  {name:'Heaven’s Gate',rendezvous:{x:-1720,z:1590},x:83,y:65,sun:0xffaea1,nav:[[-2400,600],[-800,3300],[3400,200]]},
- {name:'Pembroke',station:{name:'Keel Terminal',x:2070,z:3450},x:52,y:81,sun:0xffdf96,nav:[[1400,2400],[2800,-3200],[-3700,-400]]},
+ {name:'Pembroke',station:{name:'Pembroke Station',x:2070,z:3450},x:52,y:81,sun:0xffdf96,nav:[[1400,2400],[2800,-3200],[-3700,-400]]},
  {name:'Tesla',rendezvous:{x:-2140,z:710},x:14,y:73,sun:0xb7faff,nav:[[-1200,1400],[2000,1100],[700,-3800]]}
 ]
 export const systemOf=s=>systems[s.system??0]
