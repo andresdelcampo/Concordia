@@ -27,7 +27,7 @@ const health=b=>(b.shield+b.armor)/(b.full??specs[b.type].shield+specs[b.type].a
 export function battleShow(scene,{model,carrier}){
  const fx=battleEffects(scene),shields=shieldFlares(scene)
  const {anywhere,between,random}=fx
- let seen=new WeakSet(),trails=new WeakMap(),wrecks=new Map(),fires=[],booms=[],jolts={},free=[],scars=new WeakMap()
+ let seen=new WeakSet(),trails=new WeakMap(),flames=new WeakMap(),wrecks=new Map(),fires=[],booms=[],jolts={},free=[],scars=new WeakMap()
  const shelf={}
  // Half a cone of directions around `way`.
  const around=(way,open)=>anywhere().multiplyScalar(open).add(way).normalize()
@@ -419,11 +419,17 @@ export function battleShow(scene,{model,carrier}){
   q.setFromEuler(pose.set((a.pitch??0)*rad,-a.h*rad,(a.bank??0)*rad))
   spot.set(0,0,a.length*.34).applyQuaternion(q).add(point(a))
   const size=a.length*(doomed?.29:.22+.2*(1-k/wounded)),v=speedOf(a)
-  trail(a,spot,size*(doomed?.55:.7),(p,delay)=>{
-   const hot=random()<(doomed?.7:0)||!doomed&&random()<.55*(1-k/wounded)+.12
-   fx.puff(p,anywhere().multiplyScalar(size*.5).addScaledVector(v,.1),{delay,life:doomed?between(.7,1.6):hot?between(.2,.5):between(.8,1.6),
-    size:[size*between(.6,1)*(hot&&!doomed?.7:1),size*between(1.2,2.2)*(hot&&!doomed?.6:1)],heat:hot?between(.8,1.08):between(.1,.34),drag:1,cover:hot?between(.55,.9):between(.22,.42),spin:.5})
-   if(doomed&&random()<.3)fx.spark(p,anywhere().multiplyScalar(18).addScaledVector(v,.4),{delay,life:between(.3,1),width:.04,strength:4})
+  // Flames come and go in licks a few puffs long. Single hot puffs among the
+  // smoke would read as a string of beads.
+  const fire=doomed?.9:.12+.6*(1-k/wounded)
+  trail(a,spot,size*(doomed?.34:.42),(p,delay)=>{
+   const lick=flames.get(a)??{hot:false,left:0}
+   if(--lick.left<0){lick.hot=random()<fire;lick.left=Math.floor(between(3,8))}
+   flames.set(a,lick)
+   const lay=(life,from,to,heat,cover)=>fx.puff(p.clone().addScaledVector(anywhere(),size*.16),anywhere().multiplyScalar(size*.5).addScaledVector(v,.1),{delay,life,size:[size*from,size*to],heat,drag:1,cover,spin:.5})
+   if(!doomed||!lick.hot)lay(between(1,1.7),between(.4,.7),between(1,1.9),between(.08,.3),between(.16,.3))
+   if(lick.hot)doomed?lay(between(.6,1.6),between(.4,.75),between(.9,2),between(.72,1.02),between(.4,.7)):lay(between(.3,.65),between(.3,.55),between(.6,1),between(.75,1),between(.35,.6))
+   if(doomed&&random()<.18)fx.spark(p,anywhere().multiplyScalar(18).addScaledVector(v,.4),{delay,life:between(.3,1),width:.04,strength:4})
   })
   if(doomed&&random()<.3)fx.lamp(spot,v,a.length*1.1,{life:.22,strength:between(.6,1.5)})
  }
