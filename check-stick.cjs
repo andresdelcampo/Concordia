@@ -20,7 +20,7 @@ const part=process.argv[2]??'views'
   await page.context().setOffline(true)
   await page.addInitScript(save=>localStorage.setItem('meridian-patrol-1',save),JSON.stringify(world))
   await page.goto(pathToFileURL(process.cwd()+'/Concordia.html').href)
-  await page.waitForFunction(()=>document.querySelector('#startup')?.hidden,null,{timeout:240000})
+  await page.waitForFunction(()=>document.querySelector('#startup')?.hidden,null,{timeout:90000})
   const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:`test-pictures/stick-${n}.jpg`,quality:88,timeout:90000})}
   const text=id=>page.$eval('#'+id,e=>e.textContent)
   await page.$eval('#pause',e=>e.click())

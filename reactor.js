@@ -53,6 +53,7 @@ export function load(s,active,dt,emit){
 // Latch cooling until there is headroom for another sustained load.
 export function planPower(s,craft,scanning){
  const r=s.reactor
+ if(s.ptc?.phase==='charge')return [[5,3,2],'Weapons','Feeding the Phase-Transit Cannon']
  if(s.heat>=82||r.priority==='Cooling'&&s.heat>68)return [[2,4,4],'Cooling','Cooling reactor']
  if(r.debris&&r.shields<35)return [[2,3,5],'Shields','Restoring shields']
  if(r.debris)return [[2,5,3],'Weapons','Intercepting debris']

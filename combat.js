@@ -10,6 +10,7 @@ import {think,tracking,situation,agility,topSpeed,keepStation,nose,dice,boltSpee
 import {hulls,clearCourse,keepOut,berthOf,sidestep,platingPoint,bigHull,within} from './avoid.js'
 import {guide,closest,fuse,consider,counter} from './missiles.js'
 import {atStick,wingTarget} from './stick.js'
+import {strikeHome} from './cannon.js'
 
 const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const range=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -22,7 +23,8 @@ const protectedHull=b=>b.type==='ralatha'||b.type==='fralthra'
 
 // Still in the fight: a ship that has taken its last hit is out of it, even
 // while it burns.
-export const fit=a=>!a.gone&&!a.destroyed&&a.doom==null
+import {fit} from './ptc.js'
+export {fit}
 
 // What everyone has to fly around this tick. Rebuilt before each use, never
 // saved. See avoid.js.
@@ -490,7 +492,7 @@ function resolveDefense(r,emit,id){
 
 // A ship that has taken its last hit burns and tumbles for a few seconds
 // before it blows up, as in WC2, so that there is an end to watch.
-function condemn(b,t,by){
+export function condemn(b,t,by){
  if(by!=null)b.killer=by
  b.doom=t+(b.capital?170:80+Math.round(45*dice(t,b.slot??1)))
  b.hurtAt=t
@@ -710,6 +712,11 @@ export function resolveShots(group,s,craft,emit,route){
  for(const e of flying){
   if(e.stopped){
    group.effects.push({born:s.sectorTick,to:track(e,1),from:e.from,stoppedBlast:true,life:48,defender:e.bomber!=null?e.target:null,source:e.bomber??e.grikath,launch:e.born})
+   continue
+  }
+  if(e.ptc||e.hum){
+   if(--e.life>0)group.effects.push(e)
+   else if(e.ptc&&!group.done)strikeHome(group,e,s.sectorTick)
    continue
   }
   if(e.missile){if(!group.done)flyMissile(group,s,craft,e,emit,route);continue}

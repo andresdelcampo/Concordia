@@ -17,7 +17,7 @@ export function raiderSpan(a){
 const model=type=>unpackWC2(kilrathi[type].capital?capships:fighters)[type]
 
 // Everything else is fire and light: see battle-show.js.
-const modelled=e=>e.torpedo||e.missile||e.chaff||e.ptc||e.pod
+const modelled=e=>e.torpedo||e.missile||e.chaff
 export function warbandModels(scene){
  const pool={},flash=jumpFlash(scene),eye=new Vector3(),draw=weapons(scene)
  const show=battleShow(scene,{model})

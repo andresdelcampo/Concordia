@@ -132,6 +132,10 @@ function onEvent(event){
   killTick=event.tick
   return announce((ace?ace.pilot.callsign+(s.stick?.i===ace.i?' (you)':'')+' / '+ace.pilot.career.kills+(ace.pilot.career.kills===1?' kill':' kills')+' · ':'TCS Concordia / ')+relay.replace('Kilrathi ','')+' destroyed')
  }
+ if(type==='ptcCharging'){showBeat('Phase-Transit Cannon','Charging · target '+relay);return announce('Iqbal / Phase-Transit Cannon charging · '+relay)}
+ if(type==='ptcFired')return announce('Phase-Transit Cannon / Fired at the '+relay)
+ if(type==='ptcFault')return announce('Iqbal / Cannon fault · the coils burnt out before the shot')
+ if(type==='ptcStandDown')return announce('Iqbal / Target lost · cannon standing down')
  if(type==='navAmbush'&&outbound(s)?.nav!=null){
   const beat=missionBeat(s,craft,event)
   showBeat(...beat);return announce(beat.join(' / '))
@@ -940,6 +944,7 @@ window.onkeydown=e=>{
  if(k==='a')$('battle').click()
  if(k==='s'&&view===0&&mode===13)announce(battle.cycleStyle())
  if(k==='z')$('stick').click()
+ if(k==='x')ui.do.captain('cannon')
  if(k==='c')enterCockpit()
  if(k==='g'){
   if(view===0&&mode===8&&escortCode==='GB')$('gettysburg').click()
