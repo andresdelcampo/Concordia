@@ -915,7 +915,7 @@ function capitalScreen(s,craft,group,age){
    const x=side*(330+60*Math.sin(t/120+j)),z=260+100*Math.cos(t/120+j)
    // Low enough for the other side to come up and fight.
    const station={x:capital.x+x*Math.cos(h)-z*Math.sin(h),
-    y:Math.min(capital.y+240,165),z:capital.z+x*Math.sin(h)+z*Math.cos(h)}
+    y:Math.min(capital.y+240,s.strike?1e9:165),z:capital.z+x*Math.sin(h)+z*Math.cos(h)}
    steer(a,station,t,i,false,age,true)
    continue
   }
