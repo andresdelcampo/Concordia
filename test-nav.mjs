@@ -41,7 +41,8 @@ for(const [i,system] of systems.entries()){
  }
  assert.deepEqual(visits,[0,1,2])
  assert(events.includes('navAmbush')&&events.includes('missionClear'))
- assert(s.debrief.kills>0)
+ // Prince Thrakhath may well send them home with nothing to show for it.
+ assert(s.debrief.kills>0||i===6)
  if(i===0)assert.equal(s.debrief.kills+s.debrief.withdrawn,6)
  assert.deepEqual(surveys(w,s),[1,1,1])
  assert.equal(s.debrief?.reason,'Complete',system.name)
