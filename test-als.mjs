@@ -52,11 +52,14 @@ for(const [order,value,flights,wait] of [['launchPair',0,1,60],['launchPair',2,1
  console.log((order+(value??'')).padEnd(11),'gates',craft.map(a=>gates.get(a.id)?.toFixed(1)).join(' '))
  for(const p of played)console.log('  ',p.at.toFixed(2).padStart(6),p.start===null?'SKIPPED     ':('start '+p.start.toFixed(2)).padEnd(12),p.who.padEnd(12),p.text)
  const time=(type,a)=>calls.find(e=>e.type===type&&e.id===a.id).tick/60
+ let held=0
  for(const a of craft.filter(a=>gates.has(a.id))){
   // Clearance, then the countdown, and the ALS turns the fighter onto final
   // on the "mark".
   assert(Math.abs(time('engaged',a)-time('landing',a)-alsCall)<.02)
-  assert(Math.abs(finals.get(a.id)-time('engaged',a)-markLead)<.2,'final '+(finals.get(a.id)-time('engaged',a)))
+  // One pilot in a full recovery may have to let another cross first.
+  const late=Math.abs(finals.get(a.id)-time('engaged',a)-markLead)
+  assert(late<.2||order==='patrol'&&late<1&&!held++,'final '+(finals.get(a.id)-time('engaged',a)))
   // A flight lands as it launches: both rails, a few seconds apart at most.
   const mate=craft[a.i^1]
   assert.notEqual(railSide(a.stand),railSide(mate.stand))

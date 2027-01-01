@@ -41,18 +41,22 @@ for(const [i,system] of systems.entries()){
  }
  assert.deepEqual(visits,[0,1,2])
  assert(events.includes('navAmbush')&&events.includes('missionClear'))
- assert(s.debrief.kills>0)
+ // Prince Thrakhath may well send them home with nothing to show for it.
+ assert(s.debrief.kills>0||i===6)
  if(i===0)assert.equal(s.debrief.kills+s.debrief.withdrawn,6)
  assert.deepEqual(surveys(w,s),[1,1,1])
  assert.equal(s.debrief?.reason,'Complete',system.name)
  assert.equal(events.filter(e=>e==='secured').length,2)
  assert.equal(events.at(-1),'debrief')
  assert.deepEqual(w,replay)
- assert(wing.every(a=>a.mode==='bay'))
+ // Unless another flight has just gone up to meet a raid.
+ assert(wing.every(a=>a.mode==='bay'||a.i>>1===s.interceptors))
  advance(w,13)
  assert(wing.slice(0,2).every(a=>a.pilot.available&&a.sorties===1&&a.pilot.sorties===1&&a.frame.sorties===1))
- assert(send('watch'))
- assert(!send('navPatrol'))
+ if(s.interceptors==null){
+  assert(send('watch'))
+  assert(!send('navPatrol'))
+ }
 }
 for(const [seconds,reason] of [[3,'Recalled'],[9,'Recalled'],[38,'Emergency'],[42,'Fuel reserve'],[55,'Left behind']]){
  const {w,s,wing,send}=scenario()

@@ -73,9 +73,12 @@ const moves={
 }
 const evade=[8,15,17,19,9,7,24,14,12,16,38]
 
-function choose(a,event,t,i,hostile,type,health){
+function choose(a,event,t,i,hostile,type,health,temper,skill){
  const roll=dice(t,i)*100,pick=dice(t,i,2246822507)
  const defense=()=>evade[Math.floor(pick*evade.length)]
+ // Practised pilots know what they want to do; the others go by the table.
+ const own=temper?.[event===5||event===1?null:event===4?'head':event===3||event===7?'evade':event===0?'chase':null]
+ if(own&&dice(t,i,374761393)<(hostile?skill:.55))return own[Math.floor(pick*own.length)]
  if(hostile){
   const [chance,left,right]=specs[type].ai[event*3+(health<.35?2:health<.7?1:0)]
   const op=roll<chance?left:right
@@ -92,7 +95,7 @@ function choose(a,event,t,i,hostile,type,health){
 
 // One tick of thought: the direction to fly, the speed and how hard to turn.
 // The state f is plain data, so a saved dogfight continues identically.
-export function think(f,a,b,t,i,type,{hostile=false,health=1,hurt=false,level=0}={}){
+export function think(f,a,b,t,i,type,{hostile=false,health=1,hurt=false,level=0,temper=null,skill=0}={}){
  const spec=specs[type],{event,range,facing,aspect}=situation(a,b,hurt)
  // Two ships chasing each other's tail round a circle would do it for ever.
  // Whoever loses patience first breaks the circle.
@@ -102,16 +105,16 @@ export function think(f,a,b,t,i,type,{hostile=false,health=1,hurt=false,level=0}
  if(f.stale>200+(i%3)*45&&!steps?.[f.step][5]){
   f.stale=0
   start([12,9,16,11][Math.floor(dice(t,i,668265263)*4)])
- }else if(!steps)start(choose(a,event,t,i,hostile,type,health))
+ }else if(!steps)start(choose(a,event,t,i,hostile,type,health,temper,skill))
  else{
   const [aim,,seconds,angle,,roll]=steps[f.step]
   // A roll is always finished.
   const turned=aim==='yaw'&&!roll&&Math.abs(wrap(f.h+f.side*angle-a.h))<9
   if(turned||t-f.at>=seconds*60){
    if(f.step+1<steps.length)Object.assign(f,{step:f.step+1,at:t,h:a.h})
-   else start(choose(a,event,t,i,hostile,type,health))
+   else start(choose(a,event,t,i,hostile,type,health,temper,skill))
   }else if(!roll&&event!==f.event&&t-f.at>24&&(event===5||event===3&&f.event!==7||event===7&&f.event!==3))
-   start(choose(a,event,t,i,hostile,type,health))
+   start(choose(a,event,t,i,hostile,type,health,temper,skill))
  }
  steps=moves[f.move]
  const [aim,power,seconds,angle=0,climb=0,roll=0]=steps[f.step]
@@ -157,7 +160,7 @@ export function tracking(a,b){
  return r>40*40?clamp((x*(b.vz-a.vz)-z*(b.vx-a.vx))/r/rad,70):0
 }
 // Turn rate in degrees a second at a given pace.
-export const agility=(spec,pace)=>spec.speed*1.9*Math.max(.72,Math.min(1.35,1.75-.75*pace/(spec.speed*paces.cruise)))
+export const agility=(spec,pace,skill=0)=>(1+.16*skill)*spec.speed*1.9*Math.max(.72,Math.min(1.35,1.75-.75*pace/(spec.speed*paces.cruise)))
 
 export const boltSpeed=540
 

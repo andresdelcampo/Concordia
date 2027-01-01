@@ -117,7 +117,7 @@ export function stickView(){
    const right=w-230*u
    box(right-10*u,y0-142*u,214*u,162*u)
    if(aim){
-    const b=aim.b,f=specs[b.type],name=b.ace?.name??b.name.replace('Kilrathi ','').split(' / ')[0]
+    const b=aim.b,k=b.full?b.full/(specs[b.type].shield+specs[b.type].armor):1,f={shield:specs[b.type].shield*k,armor:specs[b.type].armor*k},name=b.ace?.name??b.name.replace('Kilrathi ','').split(' / ')[0]
     text(name.toUpperCase(),right,y0-122*u,14*u,b.ace?amber:red)
     for(const [n,key,v,ink] of [[0,'SHIELD',b.shield/f.shield,blue],[1,'ARMOR',b.armor/f.armor,b.armor>.5*f.armor?green:amber]]){const y=y0-108*u+n*17*u;text(key,right,y+8*u,11*u,'#8fd9b0');meter(right+54*u,y,136*u,8*u,Math.max(0,v),ink,20)}
    }else text('NO TARGET',right,y0-122*u,14*u,dim)

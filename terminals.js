@@ -8,8 +8,8 @@ import {driveLimit,overheated,wrap} from './flight.js'
 import {range} from './sim.js'
 import {panel,communications,cyan,green,amber,caution,alarm,clock,deg,meters,speed,phase,unit,distance} from './displays.js'
 import {callsign} from './instruments.js'
-import {fronts} from './war.js'
 import {hold,charged} from './ptc.js'
+import {fronts} from './war.js'
 
 export const consoleTitles=['CONN / HELM','NAV / JUMP','COMM / ALS','FLIGHT OPS','ENGINEERING','COMMAND','TACTICAL']
 export const consolePalettes=[cyan,cyan,green,cyan,amber,cyan,cyan]
