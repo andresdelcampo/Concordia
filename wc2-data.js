@@ -81,5 +81,11 @@ export const specs={
  rapier:{"id":1,"speed":45,"shield":115,"armor":75,"guns":[["laser",24],["laser",-24],["particle",-152],["particle",104]]},
  broadsword:{"id":2,"speed":32,"shield":500,"armor":400,"guns":[["mass",80],["mass",-80],["mass",0]]},
  epee:{"id":3,"speed":48,"shield":60,"armor":35,"guns":[["particle",-120],["particle",96]]},
+ strakha:{"id":9,"speed":42,"shield":80,"armor":90,"guns":[["laser",24],["laser",-24],["neutron",0]]},
+ bloodfang:{"id":10,"speed":46,"shield":190,"armor":180,"guns":[["particle",60],["laser",48],["laser",-48],["particle",-60]]},
+ ktithrak:{"id":22,"speed":0,"shield":0,"armor":2250},
  sabre:{"id":4,"speed":40,"shield":80,"armor":200,"guns":[["mass",156],["mass",-110],["particle",192],["particle",-192]]},
 }
+// Strakha, Bloodfang and K'tithrak Mang are not in the extracted table: these
+// numbers are the game's own. They fly with the Jalkehi's pilot behaviour.
+specs.strakha.ai=specs.bloodfang.ai=specs.jalkehi.ai

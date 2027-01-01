@@ -7,6 +7,12 @@ import {mourned} from './combat.js'
 import {aimed,muzzle,charged,cannonName} from './ptc.js'
 
 const span=a=>a.length??120
+// What the fight is about, for the caption.
+function titleOf(s,group){
+ const route=group===s.skirmish?s.routes?.find(r=>r.start===group.route):null
+ return group.escort?'Convoy defense':group!==s.skirmish?'Carrier defense':
+  route?.nav!=null?route.title:'Nav '+((route?.leg??group.nav-1)+1)+' intercept'
+}
 
 const point=a=>new Vector3(a.x,a.y,a.z)
 const up=new Vector3(0,1,0)
@@ -233,6 +239,50 @@ function cannonShot(s,groups,aspect,{raw},shot){
  return cut('Charging '+Math.floor(u*100)+'%',aim.b)
 }
 
+// Now and then a whole missile's flight, WC2's F8 view: just behind the motor,
+// the target ahead, through the chaff and into the burst.
+function missileShot(m,groups,craft,t,aspect,shot){
+ let run=m.missile
+ if(run&&(run.end!=null&&t-run.end>=46||!run.group.effects))run=m.missile=null
+ const aimAt=(group,key)=>typeof key==='number'?group.ships[key]:typeof key==='string'&&key.startsWith('pilot')?craft[+key.slice(5)]:null
+ if(!run)for(const group of groups){
+  // Only one that has a fair chance: guided, with its target ahead.
+  const e=group.effects.find(e=>{
+   const b=e.missile&&e.missile!=='DF'&&e.life>e.duration*.8&&e.born%5<3&&aimAt(group,e.target)
+   if(!b||b.gone||b.doom!=null)return false
+   const to=point(b).sub(new Vector3().fromArray(e.to)),d=to.length()
+   return d>90&&d<520&&to.dot(new Vector3().fromArray(e.v).normalize())>.8*d
+  })
+  if(!e)continue
+  run=m.missile={e,group,at:null,end:null};break
+ }
+ if(!run)return
+ const {e,group}=run,b=aimAt(group,e.target),way=new Vector3().fromArray(e.v).normalize()
+ if(run.end==null&&!group.effects.includes(e)){
+  const over=group.effects.find(o=>o.burst&&t-o.born<4&&new Vector3().fromArray(o.to).distanceTo(new Vector3().fromArray(e.to))<45)
+  if(!over){m.missile=null;return}
+  run.end=t;run.at=over.to
+ }
+ // It has overshot and will not get round again in time.
+ if(run.end==null&&b){
+  const to=point(b).sub(new Vector3().fromArray(e.to))
+  run.wide=to.normalize().dot(way)<.1?(run.wide??t):null
+  if(run.wide!=null&&t-run.wide>30){m.missile=null;return}
+ }
+ const p=new Vector3().fromArray(run.at??e.to),side=new Vector3().crossVectors(way,up).normalize()
+ const flown=e.duration-e.life,near=MathUtils.smoothstep(flown,4,40),after=run.end==null?0:MathUtils.smoothstep(t-run.end,0,30)
+ const eye=p.clone().addScaledVector(way,-(20-4*near)-26*after).addScaledVector(side,(run.e.born%2?1:-1)*(7-2.5*near)+6*after).addScaledVector(up,4.6-.8*near+5*after)
+ const look=p.clone().addScaledVector(way,20)
+ // Keep the quarry in the picture while the missile curves after it.
+ if(b&&!after){
+  const to=point(b).sub(eye),d=to.length(),k=MathUtils.smoothstep(to.normalize().dot(way),.2,.8)
+  look.copy(eye).add(p.clone().addScaledVector(way,8).sub(eye).normalize().lerp(to,.5*k).multiplyScalar(Math.max(20,d*.5)))
+ }else if(after)look.copy(p)
+ shot(eye,look,52)
+ const who=b?.hostile?b.name.split(' / ')[0]:b?.pilot?.callsign??'target'
+ return {combat:true,missile:true,group,focus:-1,escort:e.enemy?'Missile inbound  ·  '+who:(craft[e.by]?.pilot.callsign??'Flight')+'  ·  Missile away  ·  '+who}
+}
+
 function grikathShot(s,craft,group,aspect,shot){
  const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
  if(withdrawing(group,raidAge(s,group)))return
@@ -344,8 +394,7 @@ export function combatShot(s,craft,aspect,raw){
    const ace=craft[f.fighter]?.mode==='patrol'?craft[f.fighter]:null
    if(last)lastShot(f,b,blast,ace,t,aspect,shot)
    else doomShot(b,blast,t,f.side,aspect,shot)
-   const route=group===s.skirmish?s.routes?.find(r=>r.start===group.route):null
-   const caption=group.escort?'Convoy defense':group===s.skirmish?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
+   const caption=titleOf(s,group)
    return {combat:true,focus:-1,escort:caption+'  ·  '+b.name.split(' / ')[0]+(blast?' destroyed':b.doom!=null?' hit':''),shot:last?'last':'doom',
     ...blast?{destruction:true}:b.doom!=null?{dying:true}:{}}
   }
@@ -358,6 +407,8 @@ export function combatShot(s,craft,aspect,raw){
  if(last)return last
  const ride=torpedoShot(m,s,craft,t,shot)
  if(ride)return ride
+ const missile=missileShot(m,groups,craft,t,aspect,shot)
+ if(missile){missile.escort=titleOf(s,missile.group)+'  ·  '+missile.escort;delete missile.group;return missile}
  for(const group of [s.skirmish,s.raid]){
   const fire=group?.turretShot
   if(!fire||group.system!==s.system||group.done||t-fire.tick>=78)continue
@@ -408,7 +459,7 @@ export function combatShot(s,craft,aspect,raw){
   const friend=pilot??transport??s
   const start=mission?group.start:group.spawnTick??group.contactTick??salvo?.tick??t
   const age=(t-start)/60
-  const caption=group.escort?'Convoy defense':mission?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
+  const caption=titleOf(s,group)
   const subject=pilot?names[pilot.i>>1]+' flight':transport?.name??'TCS Concordia'
   const cut={combat:true,escort:caption+'  ·  '+subject,focus:pilot?.i??-1}
   // Stay at the kill site through the flash and breakup, even when

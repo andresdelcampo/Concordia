@@ -1,9 +1,10 @@
 """Pack the Kilrathi ships of Wing Commander II.
 
 Usage: python tools/pack-kilrathi.py path/to/folder [name ...]
-Writes Kilrathi-fighters.bin (Sartha, Drakhri, Jalkehi, Grikath) and
+Writes Kilrathi-fighters.bin (Sartha, Drakhri, Jalkehi, Grikath),
+Kilrathi-elite.bin (K'tithrak Mang, Bloodfang, Strakha) and
 Kilrathi-capships.bin (Dorkathi, Kamekh, Ralatha, Fralthra). The folder holds
-ANSARTHA, ANDRAK, ANJALKE, ANGRI, ANDORK, ANKAMEKH and ANRAL.zip (Origin's own
+ANKTITH, ANBLOOD, ANSTRAKH, ANSARTHA, ANDRAK, ANJALKE, ANGRI, ANDORK, ANKAMEKH and ANRAL.zip (Origin's own
 models) from https://download.wcnews.com/files/wing2/3D/ and an unpacked
 fralthra/ folder from https://download.wcnews.com/files/wing2/marc-fralthra.rar:
 the CIC archive's ANFRAL.zip is empty, so the cruiser is Marc's fan model.
@@ -22,11 +23,12 @@ spec.loader.exec_module(wc2)
 
 OUTPUTS = {
     'Kilrathi-fighters.bin': [('sartha', 'ANSARTHA'), ('drakhri', 'ANDRAK'), ('jalkehi', 'ANJALKE'), ('grikath', 'ANGRI')],
+    'Kilrathi-elite.bin': [('ktithrak', 'ANKTITH'), ('bloodfang', 'ANBLOOD'), ('strakha', 'ANSTRAKH')],
     'Kilrathi-capships.bin': [('dorkathi', 'ANDORK'), ('kamekh', 'ANKAMEKH'), ('ralatha', 'ANRAL'), ('fralthra', 'fralthra')],
 }
 fighter = {'livery': 'kilrathi', 'fill': .42, 'windows': None}
 capital = {'livery': 'kilrathi', 'fill': .85, 'windows': (1, .56, .26)}
-STYLES = {name: fighter if out == 'Kilrathi-fighters.bin' else capital for out, models in OUTPUTS.items() for name, _ in models}
+STYLES = {name: fighter if out == 'Kilrathi-fighters.bin' or name in ('bloodfang', 'strakha') else capital for out, models in OUTPUTS.items() for name, _ in models}
 # The Dorkathi's cargo pods lost their textures; paint them in the hull's metal.
 COLOURS = {'CARG1': [128, 126, 158], 'CARG2': [104, 102, 134], 'Material': [150, 149, 158],
            'SPOT': [255, 190, 110], 'LAMP2': [96, 205, 40], 'GLOW': [96, 205, 40]}
@@ -92,6 +94,11 @@ def outlets(name, P, F, M, names):
     if name == 'fralthra':
         return FRALTHRA_OUTLETS
     found = []
+    if name == 'ktithrak':
+        return []
+    if name == 'strakha':
+        mid = (P.min(0) + P.max(0)) / 2
+        return [[*(mid + [x, -33.4, 50.4]), 14] for x in (-132.5, 132.5)]
     for x, y, z, r in sorted(wc2.engines(P, F, M, names.index('LAMP')), key=lambda e: -e[2]):
         if all(np.hypot(x - e[0], y - e[1]) > r for e in found):
             found.append([x, y, z, r])

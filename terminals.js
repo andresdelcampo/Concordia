@@ -2,13 +2,14 @@ import {priorities,priorityHints,detection} from './reactor.js'
 // Interactive bridge terminals. Each officer's console draws one working
 // screen; the captain clicks its own glass. Controls are drawn into the
 // canvas and registered as hit boxes in logical (768 wide) coordinates.
-import {systems,systemOf,followsJump,airborne} from './systems.js'
+import {charted,systems,systemOf,followsJump,airborne} from './systems.js'
 import {kps,types} from './campaign.js'
 import {driveLimit,overheated,wrap} from './flight.js'
 import {range} from './sim.js'
 import {panel,communications,cyan,green,amber,caution,alarm,clock,deg,meters,speed,phase,unit,distance} from './displays.js'
 import {callsign} from './instruments.js'
 import {hold,charged} from './ptc.js'
+import {fronts} from './war.js'
 
 export const consoleTitles=['CONN / HELM','NAV / JUMP','COMM / ALS','FLIGHT OPS','ENGINEERING','COMMAND','TACTICAL']
 export const consolePalettes=[cyan,cyan,green,cyan,amber,cyan,cyan]
@@ -87,6 +88,7 @@ function jumps(c,p,s,craft,ui,k){
   c.setLineDash([6,5]);c.strokeStyle=caution;c.lineWidth=1.6;c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke();c.setLineDash([])
  }
  systems.forEach((sys,i)=>{
+  if(!charted(s,i))return
   const [x,y]=at(i),here=i===from,picked=i===target
   const out=craft.filter(a=>a.away?.system===i).length
   c.fillStyle='#'+sys.sun.toString(16).padStart(6,'0');c.beginPath();c.arc(x,y,here?6:5,0,Math.PI*2);c.fill()
@@ -217,8 +219,10 @@ function command(c,p,s,craft,ui,k){
  const m=ui.mission()
  text(14,60,m.mode,15,dim,450)
  lines(m.text,46).slice(0,3).forEach((l,j)=>text(14,86+j*22,l,17,white,450))
+ const line=s.war&&fronts(s,(s.sectorTick??0))[s.system]
  box(14,152,450,1)
  text(14,174,'COMMAND LOG',14,dim)
+ if(line)right(464,174,line.control.toUpperCase()+' '+line.hold+'%',14,line.threat||line.hold<30?alarm:line.hold<55?caution:ink)
  const orders=(s.command?.log??[]).filter(e=>e.role==='executive'||e.role==='fleet').slice(-3).reverse()
  if(!orders.length)text(14,198,'Awaiting orders',15,ink)
  orders.forEach((e,j)=>text(14,198+j*22,clock(e.tick/60)+'  '+e.text,14,j?dim:ink,450))

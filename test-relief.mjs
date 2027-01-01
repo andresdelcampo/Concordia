@@ -10,7 +10,8 @@ const send=(w,type,value)=>command(w,'cv',{type,value})
 const copy=w=>restore(JSON.stringify(w))
 const w=fresh(),s=w.ships[0],craft=complement(w,s.id)
 // Successive assignments use different destinations and physical jump gates.
-for(const [system,{nav}] of systems.entries()){
+for(const [system,{nav,hostile}] of systems.entries()){
+ if(hostile)continue
  const ship={...s,system,fleet:{ports:systems.map(()=>({convoy:0,deliveries:0}))}}
  const port=ship.fleet.ports[system],routes=new Set()
  for(port.deliveries=0;port.deliveries<2;port.deliveries++){
@@ -29,7 +30,7 @@ const original=traffic(s)
 const present=ship=>traffic(ship).filter(a=>!a.gone)
 const codes=()=>screenGroup(s).map(a=>a.code)
 assert.deepEqual(systems.map((_,system)=>present({...s,system}).find(a=>a.kind==='station')?.name),
- ['Caernarvon Station',undefined,'Olympus Station',undefined,'Pembroke Station',undefined])
+ ['Caernarvon Station',undefined,'Olympus Station',undefined,'Pembroke Station',undefined,undefined])
 assert.equal(present(s).length,4)
 assert.equal(original[3].kind,'contact')
 assert.equal(send(w,'fleet',true),true)
@@ -160,8 +161,8 @@ assert.ok(traffic(niven)[4].gone)
 const invalid=copy(w)
 invalid.ships[0].fleet.ports[0].convoy=-1
 assert.throws(()=>copy(invalid),/Invalid fleet/)
-for(let i=0;i<60&&!s.fleet.ports.every(p=>p.identified&&p.deliveries);i++)advance(w,120)
-assert.ok(s.fleet.ports.every(p=>p.identified&&p.deliveries>=1))
+for(let i=0;i<60&&!s.fleet.ports.slice(0,6).every(p=>p.identified&&p.deliveries);i++)advance(w,120)
+assert.ok(s.fleet.ports.slice(0,6).every(p=>p.identified&&p.deliveries>=1))
 // Interceptor recovery can hold a fleet jump. Allow one survey and a
 // maintenance retry to finish after the six ports have received supplies.
 const surveyReported=()=>s.fleet.log.some(e=>e.message.includes('Sector survey'))

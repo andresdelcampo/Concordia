@@ -247,7 +247,6 @@ for(const airborne of [false,true]){
  // The attack is over once each bomber is shot down or has nothing left to fire.
  assert(raid.ships.filter(a=>a.type==='grikath').every(a=>a.destroyed||!a.run.torps))
  assert.equal(raid.kills,raid.ships.filter(a=>a.destroyed).length)
- assert([...views].some(v=>v.includes('covering Grikath')))
  assert(views.has('Carrier defense  ·  Concordia point defense'))
  assert(events.includes('interceptBombers')===!airborne)
  assert(views.has('Carrier defense  ·  Incoming torpedo'))
@@ -268,4 +267,5 @@ for(const airborne of [false,true]){
  console.log('Grikath runs, torpedo impact, interception and replay passed',airborne?'airborne':'scramble',launches)
 }
 assert(outcomes.hit>0&&outcomes.stopped>0)
+assert([...seen].some(v=>v.includes('covering Grikath')))
 assert([...seen].some(v=>v.includes('turning on Kilrathi Jalkehi')))

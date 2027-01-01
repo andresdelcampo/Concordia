@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {systems,systemOf,flashTicks,followsJump,airborne,jumpGateAhead,jumpVanish,jumpPhase} from './systems.js'
+import {charted,systems,systemOf,flashTicks,followsJump,airborne,jumpGateAhead,jumpVanish,jumpPhase} from './systems.js'
 
 const $=id=>document.getElementById(id)
 export function sectorChart(s,craft,order){
@@ -36,6 +36,7 @@ export function sectorChart(s,craft,order){
    star.title=[systems[i].station?.name??'No station',...waiting.map(a=>a.pilot.callsign)].join(', ')
    star.classList.toggle('waiting',!!waiting.length)
    star.disabled=i===s.system
+   star.hidden=!charted(s,i)
    star.setAttribute('aria-pressed',i===selected)
   })
   $('courseLine').setAttribute('d',to?'M'+from.x+' '+from.y+' L'+to.x+' '+to.y:'')

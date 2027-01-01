@@ -14,7 +14,7 @@ const point=a=>new Vector3(a.x,a.y??0,a.z)
 // How long the pieces of a lost ship stay in view, in seconds.
 const remains=a=>a.capital?75:16
 const wounded=.45
-const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
+const health=b=>(b.shield+b.armor)/(b.full??specs[b.type].shield+specs[b.type].armor)
 
 export function battleShow(scene,{model,carrier}){
  const fx=battleEffects(scene),shields=shieldFlares(scene)
@@ -255,13 +255,18 @@ export function battleShow(scene,{model,carrier}){
   fx.lamp(at,still,9,{life:.25,strength:1.6})
   for(let i=0;i<5;i++)fx.puff(at,around(v.clone().normalize().negate(),.5).multiplyScalar(between(6,22)),{life:between(.8,1.5),size:[.5,between(1.5,2.8)],heat:.5,cover:.6,drag:2,shade:.07})
  }
+ const lit=new WeakMap()
  function motor(e){
   const at=new Vector3().fromArray(e.to),v=new Vector3().fromArray(e.v??[0,0,0]),back=v.clone().normalize().multiplyScalar(-1.7)
   at.add(back)
   trail(e,at,.9,(p,delay)=>{
    fx.puff(p,anywhere().multiplyScalar(.5).addScaledVector(v,.03),{delay,life:between(.9,1.9),size:[.3,between(.9,1.7)],heat:random()<.2?.9:.2,drag:.6,cover:.5,shade:e.enemy?.05:.09})
   },120)
-  fx.flash(at,v,2.6,{life:.05,strength:3,color:e.enemy?[1,.36,.14]:[1,.66,.34],fade:.4})
+  // The same brightness at any frame rate, and when time stands still.
+  if(!(fx.now-(lit.get(e)??-1)<.035)){
+   lit.set(e,fx.now)
+   fx.flash(at,v,1.9,{life:.07,strength:2,color:e.enemy?[1,.36,.14]:[1,.66,.34],fade:.4})
+  }
   if(random()<.25)fx.lamp(at,v,6,{life:.12,strength:.9})
  }
  // Foil and flares: a silver cloud that twinkles while it spreads.
@@ -429,6 +434,7 @@ export function battleShow(scene,{model,carrier}){
   wrecked:a=>wrecks.has(a),
   update(s,craft,seconds){
    if(fx.begin(seconds)){
+    for(const g of [s.raid,s.skirmish,s.range])for(const e of g?.effects??[])lit.delete(e)
     seen=new WeakSet();trails=new WeakMap();fires=[];booms=[];jolts={};free=[];scars=new WeakMap()
     for(const {w} of wrecks.values())if(w)w.g.visible=false
     wrecks.clear();shields.clear()

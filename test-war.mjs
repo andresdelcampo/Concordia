@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import {fresh,advance,command,restore,step} from './sim.js'
 import {systems} from './systems.js'
-import {encounters} from './wc2-data.js'
-import {spawnRaid} from './warband.js'
-import {theater,stardate,composition,opTitle,opOrder,opBrief,recordOf,verdict,achieved,settleFlight,runWar,watchWar,jumped,urgent,cast,raidPool,warCard,fronts,offensiveEvery,offensiveLasts,strikePoint,aces} from './war.js'
+import {spawnRaid,warband} from './warband.js'
+import {theater,stardate,composition,opTitle,opOrder,opBrief,recordOf,recordAt,tide,road,verdict,achieved,settleFlight,runWar,watchWar,jumped,urgent,cast,raidPool,warCard,fronts,offensiveEvery,offensiveLasts,strikePoint,aces} from './war.js'
 
 const copy=w=>restore(JSON.stringify(w)),quiet=()=>{}
 const campaign=()=>{const w=fresh();command(w,'cv',{type:'fleet',value:true});return w}
@@ -17,7 +16,7 @@ assert.equal(theater.length,systems.length)
   const ship={...s,system}
   assert(opTitle(op)&&opOrder(ship,op)&&opBrief(ship,op))
   if(op.task==='survey')continue
-  assert(encounters[op.record])
+  assert(recordAt(op.record))
   assert(strikePoint(ship,op).every(Number.isFinite))
   if(op.task==='strike')assert(recordOf(op)[2].some(id=>id>=13))
   if(op.task==='defend')assert(systems[system].station&&recordOf(op)[2].every(id=>id<=8))
@@ -28,7 +27,7 @@ assert.equal(theater.length,systems.length)
  // Patrols saved before the war began join it where it started.
  const old=JSON.parse(JSON.stringify(w));delete old.ships[0].war
  assert.deepEqual(restore(JSON.stringify(old)).ships[0].war,s.war)
- for(const spoil of [v=>v.fronts.pop(),v=>v.fronts[0].hold=101,v=>v.fronts[0].ops[0].record=999,v=>v.pilots.nobody={met:1,downs:0},v=>v.visit=null,v=>v.due=-1]){
+ for(const spoil of [v=>{v.fronts.length=4},v=>v.fronts[0].hold=101,v=>v.fronts[0].ops[0].record=999,v=>v.pilots.nobody={met:1,downs:0},v=>v.visit=null,v=>v.due=-1]){
   const bad=JSON.parse(JSON.stringify(w));spoil(bad.ships[0].war)
   assert.throws(()=>restore(JSON.stringify(bad)),/Invalid war/)
  }
@@ -116,5 +115,38 @@ assert.equal(theater.length,systems.length)
  assert(s.skirmish==null&&s.war.visit.fought&&s.fleet.next!=null)
  advance(replay,(w.tick-at)/60)
  assert.deepEqual(replay,w)
+}
+// The road to K'tithrak Mang: find it, sail there, bring the starbase down.
+{
+ const w=campaign(),s=w.ships[0],v=s.war
+ assert.equal(road(s),null)
+ assert(!command(w,'cv',{type:'jump',mode:'now',value:6}),'K’tithrak Mang is not on the charts yet')
+ command(w,'cv',{type:'fleet',value:true})
+ for(const f of v.fronts.slice(0,6))f.hold=70
+ assert.equal(road(s),0)
+ assert.equal(opTitle(v.fronts[0].ops[0]),'Ralatha pursuit')
+ copy(w)
+ settleFlight(s,{system:0,assignment:'survey',op:true,reason:'Complete',title:'Ralatha pursuit'},0,quiet)
+ assert(v.found&&road(s)===6)
+ // An old save knows nothing of the seventh system.
+ const old=JSON.parse(JSON.stringify(w)),o=old.ships[0]
+ old.surveys.pop();o.fleet.ports.pop();o.war.fronts.pop()
+ for(const k of ['found','won','withdrawn','base'])delete o.war[k]
+ const grown=restore(JSON.stringify(old)).ships[0]
+ assert.equal(grown.war.fronts.length,systems.length)
+ assert(!grown.war.found&&grown.war.base.armor>0)
+ // Last wave: one torpedo finishes what the earlier ones began.
+ s.system=6;v.visit={served:true,fought:false};v.fronts[6].ops.shift();v.base.armor=450
+ const events=[]
+ let replay,at=0
+ for(let i=0;i<60*420&&!v.won&&!events.includes('opLost');i++){
+  step(w,e=>events.push(e.type))
+  if(!replay&&s.skirmish?.strike){replay=copy(w);at=w.tick;assert(s.skirmish.ships.some(a=>a.ace?.id==='thrakhath'))}
+ }
+ assert(v.won&&events.includes('aceSighted'))
+ assert(!warband(s).some(a=>a.base))
+ assert.equal(s.fleet.next<6,true)
+ advance(replay,(w.tick-at)/60);assert.deepEqual(replay,w)
+ assert.equal(road(s),null)
 }
 console.log('War fronts, offensives, aces, strikes, saves and replay passed')
