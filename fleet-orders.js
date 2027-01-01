@@ -239,7 +239,7 @@ export function runFleet(w,s,craft,send,emit){
  const preferred=pilots.find(p=>p.career.preference===assignment)
  const reason=teams.length<3?'Other aircraft unavailable.':preferred?preferred.callsign+' prefers this assignment.':'Both cleared for duty.'
  // The preference stays in the log; spoken aloud it sounds silly.
- const call=flight.pilots.join(' and ')+', '+(op?flight.title:flight.title.toLowerCase())+'.'
+ const call=flight.pilots.join(' and ')+', '+(/^(Fral|Kam|Ral)/.test(flight.title)?flight.title:flight.title.toLowerCase())+'.'
  note(s,tick,'flight',call+' '+reason,undefined,undefined,preferred||teams.length<3?call:undefined,op?'':undefined)
  if(op&&op.task!=='survey'&&!op.tries)voiced(s,tick,'flight',opBrief(s,op))
  log(s,tick,'Tolwyn',directive(s))

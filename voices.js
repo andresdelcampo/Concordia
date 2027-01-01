@@ -120,9 +120,9 @@ export function createVoices(ctx,lines=voiceLibrary()){
   if(lines.has(key))decode(key).then(clip=>reserve(q,asked+delay,clip.duration)).catch(()=>{})
  }
  function report(line,index){
-  // A caption alone: nobody has recorded this one.
-  if(!line.text)return
   if(say(line.by,line.text,false,{within:2.5},true))return
+  // Not recorded: a shorter version, or a caption alone.
+  if(line.short!==undefined&&(!line.short||say(line.by,line.short,false,{within:2.5},true)))return
   if(q.free>ctx.currentTime||playing.length)return
   const synth=globalThis.speechSynthesis
   const local=synth?.getVoices().filter(v=>v.localService&&v.lang.startsWith('en'))
