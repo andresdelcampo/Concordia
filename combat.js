@@ -10,6 +10,7 @@ import {think,tracking,situation,agility,topSpeed,keepStation,nose,dice,boltSpee
 import {hulls,clearCourse,keepOut,berthOf,sidestep,platingPoint,bigHull,within} from './avoid.js'
 import {guide,closest,fuse,consider,counter} from './missiles.js'
 import {atStick,wingTarget} from './stick.js'
+import {temperOf,skillOf,clawsOf} from './temper.js'
 import {strikeHome} from './cannon.js'
 
 const rad=Math.PI/180,clamp=(v,m)=>Math.max(-m,Math.min(m,v))
@@ -44,7 +45,7 @@ function move(a,wish,speed,{bank=62,spin=0,track=0}={}){
  a.pace=was+clamp(speed-was,speed>full?2.6:1.7)
  const push=sidestep(a,around.fighters)
  const [x,y,z]=clearCourse(a,wish.map((v,k)=>v*a.pace+push[k]),around.hulls)
- const limit=agility(spec,a.pace)
+ const limit=agility(spec,a.pace,a.ace?.skill)
  const error=(Math.atan2(x,-z)/rad-a.h+900)%360-180
  const yaw=clamp(track+error*4,limit),turning=a.yaw??0
  // Roll in and out of turns instead of snapping between them.
@@ -120,9 +121,9 @@ function fight(a,b,t,i,group){
   return move(a,v.map(k=>k/n),spec.speed*(a.off?3:lined?2.3:1.4))
  }
  const f=a.mind??={}
- const {want,speed,track}=think(f,a,b,t,i,a.type,{hostile:true,hurt:a.jink>t||dodging,
-  health:(a.shield+a.armor)/(spec.shield+spec.armor)})
- move(a,want,speed,{spin:f.spin,track})
+ const {want,speed,track}=think(f,a,b,t,i,a.type,{hostile:true,hurt:a.jink>t||dodging,temper:clawsOf(a),skill:a.ace?.skill??0,
+  health:health(a)})
+ move(a,want,speed*(1+.08*(a.ace?.skill??0)),{spin:f.spin,track})
 }
 
 // A wing comes in as one formation, as in WC2, and bursts apart when it gets
@@ -236,7 +237,7 @@ function defendBomber(group,a,b,t){
 function scatter(a,b,t,to){
  const d=range(a,b),i=a.i??a.slot??11
  const jinking=Math.min(1,Math.abs(b.yaw??b.turn??0)/80)
- const wide=(1.5+d*(a.hostile?.04:.026)*(a.reactor?.45:a.screenSide?.7:a.pursuit!=null?.6:1))*(1+.5*jinking)*Math.sqrt(dice(t,i))
+ const wide=(1.5+d*(a.hostile?.034:.028)*(a.reactor?.45:a.screenSide?.7:a.pursuit!=null?.6:1))*(1+.5*jinking)*(1-.35*(a.ace?.skill??(a.pilot?skillOf(a.pilot):0)))*Math.sqrt(dice(t,i))
  const spin=2*Math.PI*dice(t,i,2246822507)
  const x=(to[0]-a.x)/Math.max(1,d),z=(to[2]-a.z)/Math.max(1,d)
  to[0]-=z*wide*Math.cos(spin);to[2]+=x*wide*Math.cos(spin)
@@ -246,7 +247,7 @@ function scatter(a,b,t,to){
 // Guns draw on a bank of capacitors, as in WC2: four or five volleys empty it,
 // and it has to recover before the pilot opens fire again. WC2's own pilots
 // fire about twice a second, all guns together.
-const guns={friend:{damage:22},foe:{damage:11}}
+const guns={friend:{damage:16.5},foe:{damage:15}}
 const volley=27,cost=22,refill=.34,recovered=66
 
 // A pilot who has just been hit breaks across the line of fire first.
@@ -536,7 +537,7 @@ function burn(group,b,t,emit,id,route){
 // against, followed from the chase to the end. Kept with the battle, so that
 // a saved fight resumes in the same shot.
 const crippled=.5,standing=150
-const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
+const health=b=>(b.shield+b.armor)/(b.full??specs[b.type].shield+specs[b.type].armor)
 // The fatal hit on the ship in the Director's story does not take effect until
 // its last stand has been on screen for a moment. It is lost all the same.
 function spared(group,b,t,by){
@@ -586,8 +587,10 @@ function spotlight(group,craft,t){
  }
  if(group.split==null||t-group.split<62||group.leaving!=null)return
  // Leave the chase when the pilot has lost the target.
- const lost=f?.shot==='chase'&&fit(b)&&t-f.since>100&&craft[f.fighter]&&situation(craft[f.fighter],b).facing<.25
- if(f&&fit(b)&&!lost&&t-f.since<f.hold)return
+ const lost=f?.shot==='chase'&&fit(b)&&t-f.since>60&&craft[f.fighter]&&situation(craft[f.fighter],b).facing<.25
+ // And leave the pilot once whoever was behind has turned away.
+ const shaken=f?.shot==='escape'&&fit(b)&&t-f.since>70&&craft[f.fighter]&&situation(b,craft[f.fighter]).facing<.3
+ if(f&&fit(b)&&!lost&&!shaken&&t-f.since<f.hold)return
  const hunters=b=>craft.filter(p=>p.mode==='patrol'&&!p.battle?.disabled&&p.intercept&&group.ships[p.battle?.prey]===b)
  let best=null,score=1e9
  for(const a of group.ships)if(fit(a)&&!a.capital){
@@ -703,7 +706,16 @@ function flyMissile(group,s,craft,e,emit,route){
  if(around.hulls.some(o=>range(o.ship,{x:e.to[0],y:e.to[1],z:e.to[2]})<300&&within(o.ship,e.to)))return flash()
  group.effects.push(e)
 }
+// A named pilot flies a better ship, with better plating and stronger shields.
+function decorate(group){
+ for(const b of group.ships)if(b.ace&&b.full==null&&!b.capital){
+  const k=1+.9*b.ace.skill
+  b.shield=Math.round(b.shield*k);b.armor=Math.round(b.armor*k)
+  b.full=Math.round((specs[b.type].shield+specs[b.type].armor)*k)
+ }
+}
 export function resolveShots(group,s,craft,emit,route){
+ if(!group.done)decorate(group)
  resolveDefense(group,emit,s.id)
  if(!group.done)for(const b of group.ships)if(b.doom!=null)burn(group,b,s.sectorTick,emit,s.id,route)
  const flying=group.effects
@@ -989,7 +1001,7 @@ export function combat(s,craft,emit){
   else engage(r,a,b,t,s,craft)
   if(state.limp===t)emit('limping',a.id)
   if(!b.capital&&r.split!=null&&consider(r,a,b,t,types[a.type],state,r.ships.indexOf(b),a.i))continue
-  if(!armed(state,t)||d>480||!sighted(a,b))continue
+  if(!armed(state,t)||d>480||!sighted(a,b,temperOf(a.pilot).aim))continue
   const torp=b.capital&&state.torps>0
   if(torp){
    state.torps--
@@ -1009,11 +1021,11 @@ export function combat(s,craft,emit){
 // Pick a target and stay with it. An enemy on the wingman's tail comes first,
 // and two pilots take two targets while there are enough to go round.
 function quarry(group,a,targets,craft){
- const mate=craft[a.i^1],state=arm(a),mateHas=mate.battle?.prey
- const rescue=mate.mode==='patrol'&&(targets.find(b=>b.prey===mate.i&&range(b,mate)<330&&situation(b,mate).event===5)??
-  (mate.battle?.limp!=null&&nearest(mate,targets.filter(b=>b.prey===mate.i&&range(b,mate)<800))))
+ const {guard,share}=temperOf(a.pilot),mate=craft[a.i^1],state=arm(a),mateHas=mate.battle?.prey
+ const rescue=mate.mode==='patrol'&&(targets.find(b=>b.prey===mate.i&&range(b,mate)<330*guard&&situation(b,mate).event===5)??
+  (mate.battle?.limp!=null&&nearest(mate,targets.filter(b=>b.prey===mate.i&&range(b,mate)<800*guard))))
  const had=group.ships[state.prey]
- const cost=b=>range(a,b)*(mateHas!=null&&group.ships[mateHas]===b?1.6:1)
+ const cost=b=>range(a,b)*(mateHas!=null&&group.ships[mateHas]===b?share:1)
  const b=rescue||(had&&targets.includes(had)&&range(a,had)<750?had:targets.reduce((p,q)=>!p||cost(q)<cost(p)?q:p,null))
  if(b)state.prey=group.ships.indexOf(b);else delete state.prey
  return b??undefined
@@ -1027,8 +1039,9 @@ function prey(a,pilots){
  return b
 }
 const limp=(a,state,spec,t)=>{
+ const {quit}=temperOf(a.pilot)
  if(state.limp!=null&&(state.shield>spec.shield*.75||t-state.limp>60*45))delete state.limp
- else if(state.limp==null&&a.type!==4&&state.shield<spec.shield*.15&&state.armor<spec.armor*.62)state.limp=t
+ else if(state.limp==null&&a.type!==4&&state.shield<spec.shield*.15*quit&&state.armor<spec.armor*Math.min(.9,.62*quit))state.limp=t
  return state.limp!=null
 }
 // Your own pilots think the same way. The pair flies in together, the wingman
@@ -1056,13 +1069,13 @@ function engage(group,a,b,t,s,craft,pace=1){
   }
  }else{
   const mind=state.mind??={}
-  const thought=think(mind,a,b,t,a.i,types[a.type],{hurt:state.jink>t||dodging,health:(state.shield+state.armor)/(spec.shield+spec.armor)})
+  const thought=think(mind,a,b,t,a.i,types[a.type],{temper:temperOf(a.pilot),skill:skillOf(a.pilot),hurt:state.jink>t||dodging,health:(state.shield+state.armor)/(spec.shield+spec.armor)})
   speed=thought.speed*pace
   a.spin=mind.spin
   a.track=thought.track
   v=thought.want.map(k=>k*speed)
  }
- a.agile=agility(spec,Math.hypot(...v))
+ a.agile=agility(spec,Math.hypot(...v),skillOf(a.pilot))
  a.intercept=[v[0]-s.vx,v[1],v[2]-s.vz]
 }
 export function arm(a){
@@ -1189,7 +1202,7 @@ export function missionCombat(s,craft,emit){
   defendBomber(group,b,a,t)
   const torp=b.capital&&a.battle.torps>0
   if(!b.capital&&group.split!=null&&consider(group,a,b,t,types[a.type],a.battle,group.ships.indexOf(b),a.i))continue
-  if(!armed(a.battle,t)||d>(torp?480:420)||!sighted(a,b,torp?22:11))continue
+  if(!armed(a.battle,t)||d>(torp?480:420)||!sighted(a,b,torp?22:temperOf(a.pilot).aim))continue
   if(torp){
    a.battle.torps--
    hit(group,a,b,t,450,true)

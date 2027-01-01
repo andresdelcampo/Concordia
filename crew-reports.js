@@ -88,7 +88,7 @@ export function crewReports(dialog,canvas,s,craft,world){
    status=a?.away?systemOf(a.away).name:!a?'In reserve':a.mode==='bay'&&!p.available?'Off duty':
     ({launch:'Launching',patrol:'Flying',return:'Inbound',land:'Landing'})[a.mode]??deckTask(a)
    meters.push(['Morale',c.morale],['Confidence',c.confidence])
-   fields.push(['Sorties',p.sorties],['Experience',p.experience+' XP'],['Awards',p.duty?.commendations??0],['Setbacks',c.setbacks],
+   fields.push(['Sorties',p.sorties],['Kills',c.kills??0],['Experience',p.experience+' XP'],['Awards',p.duty?.commendations??0],['Setbacks',c.setbacks],
     ['Temperament',c.trait],['Preference',c.preference],['Wingmate',mate?mate+' ×'+count:'Unpaired'],['Rest',rest?rest+' s remaining':'Rested'])
    entries=c.record
   }else{

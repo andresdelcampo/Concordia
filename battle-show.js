@@ -14,7 +14,7 @@ const point=a=>new Vector3(a.x,a.y??0,a.z)
 // How long the pieces of a lost ship stay in view, in seconds.
 const remains=a=>a.capital?75:16
 const wounded=.45
-const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
+const health=b=>(b.shield+b.armor)/(b.full??specs[b.type].shield+specs[b.type].armor)
 
 export function battleShow(scene,{model}){
  const fx=battleEffects(scene),shields=shieldFlares(scene)
