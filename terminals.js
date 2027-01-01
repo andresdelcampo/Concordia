@@ -8,6 +8,7 @@ import {driveLimit,overheated,wrap} from './flight.js'
 import {range} from './sim.js'
 import {panel,communications,cyan,green,amber,caution,alarm,clock,deg,meters,speed,phase,unit,distance} from './displays.js'
 import {callsign} from './instruments.js'
+import {fronts} from './war.js'
 
 export const consoleTitles=['CONN / HELM','NAV / JUMP','COMM / ALS','FLIGHT OPS','ENGINEERING','COMMAND','TACTICAL']
 export const consolePalettes=[cyan,cyan,green,cyan,amber,cyan,cyan]
@@ -213,8 +214,10 @@ function command(c,p,s,craft,ui,k){
  const m=ui.mission()
  text(14,60,m.mode,15,dim,450)
  lines(m.text,46).slice(0,3).forEach((l,j)=>text(14,86+j*22,l,17,white,450))
+ const line=s.war&&fronts(s,(s.sectorTick??0))[s.system]
  box(14,152,450,1)
  text(14,174,'COMMAND LOG',14,dim)
+ if(line)right(464,174,line.control.toUpperCase()+' '+line.hold+'%',14,line.threat||line.hold<30?alarm:line.hold<55?caution:ink)
  const orders=(s.command?.log??[]).filter(e=>e.role==='executive'||e.role==='fleet').slice(-3).reverse()
  if(!orders.length)text(14,198,'Awaiting orders',15,ink)
  orders.forEach((e,j)=>text(14,198+j*22,clock(e.tick/60)+'  '+e.text,14,j?dim:ink,450))

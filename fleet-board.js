@@ -29,7 +29,7 @@ export function fleetBoard(c,s,craft,world,panel,button){
   const [x,y]=point(i),here=s.system===i,{hold,threat,control}=lines[i],col=threat||hold<30?red:hold<55?gold:mint
   c.fillStyle=col;c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
   if(here){c.strokeStyle=gold;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()}
-  if(threat&&world.tick%60<36){c.strokeStyle=red;c.lineWidth=2;c.strokeRect(x-17,y-17,34,34);c.lineWidth=1}
+  if(threat&&world.tick%60<36){c.strokeStyle=red;c.lineWidth=2;c.strokeRect(x-13,y-13,26,26);c.lineWidth=1}
   const left=i===2?x+16:x>295?x-125:x+16
   text(left,y-8,sys.name,16,col,114)
   c.fillStyle='#5d2620';c.fillRect(left,y-2,100,5);c.fillStyle=col;c.fillRect(left,y-2,hold,5)

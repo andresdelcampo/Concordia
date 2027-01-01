@@ -1023,14 +1023,14 @@ function plot(big){
   c.textAlign='center'
   const center=Math.max(-r-x+90*px,Math.min(r-x-90*px,0))
   c.fillText(title,center,offset*px)
-  if(i===jumpNav)c.fillText('Jump point',center,(offset+(offset>0?32:-32))*px)
+  if(i===jumpNav||i===escort?.nav&&escort.task==='strike')c.fillText(i===jumpNav?'Jump point':'Target',center,(offset+(offset>0?32:-32))*px)
  }
  if(s.target===i)circle(0,0,27*px,'#ffb367')
  c.rotate(.785);c.fillRect(-10*px,-10*px,20*px,20*px);c.restore()
  })
  const labels=systemOf(s).nav.flatMap(([x,z],i)=>{
   const u=Math.max(90-r/px,Math.min(r/px-90,(x-s.x)/px)),v=(z-s.z)/px
-  return (i===jumpNav?[0,45,77]:[0,45]).map(d=>[u,v+(v<0?d:-d),180])
+  return (i===jumpNav||i===escort?.nav?[0,45,77]:[0,45]).map(d=>[u,v+(v<0?d:-d),180])
  })
  function label(name,x,z,color){
   c.font='bold 27px Consolas';c.textAlign='center'

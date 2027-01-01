@@ -304,7 +304,7 @@ export function combatShot(s,craft,aspect,raw){
    if(last)lastShot(f,b,blast,ace,t,aspect,shot)
    else doomShot(b,blast,t,f.side,aspect,shot)
    const route=group===s.skirmish?s.routes?.find(r=>r.start===group.route):null
-   const caption=group.escort?'Convoy defense':group===s.skirmish?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
+   const caption=group.escort?'Convoy defense':group===s.skirmish?(route?.nav!=null?route.title:'Nav '+((route?.leg??group.nav-1)+1)+' intercept'):'Carrier defense'
    return {combat:true,focus:-1,escort:caption+'  ·  '+b.name.split(' / ')[0]+(blast?' destroyed':b.doom!=null?' hit':''),shot:last?'last':'doom',
     ...blast?{destruction:true}:b.doom!=null?{dying:true}:{}}
   }
@@ -365,7 +365,7 @@ export function combatShot(s,craft,aspect,raw){
   const friend=pilot??transport??s
   const start=mission?group.start:group.spawnTick??group.contactTick??salvo?.tick??t
   const age=(t-start)/60
-  const caption=group.escort?'Convoy defense':mission?'Nav '+((route?.leg??group.nav-1)+1)+' intercept':'Carrier defense'
+  const caption=group.escort?'Convoy defense':mission?(route?.nav!=null?route.title:'Nav '+((route?.leg??group.nav-1)+1)+' intercept'):'Carrier defense'
   const subject=pilot?names[pilot.i>>1]+' flight':transport?.name??'TCS Concordia'
   const cut={combat:true,escort:caption+'  ·  '+subject,focus:pilot?.i??-1}
   // Stay at the kill site through the flash and breakup, even when
