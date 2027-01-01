@@ -1,10 +1,11 @@
 import {pair,pairOf,ready,names} from './patrol.js'
 import {surveys,systemOf,systems} from './systems.js'
 import {waypoints,traffic,convoyStage,transportHulls} from './traffic.js'
-import {verdict} from './war.js'
+import {verdict,reelTicks} from './war.js'
 import {planVisit,visitTime,visitStatus,boardingLead,stationCall,bayNumber,localCruiser} from './station-flight.js'
 
 export const scanRadius=270,scanTicks=120
+const scanNeed=r=>r.task==='rescue'&&!r.cold?reelTicks:scanTicks
 export const outbound=s=>s.routes?.find(r=>!r.reason)
 export const routeFor=(s,a)=>s.routes?.find(r=>r.team===pairOf(a))
 
@@ -114,7 +115,7 @@ export function progressRoutes(w,s,craft,order,emit){
    emit('debrief',lead.id)
    continue
   }
-  if(r.loss||flight[r.nav!=null&&s.skirmish?.strike?'every':'some'](a=>a.battle?.disabled)){
+  if(r.loss||flight[r.task==='rescue'||r.nav!=null&&s.skirmish?.strike?'every':'some'](a=>a.battle?.disabled)){
    returnFlight(s,craft,order,r.loss?'Transport lost':'Combat damage',r)
    continue
   }
@@ -169,7 +170,7 @@ export function progressRoutes(w,s,craft,order,emit){
    const scans=surveys(w,s)
    scans[r.leg]=Math.max(scans[r.leg],r.scan/scanTicks)
   }
-  if(r.scan<scanTicks)continue
+  if(r.scan<scanNeed(r))continue
   emit('navClear',lead.id,r.leg)
   r.leg++;r.scan=0
   if(r.task==='supply'&&r.leg===1){
@@ -185,7 +186,7 @@ export function progressRoutes(w,s,craft,order,emit){
 
 export function routeLabel(r){
  const name=names[r.team]+' · '
- const report=r.kills?' · '+r.kills+' kills':''
+ const report=r.kills?' · '+r.kills+(r.kills>1?' kills':' kill'):''
  if(r.fighting)return name+(r.nav!=null?r.title:r.task?'Defending convoy':'Nav '+(r.leg+1))+' · In combat'+report
  if(r.station)return name+(r.end!=null?r.title+' · '+r.reason:r.visit?r.status:r.reason?'Returning':'Launching')
  if(r.task){
@@ -214,7 +215,7 @@ export function validateRoutes(s,tick,craft){
      v.called!=null&&!Number.isInteger(v.called)||!Array.isArray(v.origin)||v.origin.length!==2||v.origin.some(p=>!p||!['x','y','z','vx','vy','vz'].every(k=>Number.isFinite(p[k])))))
    throw Error('Invalid station visit')
   if(!r||![0,1,2].includes(r.team)||!Number.isInteger(r.start)||r.start<0||r.start>tick||
-    !Number.isInteger(r.scan)||r.scan<0||r.scan>=scanTicks||![0,1,2,3].includes(r.leg)||
+    !Number.isInteger(r.scan)||r.scan<0||r.scan>=scanNeed(r)||![0,1,2,3].includes(r.leg)||
     ![r.frames,r.pilots].every(v=>Array.isArray(v)&&v.length===2&&v.every(x=>typeof x==='string'))||
     !['launch','enroute','survey','escort','return'].includes(r.phase)||
     (r.phase==='return')!==!!r.reason||(!r.reason&&r.leg===3)||

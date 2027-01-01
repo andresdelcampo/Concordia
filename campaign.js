@@ -55,7 +55,7 @@ export function flyEscorts(s,dt){
  // runs, and Gettysburg reinforces the convoy until handover.
  const task=s.routes?.find(r=>r.assignment)?.assignment
  const supply=task==='supply'
- const assigned=[supply||s.routes?.some(r=>r.cruiser&&(!r.reason||r.visit)),true,supply||['survey','strike','defend'].includes(task)]
+ const assigned=[supply||s.routes?.some(r=>r.cruiser&&(!r.reason||r.visit)),true,supply||['survey','strike','defend','rescue'].includes(task)]
  // Match the translating and rotating station, damping position error independently.
  for(const [i,a] of s.escorts.entries()){
   const detach=!!s.fleet?.active&&!assigned[i]

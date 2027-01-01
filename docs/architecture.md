@@ -57,6 +57,8 @@ Version 5 adds officer records, orders, recent events, an incident scheduler and
 
 An operation names a record of `wc2-data.js`, or of `extra` for fights outside that table. `fleet-orders.js` turns it into a route with `nav` and `record`, `warband.js` builds the enemy group, and `combat.js` and `strike.js` fight it as `s.skirmish`. `watchWar` follows the group, `verdict` judges the flight by its target, and `settleFlight` moves the front. Starbases carry `base`: they neither move nor leave, and `starbase(s)` supplies them while no assault is under way. Run `node test-war.mjs`.
 
+A rescue is an operation with an `until` tick. `beacon` adds one on arrival, `borrowBomber` in `strike.js` puts a Broadsword under the lead, and `scan` on the route measures the tractor beam (`reelTicks`). `castaway` gives the pilot's position, and `rescue-view.js` draws the pilot, the beacon and the beam. It never counts as the system's decisive mission.
+
 ## Command watch
 
 The six physical seats and their task strings remain in `ops.officers`. The optional version 6 carrier field `command` holds the decision records for those six roles plus fleet command and the deck chief. `command-watch.js` initializes new ships and backfills old saves after pilot identification. Each role has a domain, current intent, pending explanation and twelve recent actions. The shared journal keeps 96 entries with stable sequence numbers, simulation ticks, speakers, channels and optional broadcast times. Read `carrier.command.log` for these decisions, including synchronous queries made while paused. Existing physical events still go through the step callback and the separate 40-event ring.

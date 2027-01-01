@@ -4,7 +4,7 @@ import {outbound,routeFor,routeLabel} from './missions.js'
 import {bayNumber} from './station-flight.js'
 import {names} from './patrol.js'
 import {systemOf} from './systems.js'
-import {composition,recordOf} from './war.js'
+import {composition,recordOf,adrift} from './war.js'
 
 // Title cards for the moments of a sortie, so a flight can be followed from
 // any camera: where the flight is, what it is doing and what happens next.
@@ -27,6 +27,12 @@ export function missionBeat(s,craft,{type,id,relay}){
  if(type==='stationClear')return ['Clear of '+r.title,who+' returning to Concordia']
  if(r.nav!=null){
   const op=r,title=r.title
+  if(r.task==='rescue'){
+   if(type==='navOutbound')return [title,'Distress beacon at '+nav(r.nav)+' · '+who+' outbound with a Broadsword']
+   if(type==='navAmbush')return [title,composition(recordOf(op)[2])+' got here first · '+who+' engaging']
+   if(type==='navArrival')return [title,r.cold?'No signal · '+who+' searching':'Pilot in sight · Broadsword on the tractor beam']
+   if(type==='navClear')return r.cold?null:['Pilot aboard',who+' returning to Concordia']
+  }
   if(type==='navOutbound')return [title,composition(recordOf(op)[2])+' at '+(r.task==='defend'?systemOf(s).station.name:nav(r.nav))]
   if(type==='navAmbush')return [title,who+' engaging'+(r.task==='strike'?' · Broadswords on the way':'')]
   if(type==='navArrival')return [title,who+' sweeping the area for survivors']
@@ -47,7 +53,7 @@ export function missionBeat(s,craft,{type,id,relay}){
   if(type==='navClear')return [nav(relay)+' clear',relay===2?who+' returning to Concordia':who+' proceeding to '+nav(relay+1)]
  }
  if(type==='reserveFuel')return ['Fuel reserve',who+' returning to Concordia']
- if(type==='debrief'&&s.debrief?.end!=null)return ['Flight recovered',who+' · '+(s.debrief.title??'Nav patrol')+' · '+s.debrief.reason+(s.debrief.kills?' · '+s.debrief.kills+' kills':'')]
+ if(type==='debrief'&&s.debrief?.end!=null)return ['Flight recovered',who+' · '+(s.debrief.title??'Nav patrol')+' · '+s.debrief.reason+(s.debrief.kills?' · '+s.debrief.kills+(s.debrief.kills>1?' kills':' kill'):'')]
  return null
 }
 
@@ -71,6 +77,10 @@ export function objective(s,craft){
  }
  if(r.phase==='launch')return who+' · Launching'
  if(r.station)return r.title+' · '+routeLabel(r)
+ if(r.task==='rescue'&&adrift(s)){
+  const left=Math.max(0,Math.ceil((adrift(s).until-s.sectorTick)/60))
+  return who+' · '+(r.scan?'Tractor beam · '+Math.floor(r.scan/4.8)+'%':'Distress beacon · '+far(...waypoints(s,r)[0])+' · Life support '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
+ }
  if(r.nav!=null)return who+' · '+r.title+' · '+far(...waypoints(s,r)[0])
  if(r.task==='identify')return who+' · Contact check · '+contact.name+' · '+far(contact.x,contact.z)
  if(r.task==='supply'){

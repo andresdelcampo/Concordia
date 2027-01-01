@@ -27,6 +27,16 @@ export function bombersReady(s,craft){
  return !s.strike&&teams.length>1&&(teams.some(t=>t.some(a=>a.type===4))||
   s.ops.loadout==='standard'&&s.ops.hold.filter(f=>f.type===4&&f.condition>=80).length>1)
 }
+// Only a Broadsword carries a tractor beam. One comes up from the hold for the
+// lead when the flight has none. Without a team, says whether one can be had.
+export function borrowBomber(s,craft,team){
+ const index=s.ops.hold.findIndex(f=>f.type===4&&f.condition>=80)
+ if(team==null)return index>=0||craft.some(a=>a.type===4&&ready(a)&&a.frame.condition>=80)
+ const flight=pair(craft,team)
+ if(index<0||flight.some(a=>a.type===4))return
+ flight[0].stowed=flight[0].frame.id
+ exchange(s,flight[0],index)
+}
 const strikeGroup=s=>[s.skirmish,s.raid].find(g=>g?.strike&&!g.done)
 export function coordinateStrike(s,craft,assign,emit){
  const t=s.sectorTick

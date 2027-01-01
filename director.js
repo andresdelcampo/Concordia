@@ -4,6 +4,7 @@ import {signal} from './command-watch.js'
 import {traffic} from './traffic.js'
 import {combatShot} from './combat-camera.js'
 import {raiders} from './warband.js'
+import {rescueShot} from './rescue-view.js'
 import {stationPoint,visitTime,bayNumber,boardingLead,crewStagger,cruiserDeck} from './station-flight.js'
 import {shooterStation} from './crew-motion.js'
 import {stations} from './bridge-stations.js'
@@ -73,6 +74,8 @@ function missionTarget(s,r){
 // Follow the flight out and stay with it once it meets its ship: wide shots
 // that hold fighters and convoy together, then views over a pilot's shoulder.
 function missionShot(s,r,wing,time,camera,shot){
+ const adrift=r.task==='rescue'&&!r.reason&&rescueShot(s,r,wing,time,shot)
+ if(adrift)return adrift
  const i=r.team*2,lead=wing[i],mate=wing[i+1],flight=names[r.team]+' flight'
  const target=missionTarget(s,r),beat=(time()-r.start/60)%24
  const ship=target&&new Vector3(target.ship.x,target.ship.y,target.ship.z)
