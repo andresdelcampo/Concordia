@@ -51,6 +51,12 @@ Version 6 separates the six flight posts from the twelve airframes on deck and i
 
 Version 5 adds officer records, orders, recent events, an incident scheduler and optional fighter faults. Older saves acquire the new defaults without changing their flight phases. Version 4 adds deck preparation ticks, wave-off progress and a retry flag to each fighter. Version 3 saves retain the standing order, formation timing, pilot records, turnaround timers, clock remainder, assignments, flight phases, sortie counts, deck timers and surveys. Version 2 saves inherit pilot IDs from stable deck slots and pilot sortie counts from their fighters. Legacy saves migrate on load, rounding to the nearest tick. Unreadable saves disable autosaving until explicit reset. Camera and playback settings remain session-local.
 
+## The war
+
+`war.js` keeps the carrier field `war`: a front per system (`hold`, `alert`, `ops`, `threat`), the next Kilrathi offensive, the named pilots, the days that passed and the state of K'tithrak Mang. It is plain JSON, drawn from a hash of a serial number, so replays stay exact. `validateWar` checks it on load, and older saves start with a new war.
+
+An operation names a record of `wc2-data.js`, or of `extra` for fights outside that table. `fleet-orders.js` turns it into a route with `nav` and `record`, `warband.js` builds the enemy group, and `combat.js` and `strike.js` fight it as `s.skirmish`. `watchWar` follows the group, `verdict` judges the flight by its target, and `settleFlight` moves the front. Starbases carry `base`: they neither move nor leave, and `starbase(s)` supplies them while no assault is under way. Run `node test-war.mjs`.
+
 ## Command watch
 
 The six physical seats and their task strings remain in `ops.officers`. The optional version 6 carrier field `command` holds the decision records for those six roles plus fleet command and the deck chief. `command-watch.js` initializes new ships and backfills old saves after pilot identification. Each role has a domain, current intent, pending explanation and twelve recent actions. The shared journal keeps 96 entries with stable sequence numbers, simulation ticks, speakers, channels and optional broadcast times. Read `carrier.command.log` for these decisions, including synchronous queries made while paused. Existing physical events still go through the step callback and the separate 40-event ring.

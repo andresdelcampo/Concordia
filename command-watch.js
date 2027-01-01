@@ -178,7 +178,7 @@ export function duty(s,craft,tick,send,scans){
  const active=s.fleet?.active
  const request=b.distress?.status==='waiting'
  o.communications.pending=request?'Authorize escort or relay to local traffic':null
- o.fleet.intent=active?s.fleet.next!=null?'Redeploy to '+systems[s.fleet.next].name:'Supply '+traffic(s)[0].name:'Hold fleet in formation'
+ o.fleet.intent=active?s.fleet.next!=null?'Redeploy to '+systems[s.fleet.next].name:systemOf(s).hostile?'Destroy the Kilrathi headquarters':'Supply '+traffic(s)[0].name:'Hold fleet in formation'
  o.fleet.pending=active&&s.fleet.next!=null&&(e||b.repair)?'Wait for deck release':null
  o.deck.intent=e?e.stage:'Maintain serviceable spares'
  o.deck.pending=b.repair?'Awaiting lane or return of '+b.repair:null

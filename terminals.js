@@ -2,7 +2,7 @@ import {priorities,priorityHints,detection} from './reactor.js'
 // Interactive bridge terminals. Each officer's console draws one working
 // screen; the captain clicks its own glass. Controls are drawn into the
 // canvas and registered as hit boxes in logical (768 wide) coordinates.
-import {systems,systemOf,followsJump,airborne} from './systems.js'
+import {charted,systems,systemOf,followsJump,airborne} from './systems.js'
 import {kps,types} from './campaign.js'
 import {driveLimit,overheated,wrap} from './flight.js'
 import {range} from './sim.js'
@@ -87,6 +87,7 @@ function jumps(c,p,s,craft,ui,k){
   c.setLineDash([6,5]);c.strokeStyle=caution;c.lineWidth=1.6;c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke();c.setLineDash([])
  }
  systems.forEach((sys,i)=>{
+  if(!charted(s,i))return
   const [x,y]=at(i),here=i===from,picked=i===target
   const out=craft.filter(a=>a.away?.system===i).length
   c.fillStyle='#'+sys.sun.toString(16).padStart(6,'0');c.beginPath();c.arc(x,y,here?6:5,0,Math.PI*2);c.fill()

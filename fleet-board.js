@@ -1,4 +1,4 @@
-import {systems,systemOf,aboard} from './systems.js'
+import {charted,systems,systemOf,aboard} from './systems.js'
 import {traffic} from './traffic.js'
 import {directive,fleetActive} from './fleet-orders.js'
 import {routeLabel} from './missions.js'
@@ -20,12 +20,14 @@ export function fleetBoard(c,s,craft,world,panel,button){
  }
  const point=i=>[40+systems[i].x*4.3,36+systems[i].y*3.1]
  for(let i=0;i<systems.length;i++){
-  const [x,y]=point(i),[u,v]=point((i+1)%systems.length)
+  if(!charted(s,i))continue
+  const [x,y]=point(i),[u,v]=point(systems[i].hostile?3:(i+1)%6)
   c.strokeStyle='#285468';c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
  }
  text(20,28,'ENIGMA SECTOR   /   FRONT LINE   /   '+stardate(s),16,dim)
  const lines=fronts(s,world.tick),red='#ff7d68'
  systems.forEach((sys,i)=>{
+  if(!charted(s,i))return
   const [x,y]=point(i),here=s.system===i,{hold,threat,control}=lines[i],col=threat||hold<30?red:hold<55?gold:mint
   c.fillStyle=col;c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
   if(here){c.strokeStyle=gold;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()}
@@ -62,7 +64,7 @@ export function fleetBoard(c,s,craft,world,panel,button){
  }
  if(f){
   table('Control','System','Next operation').className='head'
-  for(const l of lines)table(l.hold+'%',l.name,l.control+' · '+l.next)
+  for(const [i,l] of lines.entries())if(charted(s,i))table(l.hold+'%',l.name,l.control+' · '+l.next)
  }
  if(f?.log?.length){
   const head=document.createElement('div');head.className='head'

@@ -6,8 +6,11 @@ export const systems=[
  {name:'Ghorah Khar',station:{name:'Olympus Station',x:940,z:-1790},x:72,y:18,sun:0xaccaff,nav:[[1900,-900],[3000,2450],[-2500,-3200]]},
  {name:'Heaven’s Gate',rendezvous:{x:-1720,z:1590},x:83,y:65,sun:0xffaea1,nav:[[-2400,600],[-800,3300],[3400,200]]},
  {name:'Pembroke',station:{name:'Pembroke Station',x:2070,z:3450},x:52,y:81,sun:0xffdf96,nav:[[1400,2400],[2800,-3200],[-3700,-400]]},
- {name:'Tesla',rendezvous:{x:-2140,z:710},x:14,y:73,sun:0xb7faff,nav:[[-1200,1400],[2000,1100],[700,-3800]]}
+ {name:'Tesla',rendezvous:{x:-2140,z:710},x:14,y:73,sun:0xb7faff,nav:[[-1200,1400],[2000,1100],[700,-3800]]},
+ // The Empire's headquarters in Enigma. Off the charts until somebody finds it.
+ {name:'K’tithrak Mang',hostile:true,base:{x:3150,y:-40,z:-1900},rendezvous:{x:-2400,z:900},x:88,y:39,sun:0xff9a62,nav:[[2450,-1750],[-1500,-2600],[900,3100]]}
 ]
+export const charted=(s,i)=>!systems[i].hostile||!!s.war?.found
 export const systemOf=s=>systems[s.system??0]
 export const surveys=(w,s)=>s.system?w.surveys[s.system]:w.scans
 export const flashTicks=120

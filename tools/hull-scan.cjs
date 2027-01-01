@@ -10,6 +10,7 @@ import * as T from 'three'
 import {flagship} from './fleet.js'
 import {unpackWC2,wc2Mesh,transportMesh} from './wc2-models.js'
 import kc from './Kilrathi-capships.bin'
+import ke from './Kilrathi-elite.bin'
 import tr from './Transports.bin'
 import {kilrathi} from './warband.js'
 function sample(root,step){
@@ -29,6 +30,7 @@ function sample(root,step){
 }
 const out={}
 const c=unpackWC2(kc),t=unpackWC2(tr)
+const e=unpackWC2(ke);out.ktithrak=sample(wc2Mesh(e.ktithrak,kilrathi.ktithrak.length),8)
 for(const k of ['dorkathi','kamekh','ralatha','fralthra']){const n=kilrathi[k].length;out[k]=sample(wc2Mesh(c[k],n),n<100?1.5:3)}
 out.carrier=sample(flagship(new T.Scene()).g,3)
 out.freighter=sample(transportMesh(t.clydesdale,122,82),3)

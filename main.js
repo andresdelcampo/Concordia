@@ -665,6 +665,7 @@ $('traffic').onclick=e=>{
   setView(0);setMode(9)
   return announce(ships[0].name+' / '+deckViews[stationView][0])
  }
+ if(ships.every(a=>a.gone))return announce('No friendly traffic in '+systemOf(s).name)
  if(onStationDeck())trafficIndex=-1
  stationView=-1
  trafficIndex=view===0&&mode===9?(trafficIndex+1)%ships.length:0
@@ -1321,8 +1322,10 @@ function frame(now){
  }
  const visitors=traffic(s)
  if(visitors[trafficIndex].gone){
-  trafficIndex=visitors.findIndex(a=>!a.gone)
-  if(view===0&&mode===9)updateCameras()
+  // Behind enemy lines there may be nobody to look at.
+  const next=visitors.findIndex(a=>!a.gone)
+  trafficIndex=Math.max(0,next)
+  if(view===0&&mode===9){if(next<0)setMode(0);else updateCameras()}
  }
  const visiting=s.routes?.find(r=>r.visit&&!r.cruiser)
  syncTraffic(visitors,time(),visiting?.visit,visiting&&pair(craft,visiting.team))

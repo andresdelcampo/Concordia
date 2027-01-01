@@ -3,10 +3,9 @@ export {fatigue} from './careers.js'
 import {systems,systemOf,aboard} from './systems.js'
 import {traffic,newPorts,convoyStage,planJumpNav,jumpRoute,jumpTime} from './traffic.js'
 import {navTeams,outbound} from './missions.js'
-import {opBrief,currentOp,opTitle,opOrder,settleFlight,achieved,strikePoint,urgent,muster,voiced,stageRaid} from './war.js'
+import {road,recordAt,opBrief,currentOp,opTitle,opOrder,settleFlight,achieved,strikePoint,urgent,muster,voiced,stageRaid} from './war.js'
 import {pair,names} from './patrol.js'
 import {bombersReady} from './strike.js'
-import {encounters} from './wc2-data.js'
 
 export const fleetActive=s=>!!s.fleet?.active
 
@@ -37,6 +36,7 @@ export function objective(s){
  if(s.command?.distress?.status==='escort')return 'supply'
  // An attack on the system comes before everything else.
  if(op?.threat)return op.task
+ if(systemOf(s).hostile)return op?.task??'hold'
  if(!port?.identified)return 'identify'
  if(s.war.visit.served&&op)return op.task
  if(port.deliveries>0&&!port.surveyed)return 'survey'
@@ -50,7 +50,7 @@ export function directive(s){
  const [station,ship]=traffic(s),r=outbound(s)
  const nav=r?.task==='supply'?(r.jumpNav??2):f?planJumpNav(s):undefined
  if(operation(s))return opOrder(s,currentOp(s))
- return {identify:'Identify the unknown contact near Nav 1',supply:ship.name+' via '+station.name+' · '+jumpRoute(s.system,nav),survey:'Resurvey all three nav points'}[objective(s)]
+ return {hold:'Hold the system until the jump drive is ready',identify:'Identify the unknown contact near Nav 1',supply:ship.name+' via '+station.name+' · '+jumpRoute(s.system,nav),survey:'Resurvey all three nav points'}[objective(s)]
 }
 function roster(s,craft){return [...craft.map(a=>a.pilot),...s.ops.pool]}
 function recordFlight(s,craft,r,tick,emit){
@@ -84,9 +84,19 @@ function recordFlight(s,craft,r,tick,emit){
 // next one is wherever the Kilrathi press hardest, then whoever waited longest.
 function moveOn(s,tick){
  const f=s.fleet,{served,fought}=s.war.visit
- if(!f.active||f.next!=null||!served||!fought&&currentOp(s))return
+ const enemy=systemOf(s).hostile
+ if(!f.active||f.next!=null||!served)return
+ if(enemy?currentOp(s)&&!s.war.withdrawn:!fought&&currentOp(s)||currentOp(s)?.road)return
+ const onward=enemy?null:road(s)
+ if(onward===s.system)return
+ if(onward!=null){
+  f.next=onward
+  voiced(s,tick,'fleet','Set course for K’tithrak Mang. This is what we came for.','',undefined,'14th Fleet')
+  log(s,tick,'Tolwyn','Final assault on K’tithrak Mang · prepare to jump')
+  return
+ }
  const threatened=urgent(s)
- const order=systems.map((_,j)=>(s.system+j+1)%systems.length).slice(0,-1)
+ const order=systems.map((_,j)=>(s.system+j+1)%systems.length).slice(0,-1).filter(i=>!systems[i].hostile)
  f.next=threatened??order.sort((a,b)=>f.ports[a].deliveries-f.ports[b].deliveries)[0]
  const go='Proceed to '+systems[f.next].name+'.'
  if(threatened!=null)voiced(s,tick,'fleet',go+' The Kilrathi are attacking in force.',go,undefined,'14th Fleet')
@@ -167,6 +177,7 @@ export function runFleet(w,s,craft,send,emit){
   }
   return
  }
+ if(objective(s)==='hold')return moveOn(s,tick)
  if(!s.war.visit.served&&distress(s,tick))return
  const op=operation(s)?currentOp(s):null
  if(op&&op.task!=='survey'){
@@ -231,6 +242,6 @@ export function validateFleet(s,craft,tick){
   if(!f||!system(r.system)||!validNav(r.jumpNav)||!['identify','supply','survey','strike','defend'].includes(r.assignment)||
    r.task!==(r.assignment==='survey'?undefined:r.assignment)||!Array.isArray(r.crew)||r.crew.length!==2||
    r.crew.some(id=>!people.some(p=>p.id===id))||['identify','strike','defend'].includes(r.task)&&r.leg>(r.reason?1:0)||
-   ['strike','defend'].includes(r.task)!==(r.nav!==undefined)||r.nav!==undefined&&(![0,1,2].includes(r.nav)||!encounters[r.record]))throw Error('Invalid assignment')
+   ['strike','defend'].includes(r.task)!==(r.nav!==undefined)||r.nav!==undefined&&(![0,1,2].includes(r.nav)||!recordAt(r.record)))throw Error('Invalid assignment')
  }
 }

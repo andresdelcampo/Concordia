@@ -3,7 +3,7 @@ import {runStick} from './stick.js'
 import {resolveShots,flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
-import {systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
+import {charted,systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
 import {identify,wingOrders,flyEscorts,escorts} from './campaign.js'
 import {localCruiser,trackCruiser} from './station-flight.js'
 import {runFleet,release,setFleet,validateFleet} from './fleet-orders.js'
@@ -11,6 +11,7 @@ import {checkInventory,configure,stageReserve,outfit,stockConcordia} from './sto
 import {operations,acknowledge,emergency,refit,coordinate,report} from './operations.js'
 import {dock,flyCarrier,flyFighter,relays} from './flight.js'
 import {pilotFor,startWatch,recallPair,directWatch,pair} from './patrol.js'
+import {newPorts} from './traffic.js'
 import {deckState,preflight} from './deck.js'
 import {newWar,watchWar,runWar,jumped,validateWar} from './war.js'
 import {separation} from './formation.js'
@@ -101,7 +102,7 @@ function execute(w,id,c){
  switch(c.type){
   case 'fleet':return setFleet(s,complement(w,id),w.tick,v)
   case 'jump': {
-   if(s.model!==1||!index(v,systems)||v===s.system||!['recall','now'].includes(c.mode))return false
+   if(s.model!==1||!index(v,systems)||!charted(s,v)||v===s.system||!['recall','now'].includes(c.mode))return false
    if(c.mode==='recall')execute(w,id,{type:'recover'})
    else{
     for(const r of s.routes??[])returnFlight(s,complement(w,id),assign,'Recalled',r)
@@ -345,6 +346,10 @@ export function restore(json){
     !Array.isArray(w.ships)||!carriers(w).length)throw Error('Invalid patrol')
  w.surveys??=systems.map(()=>[0,0,0])
  for(const a of carriers(w))if([0,2].includes(a.model))toConcordia(w,a)
+ // K'tithrak Mang was added later than the first saves.
+ const grow=(list,make)=>{if(Array.isArray(list)&&list.length===6)list.push(make())}
+ grow(w.surveys,()=>[0,0,0])
+ for(const a of carriers(w)){grow(a.fleet?.ports,()=>newPorts()[6]);grow(a.war?.fronts,()=>newWar().fronts[6])}
  if(!Array.isArray(w.surveys)||w.surveys.length!==systems.length||
     w.surveys.some(row=>!Array.isArray(row)||row.length!==relays.length||row.some(n=>!valid(n,1))))throw Error('Invalid surveys')
  const ids=new Set(),pilots=new Set()
