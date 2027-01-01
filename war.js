@@ -1,5 +1,5 @@
 import {systems,systemOf} from './systems.js'
-import {encounters} from './wc2-data.js'
+import {encounters,specs} from './wc2-data.js'
 import {note} from './command-watch.js'
 import {raidAge,withdrawing} from './warband.js'
 
@@ -8,7 +8,7 @@ import {raidAge,withdrawing} from './warband.js'
 // Fights, deliveries and strikes move it, and the Kilrathi push back elsewhere.
 // Sources: Origin's Wing Commander Bible and the WC2 mission data.
 const hull={5:'Sartha',6:'Drakhri',7:'Jalkehi',8:'Grikath',13:'Dorkathi',16:'Kamekh',20:'Ralatha',21:'Fralthra',9:'Strakha',10:'Bloodfang',22:'K’tithrak Mang'}
-const baseId=22
+const baseId=22,fortress=specs.ktithrak.armor
 const capital=id=>id>=13
 const at=(mission,nav)=>encounters.findIndex(e=>e[0]===mission&&e[1]===nav)
 // WC2 places these fights too, but not in the table of ordinary encounters.
@@ -57,10 +57,10 @@ export const aces={
  // The prince always gets away.
  thrakhath:{name:'Prince Thrakhath',type:'bloodfang',system:6,skill:1,escapes:true}
 }
-const aceLeave=20*3600
+const aceLeave=20*3600,aceRest=12*3600
 
 export function newWar(tick=0){
- return {days:0,serial:0,due:tick+offensiveEvery,visit:{served:false,fought:false},pilots:{},found:false,won:false,withdrawn:0,base:{armor:2250},
+ return {days:0,serial:0,due:tick+offensiveEvery,visit:{served:false,fought:false},pilots:{},found:false,won:false,withdrawn:0,base:{armor:fortress},
   fronts:theater.map(t=>({hold:t.hold,alert:1,ops:t.ops.map(plan),threat:null}))}
 }
 export const front=(s,i=s.system)=>s.war?.fronts[i]
@@ -95,8 +95,12 @@ export function opOrder(s,op){
 // Where there is no station to hold, the same fight is a sweep of a nav point.
 export const atStation=(s,op)=>op.task==='defend'&&!!systemOf(s).station
 // Thrakhath leads the first wave against the starbase defenders himself. Once
-// shot down he does not wait for the others.
-export const rosterOf=(s,op)=>recordOf(op)[2].filter(id=>id!==10||!s.war.pilots.thrakhath?.downs)
+// shot down he does not wait for the others. From the third wave on the defenders
+// are running out of fighters.
+export const rosterOf=(s,op)=>{
+ const ids=recordOf(op)[2].filter(id=>id!==10||!s.war.pilots.thrakhath?.downs)
+ return op.record===finalRecord&&currentOp(s)?.tries>1?ids.slice(0,-1):ids
+}
 function briefing(s,op){
  if(op.task==='rescue')return 'We have a distress beacon at Nav '+(op.nav+1)+'. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.'
  if(op.road)return 'A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.'
@@ -158,7 +162,7 @@ const log=(s,tick,by,message,system=s.system)=>{
  if(entries.length>60)entries.shift()
 }
 const change=(s,i,n)=>{
- if(hostile(i))return 'Starbase hull '+Math.ceil(s.war.base.armor/22.5)+'%'
+ if(hostile(i))return 'Starbase hull '+Math.ceil(100*s.war.base.armor/fortress)+'%'
  const f=front(s,i),before=f.hold
  shift(f,n)
  return systems[i].name+' '+before+' → '+f.hold+'%'
@@ -215,6 +219,8 @@ export function watchWar(s,tick,emit){
    g.aceSeen=true
    const p=s.war.pilots[a.ace.id]??={met:0,downs:0}
    p.met++
+   // Whoever gets home needs a rest and a repaired fighter.
+   p.back=tick+aceRest
    voiced(s,tick,'flight',p.downs?a.ace.name+' survived. Finish it this time.':'That is '+a.ace.name+'. Nobody takes him alone.')
    emit('aceSighted',s.id,a.ace.name)
   }
@@ -440,9 +446,10 @@ export function jumped(s){
 }
 export function validateWar(s){
  const w=s.war
- if(w&&!w.base)Object.assign(w,{found:false,won:false,withdrawn:0,base:{armor:2250}})
+ if(w&&!w.base)Object.assign(w,{found:false,won:false,withdrawn:0,base:{armor:fortress}})
  const whole=n=>Number.isSafeInteger(n)&&n>=0
  if(w===undefined)return
+ if(w?.base?.armor>fortress)w.base.armor=fortress
  if(!w||![w.days,w.serial,w.due].every(whole)||![w.withdrawn,w.base?.armor].every(whole)||![w.found,w.won].every(v=>typeof v==='boolean')||!w.pilots||![w.visit?.served,w.visit?.fought].every(v=>typeof v==='boolean')||Object.entries(w.pilots).some(([id,p])=>!aces[id]||!whole(p?.met)||!whole(p.downs)||p.back!==undefined&&!whole(p.back))||
   !Array.isArray(w.fronts)||w.fronts.length!==systems.length||w.fronts.some(f=>!whole(f?.hold)||f.hold>100||f.last!==undefined&&!whole(f.last)||!whole(f.alert)||f.alert>3||!Array.isArray(f.ops)||f.ops.length>6||
    f.threat!==null&&![f.threat?.since,f.threat?.due].every(whole)||
@@ -467,7 +474,7 @@ export function warCard(s,{type,relay}){
  if(type==='arrival'&&hostile(s.system)&&!s.war.won)return ['K’tithrak Mang','Stardate '+stardate(s)+' · Behind enemy lines']
  if(type==='arrival')return [systemOf(s).name+' System','Stardate '+stardate(s)+' · '+theater[s.system].world+' · '+control(f.hold)]
  if(type==='raidOver')return relay?[number(relay)+' got away','They know where Concordia is · '+(f.alert>1?'expect bombers or capital ships':'expect another wave')]:
-  ['Raid destroyed','Nobody left to report our position']
+  ['Position secure','Nobody left to report where Concordia is']
  if(type==='aceSighted'){
   const p=Object.entries(aces).map(([id,a])=>a.name===relay&&s.war.pilots[id]).find(Boolean)
   return [relay,p?.met>1?'Back in the cockpit · encounter '+p.met:'Kilrathi ace · '+aceNote(relay)]
@@ -476,7 +483,7 @@ export function warCard(s,{type,relay}){
  if(type==='opWon'&&relay==='Starbase assault')return ['K’tithrak Mang is destroyed','Enigma Sector is free · Stardate '+stardate(s)]
  if(type==='opWon'&&relay==='Ralatha pursuit')return ['Jump point found','The coordinates of K’tithrak Mang · Kilrathi sector headquarters']
  if(type==='opWon'&&hostile(s.system))return [relay+' · Success','The way to the starbase is open']
- if(type==='opLost'&&hostile(s.system))return ['Assault repelled','Starbase hull '+Math.ceil(s.war.base.armor/22.5)+'% · Concordia withdraws']
+ if(type==='opLost'&&hostile(s.system))return ['Assault repelled','Starbase hull '+Math.ceil(100*s.war.base.armor/fortress)+'% · Concordia withdraws']
  if(type==='opWon'&&relay==='Search and rescue')return ['Pilot recovered',(s.war.rescued===1?'First rescue':s.war.rescued+' rescued')+' · Back aboard Concordia']
  if(type==='opLost'&&relay==='Search and rescue')return ['Beacon silent','Missing in action']
  if(type==='opWon')return [relay+' · Success',systemOf(s).name+' · '+control(f.hold)+' · '+f.hold+'%']

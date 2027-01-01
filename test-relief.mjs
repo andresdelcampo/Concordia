@@ -161,7 +161,8 @@ assert.ok(traffic(niven)[4].gone)
 const invalid=copy(w)
 invalid.ships[0].fleet.ports[0].convoy=-1
 assert.throws(()=>copy(invalid),/Invalid fleet/)
-for(let i=0;i<60&&!s.fleet.ports.slice(0,6).every(p=>p.identified&&p.deliveries);i++)advance(w,120)
+// Calls for help come first, so the last port can take two and a half hours.
+for(let i=0;i<75&&!s.fleet.ports.slice(0,6).every(p=>p.identified&&p.deliveries);i++)advance(w,120)
 assert.ok(s.fleet.ports.slice(0,6).every(p=>p.identified&&p.deliveries>=1))
 // Interceptor recovery can hold a fleet jump. Allow one survey and a
 // maintenance retry to finish after the six ports have received supplies.

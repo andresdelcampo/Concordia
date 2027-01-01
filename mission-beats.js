@@ -4,7 +4,7 @@ import {outbound,routeFor,routeLabel} from './missions.js'
 import {bayNumber} from './station-flight.js'
 import {names} from './patrol.js'
 import {systemOf} from './systems.js'
-import {composition,recordOf,adrift,cloaked,rosterOf,atStation} from './war.js'
+import {composition,recordOf,adrift,cloaked,rosterOf,atStation,finalRecord,currentOp} from './war.js'
 
 // Title cards for the moments of a sortie, so a flight can be followed from
 // any camera: where the flight is, what it is doing and what happens next.
@@ -26,7 +26,7 @@ export function missionBeat(s,craft,{type,id,relay}){
  // Keep the pilot and launch officer close-ups free of title cards.
  if(type==='stationClear')return ['Clear of '+r.title,who+' returning to Concordia']
  if(r.nav!=null){
-  const op=r,title=r.title
+  const op=r,wave=r.record===finalRecord?currentOp(s)?.tries:0,title=r.title+(wave?' · Wave '+(wave+1):'')
   if(r.task==='rescue'){
    if(type==='navOutbound')return [title,'Distress beacon at '+nav(r.nav)+' · '+who+' outbound with a Broadsword']
    if(type==='navAmbush')return [title,composition(recordOf(op)[2])+' got here first · '+who+' engaging']

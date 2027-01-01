@@ -1378,5 +1378,65 @@
   "text": "Kilrathi fighters hold Nav 3. No capital ships with them. Go and take it back.",
   "say": "Kilrathi fighters hold Nav 3. No capital ships with them. Go and take it back.",
   "whole": true
+ },
+ {
+  "who": "Angel",
+  "text": "Scopes are clear. Well flown, all of you.",
+  "say": "Scopes are clear. Well flown, all of you.",
+  "whole": true
+ },
+ {
+  "who": "Shaw",
+  "text": "Approved. You have earned it.",
+  "say": "Approved. You have earned it.",
+  "whole": true
+ },
+ {
+  "who": "Hobbes",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Spirit",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Stingray",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Jazz",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Doomsday",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Downtown",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Shadow",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
+ },
+ {
+  "who": "Maverick",
+  "text": "Concordia, requesting a flyby.",
+  "say": "Concordia, requesting a flyby.",
+  "whole": true
  }
 ]
