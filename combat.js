@@ -953,7 +953,7 @@ function coverGrikaths(s,r,live,pursuers,age,withdraw){
 }
 
 // Wrecks keep burning for a while, and the lens stays to watch.
-export const mourned=b=>b.capital?500:180
+export const mourned=b=>b.base?800:b.capital?500:180
 // Who shot down how many, best first.
 const tallyOf=(group,craft)=>Object.entries(group.tally??{}).sort((a,b)=>b[1]-a[1]).map(([by,n])=>(craft[by]?.pilot.callsign??'Concordia')+' '+n).join('  ·  ')
 const smoking=(group,t)=>group.ships.some(b=>b.destroyed&&t-b.lostAt<mourned(b))

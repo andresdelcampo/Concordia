@@ -147,10 +147,11 @@ export function doomShot(b,blast,t,side,aspect,shot){
  const c=blast?new Vector3().fromArray(blast.to):point(b)
  const drift=blast?.drift?new Vector3().fromArray(blast.drift):v
  const wreck=blast?c.clone().addScaledVector(drift,after):c
- const course=Math.atan2(v.x,-v.z)+side*(48+9*age)*Math.PI/180
+ const course=Math.atan2(v.x,-v.z)+side*(48+(b.base?2:9)*age)*Math.PI/180
  const size=b.capital?b.length*1.45:long(b)*3.6+19
  const eye=c.clone().add(new Vector3(Math.sin(course),.26,-Math.cos(course)).multiplyScalar(
-  size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35*(1-Math.exp(-after*1.6))+.06*after:.75*(1-Math.exp(-after*1.6))))))
+  // A starbase tears itself apart for a minute: stand off and let it.
+  b.base?1020*(1+.012*Math.min(age,20)):size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35*(1-Math.exp(-after*1.6))+.06*after:.75*(1-Math.exp(-after*1.6))))))
  if(blast)eye.addScaledVector(drift,after).addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
  shot(eye,wreck,42)
 }
