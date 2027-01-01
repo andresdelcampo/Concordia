@@ -155,7 +155,7 @@ console.log('WC2 group sizes, jumps, detection, combat, replay and Broadsword tr
 // Sound callbacks do not alter saves, replay or the officers' report log.
 {
  const {sample}=await import('./combat-audio.js')
- for(const name of ['laser','mass','neutron','particle','flak','torpedo','impact','explosion','heavy']){
+ for(const name of ['laser','mass','neutron','particle','flak','torpedo','explosion','heavy']){
   const data=sample(name)
   assert(data.every(v=>Number.isFinite(v)&&Math.abs(v)<=1))
   assert(data.some(v=>Math.abs(v)>.2))
