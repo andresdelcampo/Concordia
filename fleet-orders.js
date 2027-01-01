@@ -168,10 +168,14 @@ export function runFleet(w,s,craft,send,emit){
  }
  // Tell the captain what the war is about before the first order.
  if(f.active&&!s.jump&&!s.war.opened){
-  s.war.opened=true;f.due=Math.max(f.due,tick+600)
+  s.war.opened=true
+  // A campaign already under way needs no introduction.
+  if(!f.completed){
+  f.due=Math.max(f.due,tick+600)
   voiced(s,tick,'fleet','The Kilrathi want Enigma, Concordia. Win it back, one system at a time.','',undefined,'14th Fleet')
   voiced(s,tick,'executive','Six systems on the board, Captain. When enough of them hold, we go looking for their headquarters.')
   emit('campaign',s.id)
+  }
  }
  const sos=s.jump?null:adrift(s)
  if(f.active&&sos&&!sos.heard&&tick>=f.due-300){

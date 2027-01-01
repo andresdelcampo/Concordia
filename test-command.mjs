@@ -34,7 +34,8 @@ assert(s.ops.storage.some(a=>a?.id==='cv/1'&&a.condition===100))
 const u=fresh(),carrier=u.ships[0]
 for(const a of complement(u,'cv'))a.pilot.duty={missions:1,bonds:{},restUntil:9000,commendations:0}
 assert(send(u,'campaign'))
-advance(u,1)
+// The first order follows ten seconds of introduction.
+advance(u,11)
 assert.equal(carrier.command.log.filter(e=>e.text.includes('needs rest')).length,2)
 assert(command(u,'cv',{type:'recover'}))
 advance(u,20)
@@ -48,7 +49,7 @@ assert(watch.ships[0].command.log.filter(e=>e.text.includes('needs rest')).lengt
 const f=fresh(),v=f.ships[0]
 assert(command(f,'cv',{type:'fleet',value:true}))
 v.fleet.ports[0]={identified:true,deliveries:1,surveyed:false}
-advance(f,1)
+advance(f,11)
 assert.equal(v.command.distress.status,'waiting')
 const relay=copy(f)
 advance(relay,31)
