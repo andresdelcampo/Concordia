@@ -181,9 +181,12 @@ export function wearing(root,size,capital){
  return wear
 }
 
-export function wreckModel(model,length,capital,order=1){
- const roll=scatter(order*7919+Math.round(length*100)),scale=length/model.length
- const size=model.size,long=Math.max(...size),count=capital?13:10
+// Cutting up a hull takes a few frames' worth of time, so each type is cut once,
+// ahead of the fight. Every wreck then flies apart in its own way.
+const cuts=new Map()
+function cut(model,capital){
+ if(cuts.has(model))return cuts.get(model)
+ const roll=scatter(7919+Math.round(model.length)),long=Math.max(...model.size),count=capital?13:10
  // Pieces grow around points on the plating, so that wings and bow come off.
  const position=model.geo.attributes.position,index=model.geo.index.array,seeds=[]
  for(let i=0;i<count;i++){
@@ -212,6 +215,15 @@ export function wreckModel(model,length,capital,order=1){
  let rift=0
  // How far a point is from the nearest tear, as a share of the ship's length.
  pieceOf.edge=(x,y,z)=>{pieceOf(x,y,z);return rift}
+ const pieces=geometry=>split(refine(geometry,long/(capital?22:12)),pieceOf,count)
+ const made={seeds,long,count,bodies:[[pieces(model.geo),model.materials],...model.detail.map(({geo,material})=>[pieces(geo),material])]}
+ cuts.set(model,made)
+ return made
+}
+
+export function wreckModel(model,length,capital,order=1){
+ const roll=scatter(order*7919+Math.round(length*100)),scale=length/model.length
+ const {seeds,long,count,bodies}=cut(model,capital)
  const pad=Array.from({length:most},()=>new T.Vector3())
  const heart=pad.map((v,i)=>(seeds[i]??v).clone()),heading=pad.map(v=>v.clone()),whirl=pad.map(()=>new T.Vector4(0,1,0,0))
  const pace=capital?.1:1.15
@@ -224,14 +236,11 @@ export function wreckModel(model,length,capital,order=1){
  }
  const uniforms={gone:{value:0},shrink:{value:1},heart:{value:heart},heading:{value:heading},whirl:{value:whirl}}
  const grain=((capital?34:13)/long).toFixed(5),g=new T.Group()
- const body=(geometry,materials)=>{
-  const list=Array.isArray(materials)?materials.map(m=>charred(m,uniforms,grain)):charred(materials,uniforms,grain)
-  const m=new T.Mesh(split(refine(geometry,long/(capital?22:12)),pieceOf,count),list)
+ for(const [geometry,materials] of bodies){
+  const m=new T.Mesh(geometry,Array.isArray(materials)?materials.map(m=>charred(m,uniforms,grain)):charred(materials,uniforms,grain))
   m.frustumCulled=false
   g.add(m)
  }
- body(model.geo,model.materials)
- for(const {geo,material} of model.detail)body(geo,material)
  g.scale.setScalar(scale)
  g.rotation.order='YXZ'
  const turn=new T.Quaternion(),at=new T.Vector3()

@@ -15,6 +15,8 @@ const point=a=>new Vector3(a.x,a.y??0,a.z)
 // How long the pieces of a lost ship stay in view, in seconds.
 const remains=a=>a.capital?75:16
 const wounded=.45
+// Seconds from the first breach of a starbase until its core goes.
+const collapse=3.2
 // How badly one of Concordia's fighters is hit, from 0 to 1.
 export function mauled(a){
  const spec=a.battle&&specs[types[a.type]],condition=a.frame?.condition??100
@@ -71,6 +73,29 @@ export function battleShow(scene,{model,carrier}){
  }
 
  // A capital ship goes up along its whole length before the core lets go.
+ // A starbase is round and far too big for one blast. Fires break out all over
+ // its skin, the core lets go behind them, and it blows out through every rift.
+ function downfall(e,drift){
+  const at=new Vector3().fromArray(e.to),L=e.length,core=collapse
+  const skin=(k=1)=>{const d=anywhere();return [at.clone().add(new Vector3(d.x*.5,d.y*.36+.02,d.z*.5).multiplyScalar(L*.93*k)),d]}
+  for(let i=0;i<30;i++)fireball(skin()[0],drift,L*between(.045,.1),core*(1-(1-i/30)**1.6)+random()*.1,{wisps:1,quiet:true})
+  fx.flash(at,drift,L*2.6,{delay:core,life:.5,strength:4,color:[1,.88,.66]})
+  fx.flash(at,drift,L*1.7,{delay:core,life:3.4,strength:1.5,color:[1,.45,.13]})
+  fx.lamp(at,drift,L*1.5,{delay:core,life:4.5,strength:6,hold:.3})
+  for(let i=0;i<120;i++){
+   const [p,d]=skin(between(.55,1)),late=core+random()*.7
+   fx.puff(p,d.multiplyScalar(L*between(.1,.62)).add(drift),
+    {delay:late,life:between(2.6,6),size:[L*.06,L*between(.14,.34)],heat:between(1,1.35),drag:between(.7,1.3),spin:.15})
+  }
+  for(let i=0;i<34;i++){
+   const [p,d]=skin(between(.4,1))
+   fx.puff(p,d.multiplyScalar(L*.07).add(drift),{delay:core+between(1,3.5),life:between(8,15),size:[L*.14,L*between(.3,.5)],heat:.42,drag:.3,cover:.38,spin:.05,shade:.02})
+  }
+  for(let i=0;i<30;i++){const [p,d]=skin(.8);arc(p,drift,d,L*between(.35,1.1),L*between(.02,.045),{delay:core+random()*.5,life:between(2.5,5)})}
+  for(let i=0;i<9;i++)sparks(skin(.7)[0],drift,110,L*.8,{life:[1.2,5.5],width:.34,strength:7,drag:.35,length:.05,delay:core+random()*.4})
+  boom(at,L*1.3,core)
+  for(let i=0;i<6;i++)boom(skin()[0],L*.12,i*core/6)
+ }
  function cataclysm(e,drift){
   const at=new Vector3().fromArray(e.to),L=e.length,h=e.h*rad
   const along=new Vector3(Math.sin(h),0,-Math.cos(h)),across=new Vector3(Math.cos(h),0,Math.sin(h))
@@ -298,7 +323,8 @@ export function battleShow(scene,{model,carrier}){
   else if(e.blast){
    if(late>.5)return
    const drift=new Vector3().fromArray(e.drift??[0,0,0])
-   if(e.blast>=70)cataclysm(e,drift)
+   if(e.length>=500)downfall(e,drift)
+   else if(e.blast>=70)cataclysm(e,drift)
    else fireball(at,drift,e.blast)
   }else if(e.impact){
    if(late>.4)return
@@ -405,7 +431,7 @@ export function battleShow(scene,{model,carrier}){
   w.g.position.set(a.x+a.vx*.3*age,a.y+(a.vy??0)*.3*age,a.z+a.vz*.3*age)
   w.g.rotation.set((a.pitch??0)*rad,-a.h*rad,(a.bank??0)*rad)
   // A cruiser holds together until its core goes.
-  w.set(Math.max(0,age-(a.capital?.72:0)),remains(a))
+  w.set(Math.max(0,age-(a.base?collapse-.1:a.capital?.72:0)),remains(a))
   w.g.updateMatrixWorld()
   if(age>(a.capital?28:3.2))return
   // The pieces burn as they drift apart.
@@ -419,10 +445,17 @@ export function battleShow(scene,{model,carrier}){
     {life:between(.8,1.6)*(a.capital?1.5:1),size:[size*.35,size*between(.9,1.6)*(.4+.6*out)],heat:out>.35||random()<out?1.05*(.5+.5*out):.3,drag:.5,cover:.8})
   }
  }
+ // One wreck of each kind is ready before the first shot.
+ function stock(type,{length,capital}){
+  const key=type+Math.round(length*10),w=wreckModel(model(type),length,capital)
+  w.g.visible=false
+  scene.add(w.g);(shelf[key]??=[]).push(w)
+  return w.g
+ }
  // Seconds since a pilot's shield and plating were last hit, for the cockpit.
  scene.userData.felt=i=>[fx.now-(jolts['pilot'+i]??-99),fx.now-(jolts['pilot'+i+' skin']??-99)]
  return {
-  fx,
+  fx,stock,
   wear(a,marks){
    // Concordia's own crews patch her up in ten minutes.
    const list=a.reactor?scars.get(a)?.filter(k=>fx.now-k.born<600):scars.get(a),worn=a.shield==null||!specs[a.type]?0:Math.min(1,Math.max(0,1-a.armor/specs[a.type].armor)*1.05)

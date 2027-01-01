@@ -331,7 +331,13 @@ export function combatAudio(audio){
    play('heavy',e.to,{gain:.8,speed:1.25})
    if(inside!=='open'&&e.on==='carrier')play('quake',null,{gain:1.1})
   }else if(e.blast){
-   if(e.blast>=70){
+   if(e.length>=500){
+    // A starbase burns from the outside in for three seconds first.
+    for(let i=0;i<9;i++)play('explosion',e.to,{gain:.85,wait:i*.34,speed:.72+.05*(i%4),gap:.05})
+    play('heavy',e.to,{wait:3.15,speed:.7,gain:1.5})
+    play('heavy',e.to,{wait:3.9,speed:.55,gain:1.2})
+    play('phase',e.to,{wait:3.2,speed:.5,gain:.7,exact:true})
+   }else if(e.blast>=70){
     // The hull gives way along its length, then the core lets go.
     for(let i=0;i<5;i++)play('explosion',e.to,{gain:.8,wait:i*.16,speed:.8+.07*i,gap:.05})
     play('heavy',e.to,{wait:.76,speed:.92})
