@@ -281,7 +281,9 @@ export function combatAudio(audio){
  const passed=new Map()
  function effect(e){
   if(audio.state!=='running')return
-  if(e.stoppedBlast)play('explosion',e.to,{gain:.9})
+  if(e.missile){if(e.life>=e.duration-1)play('torpedo',e.to,{gain:.5,speed:1.3})}
+  else if(e.ptc)play('heavy',e.from,{gain:1.3,speed:.8})
+  else if(e.stoppedBlast)play('explosion',e.to,{gain:.9})
   else if(e.airburst)play('burst',e.to,{gain:.45+e.airburst*.02,gap:.05})
   else if(e.impact){
    play('heavy',e.to,{gain:.8,speed:1.25})

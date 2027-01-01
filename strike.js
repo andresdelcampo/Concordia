@@ -20,6 +20,13 @@ function exchange(s,a,index){
  history(a.pilot,{tick:s.sectorTick,assigned:frame.id})
 }
 
+// Can Broadswords follow if this flight finds a capital ship?
+export function bombersReady(s,craft){
+ const idle=pair=>pair.every(a=>ready(a)&&!a.deck.prep&&a.mission==='recover'&&!a.stowed&&a.frame.condition>=80)
+ const teams=[0,1,2].map(n=>pair(craft,n)).filter(idle)
+ return !s.strike&&teams.length>1&&(teams.some(t=>t.some(a=>a.type===4))||
+  s.ops.loadout==='standard'&&s.ops.hold.filter(f=>f.type===4&&f.condition>=80).length>1)
+}
 const strikeGroup=s=>[s.skirmish,s.raid].find(g=>g?.strike&&!g.done)
 export function coordinateStrike(s,craft,assign,emit){
  const t=s.sectorTick

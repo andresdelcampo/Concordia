@@ -140,6 +140,7 @@ export function weapons(scene){
   map.userData.anchor=[ [22,31,37,48,54,58,60,67][i]??70, [21,26,29,34,37,41][i]??43 ]
   return map
  })
+ const trails=new WeakMap()
  const pool=[],start=new Vector3(),end=new Vector3(),fragment=new Vector3()
  function breakup(e,t){
   const radius=e.blast
@@ -192,6 +193,36 @@ export function weapons(scene){
   let live=0
   for(const e of effects){
    end.fromArray(e.to)
+   if(e.missile){
+    // A slim missile on a bright motor, with smoke hanging along its path.
+    let trail=trails.get(e)
+    if(!trail)trails.set(e,trail=[])
+    const flown=e.duration-e.life
+    if(flown%3===0&&trail.at(-1)?.[3]!==flown)trail.push([...e.to,flown])
+    if(trail.length>26)trail.shift()
+    for(const [x,y,z,born] of trail){
+     const u=(flown-born)/80
+     draw(puffs[Math.min(9,Math.floor(u*10))],start.set(x,y,z),1+3.2*Math.sqrt(u))
+    }
+    const g=warhead(live++),d=camera?camera.position.distanceTo(end):100
+    g.visible=true;g.scale.setScalar(.5)
+    g.position.copy(end);g.lookAt(fragment.fromArray(e.v).add(end))
+    g.plume.scale.set(1.3,1.3,1.2+.3*Math.sin(e.life*4.7))
+    draw(maps[e.enemy?'flak':'torpedo'],start.copy(end).addScaledVector(fragment.fromArray(e.v).normalize(),-1.4),Math.max(.7,Math.min(4,d*.0075)))
+    continue
+   }
+   if(e.chaff){
+    // A cloud of foil that spreads, tumbles and glints.
+    const u=1-e.life/e.duration
+    for(let i=0;i<22;i++){
+     const az=i*2.4+u,y=Math.sin(i*1.9),r=(2+13*Math.sqrt(u))*(.4+.6*Math.cos(i*7.1)**2)
+     if(Math.sin(e.life*.9+i*3.1)<-.2)continue
+     start.set(Math.cos(az)*Math.cos(y)*r,Math.sin(y)*r,Math.sin(az)*Math.cos(y)*r).add(end)
+     if(e.drift)start.addScaledVector(fragment.fromArray(e.drift),(e.duration-e.life)/60)
+     draw(maps[i%3?'mass':'neutron'],start,.42*(1-u*u))
+    }
+    continue
+   }
    // A wreck keeps some of the way that the ship had on.
    if(e.drift)end.addScaledVector(fragment.fromArray(e.drift),(e.duration-e.life)/60)
    if(e.ember){
@@ -228,7 +259,7 @@ export function weapons(scene){
    if(e.torpedo){
     start.fromArray(e.from).lerp(end,t)
     const g=warhead(live++),d=camera?camera.position.distanceTo(start):100
-    g.visible=true
+    g.visible=true;g.scale.setScalar(1)
     g.position.copy(start)
     g.lookAt(end)
     // Exhaust flickers over the nozzle and trails off behind. From a

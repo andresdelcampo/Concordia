@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import {fresh,advance,command,restore,step} from './sim.js'
+import {systems} from './systems.js'
+import {encounters} from './wc2-data.js'
+import {spawnRaid} from './warband.js'
+import {theater,stardate,composition,opTitle,opOrder,opBrief,recordOf,verdict,achieved,settleFlight,runWar,watchWar,jumped,urgent,cast,raidPool,warCard,fronts,offensiveEvery,offensiveLasts,strikePoint,aces} from './war.js'
+
+const copy=w=>restore(JSON.stringify(w)),quiet=()=>{}
+const campaign=()=>{const w=fresh();command(w,'cv',{type:'fleet',value:true});return w}
+assert.equal(theater.length,systems.length)
+{
+ const w=fresh(),s=w.ships[0]
+ assert.equal(stardate(s),'2665.112')
+ assert.deepEqual(copy(w),w)
+ // Every opening operation exists in the WC2 mission data and reads well.
+ for(const [system,f] of s.war.fronts.entries())for(const op of f.ops){
+  const ship={...s,system}
+  assert(opTitle(op)&&opOrder(ship,op)&&opBrief(ship,op))
+  if(op.task==='survey')continue
+  assert(encounters[op.record])
+  assert(strikePoint(ship,op).every(Number.isFinite))
+  if(op.task==='strike')assert(recordOf(op)[2].some(id=>id>=13))
+  if(op.task==='defend')assert(systems[system].station&&recordOf(op)[2].every(id=>id<=8))
+ }
+ assert.equal(opTitle(s.war.fronts[0].ops[0]),'Fralthra strike')
+ assert.equal(opTitle(s.war.fronts[5].ops[0]),'Transport intercept')
+ assert.equal(composition([21,5,5,5]),'1 Fralthra and 3 Sartha')
+ // Patrols saved before the war began join it where it started.
+ const old=JSON.parse(JSON.stringify(w));delete old.ships[0].war
+ assert.deepEqual(restore(JSON.stringify(old)).ships[0].war,s.war)
+ for(const spoil of [v=>v.fronts.pop(),v=>v.fronts[0].hold=101,v=>v.fronts[0].ops[0].record=999,v=>v.pilots.nobody={met:1,downs:0},v=>v.visit=null,v=>v.due=-1]){
+  const bad=JSON.parse(JSON.stringify(w));spoil(bad.ships[0].war)
+  assert.throws(()=>restore(JSON.stringify(bad)),/Invalid war/)
+ }
+}
+// Scouts that get home bring a heavier raid. With none left, scouts come again.
+{
+ const s=campaign().ships[0],pool=[[4,1,[5,5,5]],[8,3,[8,8]],[6,2,[21,5]]]
+ s.war.fronts[0].alert=2;assert.deepEqual(raidPool(s,pool),pool.slice(1))
+ s.war.fronts[0].alert=0;assert.deepEqual(raidPool(s,pool),pool.slice(0,1))
+ s.war.fronts[0].alert=1;assert.equal(raidPool(s,pool),pool)
+ for(const escaped of [true,false]){
+  s.raid=spawnRaid(s,0);s.raid.contact=true;s.sectorTick=200*60
+  const before=s.war.fronts[0].hold
+  if(!escaped){for(const a of s.raid.ships)a.destroyed=a.gone=true;s.raid.kills=3}
+  const events=[];watchWar(s,s.sectorTick,(...e)=>events.push(e))
+  assert.deepEqual(events,[['raidOver','cv',escaped?3:0]])
+  assert(escaped?s.war.fronts[0].hold<before:s.war.fronts[0].hold>before)
+  assert(warCard(s,{type:'raidOver',relay:events[0][2]})[1])
+ }
+}
+// An ace survives the first time and comes back for more, one at a time.
+{
+ const s=campaign().ships[0]
+ s.system=3
+ const wing=()=>({system:3,kills:0,ships:[{type:'sartha'},{type:'sartha'}]})
+ for(const life of [1,2]){
+  s.skirmish=cast(s,wing())
+  assert.equal(s.skirmish.ships[0].ace.name,aces.rakti.name)
+  assert(!cast(s,wing()).ships[0].ace)
+  s.skirmish.ships[0].destroyed=true
+  const events=[];watchWar(s,1000*life,(...e)=>events.push(e[0]))
+  assert.deepEqual(events,['aceSighted','aceDown'])
+  s.skirmish=null
+  assert.equal(!!s.war.pilots.rakti.dead,life===2)
+  s.sectorTick=s.war.pilots.rakti.back-1
+  assert(!cast(s,wing()).ships[0].ace)
+  s.sectorTick+=2
+ }
+ assert(!cast(s,wing()).ships[0].ace)
+}
+// A strike counts by its target, and a second failure loses ground.
+{
+ const s=campaign().ships[0],f=s.war.fronts[0]
+ const r={system:0,task:'strike',assignment:'strike',title:'Fralthra strike',prizes:1,sunk:0}
+ assert.equal(verdict(r),'Target escaped')
+ assert.equal(verdict({...r,sunk:1}),'Complete')
+ assert(achieved({...r,sunk:1,reason:'Combat damage'})&&!achieved({...r,reason:'Combat damage'}))
+ assert.equal(verdict({task:'defend',kills:2,foes:5}),'Driven off')
+ const lost={...r,reason:'Target escaped'},hold=f.hold
+ assert.equal(settleFlight(s,lost,10,quiet),false)
+ assert.equal(settleFlight(s,{...lost,reason:'Recalled'},10,quiet),false)
+ assert.equal(f.ops[0].tries,1)
+ assert.equal(settleFlight(s,lost,20,quiet),true)
+ assert(f.hold<hold&&!f.ops.length)
+}
+// The Kilrathi attack elsewhere. Ground nobody comes to hold is lost.
+{
+ const w=campaign(),s=w.ships[0],events=[],emit=(...e)=>events.push(e)
+ runWar(s,offensiveEvery,emit)
+ const [[type,,target]]=events,f=s.war.fronts[target]
+ assert.equal(type,'offensive')
+ assert(target!==0&&f.threat&&f.ops[0].threat)
+ assert.equal(urgent(s),target)
+ assert(fronts(s,offensiveEvery)[target].next.endsWith('min left'))
+ w.tick=offensiveEvery;copy(w)
+ const hold=f.hold
+ s.war.due=1e9
+ runWar(s,offensiveEvery+offensiveLasts,emit)
+ assert(events.some(e=>e[0]==='frontLost'&&e[2]===target))
+ assert(f.hold<hold&&!f.threat&&!f.ops.some(o=>o.threat))
+ const day=stardate(s);s.system=4;jumped(s)
+ assert(stardate(s)>day)
+}
+// Fly the opening strike for real: save in the middle of it and replay it.
+{
+ const w=campaign(),s=w.ships[0]
+ s.fleet.ports[0].identified=true;s.war.visit.served=true;s.fleet.ports[0].deliveries=1
+ const events=[]
+ let replay,at=0
+ for(let i=0;i<60*420&&!events.includes('opWon')&&!events.includes('opLost');i++){
+  step(w,e=>events.push(e.type))
+  if(!replay&&s.skirmish?.strike&&s.skirmish.effects.length){replay=copy(w);at=w.tick}
+ }
+ assert(events.includes('torpedoAway')&&events.includes('opWon'),'the Fralthra got away')
+ assert(s.skirmish==null&&s.war.visit.fought&&s.fleet.next!=null)
+ advance(replay,(w.tick-at)/60)
+ assert.deepEqual(replay,w)
+}
+console.log('War fronts, offensives, aces, strikes, saves and replay passed')

@@ -17,7 +17,7 @@ export function raiderSpan(a){
 const model=type=>unpackWC2(kilrathi[type].capital?capships:fighters)[type]
 
 // Everything else is fire and light: see battle-show.js.
-const modelled=e=>e.torpedo||e.missile||e.chaff||e.ptc||e.pod
+const modelled=e=>e.torpedo||e.missile||e.chaff
 export function warbandModels(scene){
  const pool={},flash=jumpFlash(scene),eye=new Vector3(),draw=weapons(scene)
  const show=battleShow(scene,{model})
@@ -46,7 +46,7 @@ export function warbandModels(scene){
   get struck(){return show.struck},
   sync(ships,time,camera,s,craft){
    show.update(s,craft,time)
-   draw([s.raid,s.skirmish].flatMap(g=>g?.system===s.system?g.effects.filter(modelled):[]),camera)
+   draw([s.raid,s.skirmish,s.range].flatMap(g=>g&&(g===s.range||g.system===s.system)?g.effects.filter(modelled):[]),camera)
    for(const {g} of all)g.visible=false
    flash(ships.find(a=>a.jump))
    const used={}

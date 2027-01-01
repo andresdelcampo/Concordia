@@ -111,7 +111,7 @@ function markHull(ship,code){
  const canvas=document.createElement('canvas')
  canvas.width=512;canvas.height=192
  const c=canvas.getContext('2d')
- c.fillStyle=code==='AG'?'#78e6fc':'#ffbf57'
+ c.fillStyle=code==='HC'?'#78e6fc':'#ffbf57'
  c.fillRect(12,21,24,150);c.fillRect(54,21,12,150)
  c.fillStyle='#ebe8d8';c.font='bold 158px monospace'
  c.fillText(code,93,154)

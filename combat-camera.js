@@ -3,6 +3,7 @@ import {traffic} from './traffic.js'
 import {names} from './patrol.js'
 import {hulls,keepOut} from './avoid.js'
 import {raidAge,withdrawing} from './warband.js'
+import {aimed,muzzle,charged,cannonName} from './ptc.js'
 
 const span=a=>a.length??120
 
@@ -192,6 +193,45 @@ function torpedoShot(m,s,craft,t,{raw:shot}){
  return {combat:true,strike:true,torpedo:true,focus:pilot,escort:title+'  ·  '+group.ships[round.target].name.split(' / ')[0]}
 }
 
+// The Phase-Transit Cannon: the ship swings onto her target, the battle goes
+// on while it charges, then the bow lights up and the lens goes with the bolt.
+function cannonShot(s,groups,aspect,{raw},shot){
+ const cut=(title,b)=>({combat:true,strike:true,cannon:true,focus:-1,escort:'Phase-Transit Cannon  ·  '+title+'  ·  '+cannonName(b)})
+ for(const group of groups){
+  const e=group.effects.find(e=>e.ptc)
+  if(!e)continue
+  const from=new Vector3().fromArray(e.from),to=new Vector3().fromArray(e.to),b=group.ships[e.target]
+  const axis=to.clone().sub(from),flown=e.duration-e.life,k=flown/e.duration,length=axis.length()
+  axis.normalize()
+  const side=new Vector3().crossVectors(axis,up).normalize(),p=from.clone().addScaledVector(axis,length*k)
+  if(flown<16){
+   // Stand off the bow for the muzzle blast.
+   const eye=from.clone().addScaledVector(axis,120).addScaledVector(side,95).addScaledVector(up,-24)
+   shot(eye,from.clone().addScaledVector(axis,18),58)
+  }else{
+   // Fall behind near the end, with room for what is coming.
+   const late=MathUtils.smoothstep(k,.55,1),back=Math.min(70+b.length*1.5*late,length*k+60)
+   raw(p.clone().addScaledVector(axis,-back).addScaledVector(side,22+b.length*.35*late).addScaledVector(up,14+b.length*.2*late),
+    p.clone().addScaledVector(axis,90),50)
+  }
+  return cut('Fired',b)
+ }
+ const aim=aimed(s),u=charged(s)
+ if(!aim||!u&&s.sectorTick-s.ptc.since>300)return
+ const bow=new Vector3().fromArray(muzzle(s)),to=point(aim.b),axis=to.clone().sub(bow).normalize(),side=new Vector3().crossVectors(axis,up).normalize()
+ if(u<.24){
+  // Over the stern: the long deck comes round onto the enemy.
+  const eye=point(s).addScaledVector(facing(s,0),-330).addScaledVector(new Vector3().crossVectors(facing(s,0),up),70).addScaledVector(up,118)
+  shot(eye,eye.clone().add(point(s).addScaledVector(facing(s,0),190).sub(eye).normalize().lerp(to.clone().sub(eye).normalize(),.45)),48)
+  return cut('Coming onto target',aim.b)
+ }
+ if(u<.66)return
+ const close=MathUtils.smoothstep(u,.66,1),ahead=facing(s,0)
+ const eye=bow.clone().addScaledVector(ahead,185-75*close).addScaledVector(new Vector3().crossVectors(ahead,up),105-40*close).addScaledVector(up,-34+10*close)
+ shot(eye,bow.clone().addScaledVector(ahead,10),46)
+ return cut('Charging '+Math.floor(u*100)+'%',aim.b)
+}
+
 function grikathShot(s,craft,group,aspect,shot){
  const cut=(title,focus=-1)=>({combat:true,attacker:'grikath',focus,escort:'Carrier defense  ·  '+title})
  if(withdrawing(group,raidAge(s,group)))return
@@ -309,6 +349,8 @@ export function combatShot(s,craft,aspect,raw){
     ...blast?{destruction:true}:b.doom!=null?{dying:true}:{}}
   }
  }
+ const cannon=s.ptc&&cannonShot(s,groups,aspect,shot,shot)
+ if(cannon)return cannon
  const riding=m.torpedo&&torpedoShot(m,s,craft,t,shot)
  if(riding)return riding
  const last=ending()

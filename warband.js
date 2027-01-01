@@ -1,6 +1,7 @@
 import {jumpTime,jumpAt} from './traffic.js'
 import {detection} from './reactor.js'
 import {encounters,specs} from './wc2-data.js'
+import {cast,raidPool} from './war.js'
 // Lengths from the Wing Commander II playguide, at Concordia's scale: 855 m is
 // 434 units. A fighter's length runs nose to tail, not across the wings.
 const scale=434/855
@@ -55,8 +56,8 @@ export const raiders=s=>warband(s).filter(a=>!a.gone)
 export const detectedRaiders=s=>raiders(s).filter(a=>a.local||Math.hypot(a.x-s.x,a.z-s.z)<=detection(s))
 
 export function spawnRaid(s,n){
- const pool=pools[s.system], [mission,nav,ids]=pool[n%pool.length]
- return withBomberCover(s,formation(s,n,mission,nav,ids))
+ const pool=raidPool(s,pools[s.system]), [mission,nav,ids]=pool[n%pool.length]
+ return cast(s,withBomberCover(s,formation(s,n,mission,nav,ids)))
 }
 
 // The WC2 bomber records have no fighter wing. For a carrier attack,
@@ -85,6 +86,11 @@ export function withBomberCover(s,group){
 // where the opening patrol did, and use the same series for convoy strikes.
 export function missionGroup(s,r){
  const escort=r.task==='supply'
+ if(r.nav!=null){
+  const [mission,nav,ids]=encounters[r.record],group=cast(s,formation(s,0,mission,nav,ids))
+  for(const a of group.ships)a.local=true
+  return group
+ }
  const records=pools[s.system].filter(([, ,ids])=>ids[0]<=8&&ids.length>=2&&ids.length<=4)
  const matching=records.filter(([,nav])=>nav===r.leg+1)
  if(!escort&&!matching.length&&r.leg!==0)return
@@ -96,7 +102,7 @@ export function missionGroup(s,r){
   a.name+=' / '+(escort?'Convoy':'Nav '+(r.leg+1))
   a.local=true
  }
- return group
+ return cast(s,group)
 }
 
 function formation(s,n,mission,nav,ids,origin){

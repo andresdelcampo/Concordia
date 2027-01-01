@@ -2,6 +2,7 @@ import {systems,systemOf,aboard} from './systems.js'
 import {traffic} from './traffic.js'
 import {directive,fleetActive} from './fleet-orders.js'
 import {routeLabel} from './missions.js'
+import {fronts,tide,stardate} from './war.js'
 
 export function fleetBoard(c,s,craft,world,panel,button){
  const ships=traffic(s),f=s.fleet,active=fleetActive(s),r=s.routes?.[0]
@@ -22,17 +23,21 @@ export function fleetBoard(c,s,craft,world,panel,button){
   const [x,y]=point(i),[u,v]=point((i+1)%systems.length)
   c.strokeStyle='#285468';c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
  }
- text(20,28,'ENIGMA SECTOR   /   RELIEF ROUTES',16,dim)
+ text(20,28,'ENIGMA SECTOR   /   FRONT LINE   /   '+stardate(s),16,dim)
+ const lines=fronts(s,world.tick),red='#ff7d68'
  systems.forEach((sys,i)=>{
-  const [x,y]=point(i),here=s.system===i,n=f?.ports[i].deliveries??0,col=here?gold:n?mint:dim
+  const [x,y]=point(i),here=s.system===i,{hold,threat,control}=lines[i],col=threat||hold<30?red:hold<55?gold:mint
   c.fillStyle=col;c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
   if(here){c.strokeStyle=gold;c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.stroke()}
+  if(threat&&world.tick%60<36){c.strokeStyle=red;c.lineWidth=2;c.strokeRect(x-17,y-17,34,34);c.lineWidth=1}
   const left=i===2?x+16:x>295?x-125:x+16
   text(left,y-8,sys.name,16,col,114)
-  text(left,y+11,n+' delivered',13,dim)
+  c.fillStyle='#5d2620';c.fillRect(left,y-2,100,5);c.fillStyle=col;c.fillRect(left,y-2,hold,5)
+  text(left,y+18,control,12,threat?red:dim,114)
  })
- text(20,352,'FLIGHTS   '+(f?.completed??0),17,mint)
- text(224,352,'DELIVERIES   '+(f?.ports.reduce((n,p)=>n+p.deliveries,0)??0),17,mint)
+ text(20,365,'SECTOR '+tide(s)+'%',17,tide(s)<45?red:mint)
+ text(160,365,'FLIGHTS '+(f?.completed??0),17,mint)
+ text(310,365,'DELIVERIES '+(f?.ports.reduce((n,p)=>n+p.deliveries,0)??0),17,mint)
  c.fillStyle='#0c2431';c.fillRect(480,0,480,384)
  text(501,30,active?'TOLWYN   /   FLEET COMMAND':'TOLWYN   /   STANDING ORDERS',16,gold)
  text(501,65,directive(s),22,white)
@@ -49,6 +54,16 @@ export function fleetBoard(c,s,craft,world,panel,button){
  text(501,360,'Y   Traffic camera     ·     3   Tactical chart',15,dim)
  const scroll=panel.scrollTop
  panel.replaceChildren()
+ const table=(...cells)=>{
+  const row=document.createElement('div')
+  for(const str of cells){const span=document.createElement('span');span.textContent=str;row.append(span)}
+  panel.append(row)
+  return row
+ }
+ if(f){
+  table('Control','System','Next operation').className='head'
+  for(const l of lines)table(l.hold+'%',l.name,l.control+' · '+l.next)
+ }
  if(f?.log?.length){
   const head=document.createElement('div');head.className='head'
   for(const str of ['Time','Reported by','Campaign log']){

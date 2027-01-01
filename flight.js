@@ -8,6 +8,7 @@ import {flyVisit} from './station-flight.js'
 import {runway,advanceDeck,preflight,service,occupied,holdOff,deckState,railStop,railRelease,launchEnd,laneClear,emergencyHold} from './deck.js'
 import {station,response} from './formation.js'
 import {clearCourse,keepOut} from './avoid.js'
+import {atStick,flyManual} from './stick.js'
 import {parkedOrbit,limpSpeed,orbitPace,turnsIn,planFinal,flyFinal,crosses,gate,axis,approachSpeed,turnLimit} from './approach.js'
 export const rad=Math.PI/180, wrap=a=>(a%360+360)%360
 
@@ -325,6 +326,7 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid,hulls=[]){
    flyVisit(a,s,route.visit,time,dt,stand(a.stand,a.type)[1]-6.156,settled[a.type]?.pitch??0)
    return
   }
+  if(atStick(s,a))return flyManual(a,s,dt,space)
   if(a.intercept&&patrol){
    const k=Math.min(route?.task==='supply'?1:1.6,(route?98:130)/Math.max(1,Math.hypot(...a.intercept)))
    // A pilot in a dogfight works the throttle.

@@ -38,11 +38,20 @@ function ring(size,layout){
  return {
   geometry,
   put(death,...values){
+   const slot=at
    for(let i=0;i<fields.length;i++)fields[i][0].array.set(values[i],at*fields[i][1])
    at=(at+1)%size
    fresh=Math.min(size,fresh+1)
    geometry.instanceCount=Math.max(geometry.instanceCount,at||size)
    until=Math.max(until,death)
+   return slot
+  },
+  // End one particle early: born, then the life it had.
+  cut(slot,now){
+   const [attribute]=fields[2],born=attribute.array[slot*4]
+   if(born>now)return
+   attribute.array[slot*4+1]=Math.min(attribute.array[slot*4+1],Math.max(1e-4,now-born))
+   attribute.addUpdateRange(slot*4,4);attribute.needsUpdate=true
   },
   // Send what was added since the last frame.
   flush(now){
@@ -294,7 +303,8 @@ const bolts={
  mass:[[.6,.62,1],.17,1.9,.009],
  neutron:[[1,.3,.03],.26,3,.0105],
  particle:[[.1,.2,1],.24,4.6,.014],
- flak:[[1,.36,.12],.45,2.4,.016]
+ flak:[[1,.36,.12],.45,2.4,.016],
+ phase:[[.55,.24,1],.3,5,.011]
 }
 export const gunColor=gun=>bolts[gun]?.[0]??bolts.laser[0]
 
@@ -342,8 +352,9 @@ export function battleEffects(scene){
   },
   bolt(gun,at,speed,life,age=0,scale=1){
    const [color,width,strength,length]=bolts[gun]??bolts.laser,born=now-age
-   glow.put(born+life,[at.x,at.y,at.z],[speed.x,speed.y,speed.z],[born,life,0,length*scale],[width*scale,1,strength,0],[...color,1])
+   return glow.put(born+life,[at.x,at.y,at.z],[speed.x,speed.y,speed.z],[born,life,0,length*scale],[width*scale,1,strength,0],[...color,1])
   },
+  douse:slot=>glow.cut(slot,now),
   // Light thrown on everything around. cinema.js shades it from the depth of the picture.
   lamp(at,speed,reach,{delay=0,life=.6,strength=1,color=fireColor,hold=0}={}){
    lamps.push({at:at.clone(),speed:speed.clone(),reach,born:now+delay,life,strength,color,hold})

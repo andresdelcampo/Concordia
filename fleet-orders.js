@@ -3,7 +3,10 @@ export {fatigue} from './careers.js'
 import {systems,systemOf,aboard} from './systems.js'
 import {traffic,newPorts,convoyStage,planJumpNav,jumpRoute,jumpTime} from './traffic.js'
 import {navTeams,outbound} from './missions.js'
+import {opBrief,currentOp,opTitle,opOrder,settleFlight,achieved,strikePoint,urgent,muster,voiced,stageRaid} from './war.js'
 import {pair,names} from './patrol.js'
+import {bombersReady} from './strike.js'
+import {encounters} from './wc2-data.js'
 
 export const fleetActive=s=>!!s.fleet?.active
 
@@ -25,29 +28,37 @@ export function setFleet(s,wing,tick,on){
  if(!aboard(wing)||wing.some(a=>a.away||a.mission==='patrol')||s.routes?.length||s.watch||s.ops.incident)return false
  s.fleet??={ports:newPorts(),log:[],completed:0}
  Object.assign(s.fleet,{active:true,due:tick,next:null})
+ muster(s,tick)
  log(s,tick,'Tolwyn','Resume relief operations in '+systemOf(s).name)
  return true
 }
 export function objective(s){
- const port=s.fleet?.ports[s.system]
- if(!port?.identified)return 'identify'
+ const port=s.fleet?.ports[s.system],op=currentOp(s)
  if(s.command?.distress?.status==='escort')return 'supply'
+ // An attack on the system comes before everything else.
+ if(op?.threat)return op.task
+ if(!port?.identified)return 'identify'
+ if(s.war.visit.served&&op)return op.task
  if(port.deliveries>0&&!port.surveyed)return 'survey'
  return 'supply'
 }
+// The order on Tolwyn's list, when that is what comes next.
+const operation=s=>!!currentOp(s)&&(currentOp(s).threat||s.war.visit.served)&&objective(s)===currentOp(s).task
 export function directive(s){
  const f=s.fleet
  if(f?.next!=null)return 'Transfer to '+systems[f.next].name
  const [station,ship]=traffic(s),r=outbound(s)
  const nav=r?.task==='supply'?(r.jumpNav??2):f?planJumpNav(s):undefined
+ if(operation(s))return opOrder(s,currentOp(s))
  return {identify:'Identify the unknown contact near Nav 1',supply:ship.name+' via '+station.name+' · '+jumpRoute(s.system,nav),survey:'Resurvey all three nav points'}[objective(s)]
 }
 function roster(s,craft){return [...craft.map(a=>a.pilot),...s.ops.pool]}
-function recordFlight(s,craft,r,tick){
- const f=s.fleet,port=f.ports[r.system],success=r.reason==='Complete'
+function recordFlight(s,craft,r,tick,emit){
+ const f=s.fleet,port=f.ports[r.system],success=achieved(r)
  const pilots=r.crew.map(id=>roster(s,craft).find(p=>p.id===id))
  log(s,tick,'Angel',names[r.team]+' · '+r.pilots.join(' + ')+' · '+r.title+' · '+r.reason+(r.kills?' · '+r.kills+' kills':'')+(r.loss?' · '+r.loss:''))
- if(!success)return
+ if(settleFlight(s,r,tick,emit))s.war.visit.fought=true
+ if(!success)return moveOn(s,tick)
  f.completed++
  for(const p of pilots){
   const duty=p.duty
@@ -62,17 +73,25 @@ function recordFlight(s,craft,r,tick){
   log(s,tick,'Edmond',traffic(s)[3].name+' verified · medical supplies cleared')
  }else if(r.assignment==='survey'){
   port.surveyed=true
- }else{
-  port.deliveries++;port.surveyed=false
+ }else if(r.assignment==='supply'){
+  port.deliveries++;port.surveyed=false;s.war.visit.served=true
   note(s,tick,'communications','Cargo received at '+traffic(s)[0].name+'. Thank you, Concordia.',traffic(s)[1].name,'Civilian')
   log(s,tick,'Edmond',traffic(s)[0].name+' received shipment '+port.deliveries)
-  if(f.active){
-   const order=systems.map((_,j)=>(s.system+j+1)%systems.length).slice(0,-1)
-   f.next=order.sort((a,b)=>f.ports[a].deliveries-f.ports[b].deliveries)[0]
-   note(s,tick,'fleet','Proceed to '+systems[f.next].name+'. Their relief allocation takes priority.',undefined,'14th Fleet')
-   log(s,tick,'Tolwyn','Relief due in '+systems[f.next].name+' · prepare to jump')
-  }
  }
+ moveOn(s,tick)
+}
+// A system is done once its supplies are in and its operation is settled. The
+// next one is wherever the Kilrathi press hardest, then whoever waited longest.
+function moveOn(s,tick){
+ const f=s.fleet,{served,fought}=s.war.visit
+ if(!f.active||f.next!=null||!served||!fought&&currentOp(s))return
+ const threatened=urgent(s)
+ const order=systems.map((_,j)=>(s.system+j+1)%systems.length).slice(0,-1)
+ f.next=threatened??order.sort((a,b)=>f.ports[a].deliveries-f.ports[b].deliveries)[0]
+ const go='Proceed to '+systems[f.next].name+'.'
+ if(threatened!=null)voiced(s,tick,'fleet',go+' The Kilrathi are attacking in force.',go,undefined,'14th Fleet')
+ else note(s,tick,'fleet',go+' Their relief allocation takes priority.',undefined,'14th Fleet')
+ log(s,tick,'Tolwyn',(threatened!=null?'Kilrathi offensive in ':'Relief due in ')+systems[f.next].name+' · prepare to jump')
 }
 const jumpCallLead=12
 // Radio and log the convoy's progress so an escort can be followed from the bridge.
@@ -109,6 +128,19 @@ function watchConvoy(s,tick,emit){
   emit('convoyJumpIn',s.id)
  }
 }
+// Concordia closes to where her Broadswords can reach the target, and holds.
+const standoff=1900,patience=240*60
+function closeIn(s,op,send){
+ const [x,z]=op.task==='defend'?strikePoint(s,op):systemOf(s).nav[op.nav]
+ const nav=op.task==='defend'?0:op.nav
+ const d=op.task==='defend'?Math.hypot(s.x-systemOf(s).nav[0][0],s.z-systemOf(s).nav[0][1]):Math.hypot(s.x-x,s.z-z)
+ if(d>standoff){
+  if(s.target!==nav)send({type:'navigate',value:nav})
+  return false
+ }
+ if(s.speed||s.target!=null)send({type:'speed',value:0})
+ return true
+}
 export function runFleet(w,s,craft,send,emit){
  const f=s.fleet,tick=w.tick
  if(!f)return
@@ -119,7 +151,7 @@ export function runFleet(w,s,craft,send,emit){
  }
  const r=s.debrief
  if(r?.assignment&&r.end===tick){
-  recordFlight(s,craft,r,tick)
+  recordFlight(s,craft,r,tick,emit)
   f.due=tick+720
   emit('fleetReport',s.id)
  }
@@ -135,7 +167,13 @@ export function runFleet(w,s,craft,send,emit){
   }
   return
  }
- if(distress(s,tick))return
+ if(!s.war.visit.served&&distress(s,tick))return
+ const op=operation(s)?currentOp(s):null
+ if(op&&op.task!=='survey'){
+  if(!closeIn(s,op,send)||s.strike||stageRaid(s))return
+  // Wait for the Broadswords, but not for ever: the target will not.
+  if(op.task==='strike'&&!bombersReady(s,craft)&&tick-f.due<patience)return
+ }else{
  const [x,z]=systemOf(s).nav[0]
  if(Math.hypot(s.x-x,s.z-z)>5200){
   if(s.target!==0)send({type:'navigate',value:0})
@@ -144,6 +182,7 @@ export function runFleet(w,s,craft,send,emit){
  if(objective(s)==='identify'&&Math.hypot(s.x-x,s.z-z)>650){
   if(s.target!==0)send({type:'navigate',value:0})
  }else if(s.speed||s.target!=null)send({type:'speed',value:0})
+ }
  if(objective(s)==='supply'&&s.fleet.ports[s.system].lost&&convoyStage(s,tick)?.stage!=='lane')return
  const teams=navTeams(s,craft)
  const choice=crewFlight(s,craft,teams,tick,objective(s))
@@ -157,14 +196,17 @@ export function runFleet(w,s,craft,send,emit){
  if(!send({type:'navPatrol',value:team}))return
  const flight=outbound(s),assignment=objective(s)
  Object.assign(flight,{assignment,crew:pair(craft,team).map(a=>a.pilot.id),
-  title:{identify:'Contact check',supply:'Convoy escort',survey:'Sector survey'}[assignment]})
+  title:op?opTitle(op):{identify:'Contact check',supply:'Convoy escort',survey:'Sector survey'}[assignment]})
+ if(op)flight.op=true
+ if(op?.nav!=null)Object.assign(flight,{nav:op.nav,record:op.record})
  if(assignment!=='survey')flight.task=assignment
  if(assignment==='supply')flight.jumpNav=planJumpNav(s)
  const preferred=pilots.find(p=>p.career.preference===assignment)
  const reason=teams.length<3?'Other aircraft unavailable.':preferred?preferred.callsign+' prefers this assignment.':'Both cleared for duty.'
  // The preference stays in the log; spoken aloud it sounds silly.
- const call=flight.pilots.join(' and ')+', '+flight.title.toLowerCase()+'.'
- note(s,tick,'flight',call+' '+reason,undefined,undefined,preferred&&teams.length>=3?call:undefined)
+ const call=flight.pilots.join(' and ')+', '+(op?flight.title:flight.title.toLowerCase())+'.'
+ note(s,tick,'flight',call+' '+reason,undefined,undefined,preferred&&teams.length>=3?call:undefined,op?'':undefined)
+ if(op&&op.task!=='survey'&&!op.tries)voiced(s,tick,'flight',opBrief(s,op))
  log(s,tick,'Tolwyn',directive(s))
  log(s,tick,'Angel',names[team]+' assigned · '+flight.pilots.join(' + '))
  emit('fleetLaunch',s.id)
@@ -186,8 +228,9 @@ export function validateFleet(s,craft,tick){
  }
  for(const r of [...(s.routes??[]),s.debrief].filter(Boolean)){
   if(!r.assignment&&!r.task)continue
-  if(!f||!system(r.system)||!validNav(r.jumpNav)||!['identify','supply','survey'].includes(r.assignment)||
+  if(!f||!system(r.system)||!validNav(r.jumpNav)||!['identify','supply','survey','strike','defend'].includes(r.assignment)||
    r.task!==(r.assignment==='survey'?undefined:r.assignment)||!Array.isArray(r.crew)||r.crew.length!==2||
-   r.crew.some(id=>!people.some(p=>p.id===id))||r.task==='identify'&&r.leg>(r.reason?1:0))throw Error('Invalid assignment')
+   r.crew.some(id=>!people.some(p=>p.id===id))||['identify','strike','defend'].includes(r.task)&&r.leg>(r.reason?1:0)||
+   ['strike','defend'].includes(r.task)!==(r.nav!==undefined)||r.nav!==undefined&&(![0,1,2].includes(r.nav)||!encounters[r.record]))throw Error('Invalid assignment')
  }
 }

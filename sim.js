@@ -1,5 +1,8 @@
 import {coordinateStrike,coordinateIntercept} from './strike.js'
-import {flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
+import {runStick} from './stick.js'
+import {checkCannon,lastResort} from './ptc.js'
+import {runCannon} from './cannon.js'
+import {resolveShots,flyStrike,combat,missionCombat,spawnKilrathi,lookAround} from './combat.js'
 import {reactor,priorities,checkReactor,detection} from './reactor.js'
 import {commission,captain,override,duty,observe,crewFlight} from './command-watch.js'
 import {systems,systemOf,surveys,progressJump,flashTicks,aboard} from './systems.js'
@@ -11,6 +14,7 @@ import {operations,acknowledge,emergency,refit,coordinate,report} from './operat
 import {dock,flyCarrier,flyFighter,relays} from './flight.js'
 import {pilotFor,startWatch,recallPair,directWatch,pair} from './patrol.js'
 import {deckState,preflight} from './deck.js'
+import {newWar,watchWar,runWar,jumped,validateWar} from './war.js'
 import {separation} from './formation.js'
 import {sidestep} from './avoid.js'
 import {dispatch,progressRoutes,returnFlight,validateRoutes,routeFor} from './missions.js'
@@ -39,6 +43,7 @@ export function addCarrier(w,id){
  }
  outfit(s,complement(w,id))
  stockConcordia(s)
+ s.war=newWar()
  commission(s,complement(w,id),w.tick)
  for(const a of complement(w,id))dock(s,a)
  return s
@@ -227,8 +232,13 @@ export function step(w,notify){
   if(s.model===1){
    combat(s,craft,emit)
    missionCombat(s,craft,emit)
+   watchWar(s,w.tick,emit)
    const strike=s.skirmish?.strike?s.skirmish:s.raid?.strike?s.raid:null
    if(s.strike&&strike&&!strike.done)flyStrike(s,craft,strike,emit)
+   if(lastResort(s,w.tick))command(w,s.id,{type:'captain',value:'cannon',officer:true})
+   runCannon(s,craft,emit)
+   if(s.range)resolveShots(s.range,s,craft,emit)
+   if(s.stick||s.range)runStick(s,craft,emit)
    for(const a of craft)if(!routeFor(s,a)&&a.battle?.disabled&&a.mission==='patrol'&&a.mode==='patrol'){
     // Keep the watch covered while an early relief pair launches.
     if(s.watch)s.watch.due=w.tick
@@ -247,7 +257,7 @@ export function step(w,notify){
   // Each visit starts a fresh survey: the nav points are swept again.
   const from=s.system
   progressJump(s,craft,emit)
-  if(s.system!==from)surveys(w,s).fill(0)
+  if(s.system!==from){surveys(w,s).fill(0);jumped(s)}
   progressRoutes(w,s,craft,assign,emit)
   const send=c=>{
    if(!execute(w,s.id,c))return false
@@ -261,6 +271,7 @@ export function step(w,notify){
   if(s.model===1){
    duty(s,craft,w.tick,send,surveys(w,s))
    if(s.fleet)runFleet(w,s,craft,send,emit)
+   runWar(s,w.tick,emit)
   }
   for(const a of craft)if(a.frame){
    a.frame.location=a.mode==='bay'?'stand/'+a.stand:a.mode
@@ -347,7 +358,7 @@ export function restore(json){
   ids.add(a.id)
   if(a.kind==='carrier'){
    a.system??=0;a.jump??=null
-   checkReactor(a)
+   checkReactor(a);checkCannon(a,w.tick)
    const j=a.jump
    if(!index(a.system,systems)||j!==null&&(a.model!==1||!index(j.to,systems)||!Number.isInteger(j.ticks)||
     !valid(j.ticks,2*flashTicks-1)||!['recall','charge','jump'].includes(j.phase)||j.phase!=='jump'&&j.ticks!==0||
@@ -409,6 +420,8 @@ export function restore(json){
   checkInventory(s,craft,ids,pilots)
   validateRoutes(s,w.tick,craft)
   validateFleet(s,craft,w.tick)
+  s.war??=newWar(w.tick)
+  validateWar(s)
   for(const p of [...s.ops.pool,...craft.map(a=>a.pilot)])identify(p)
   commission(s,craft,w.tick)
   operations(s.id).officers.forEach(({name,rank},i)=>Object.assign(s.ops.officers[i],{name,rank}))

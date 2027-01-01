@@ -1,6 +1,7 @@
 import {pair,pairOf,ready,names} from './patrol.js'
 import {surveys,systemOf,systems} from './systems.js'
 import {waypoints,traffic,convoyStage,transportHulls} from './traffic.js'
+import {verdict} from './war.js'
 import {planVisit,visitTime,visitStatus,boardingLead,stationCall,bayNumber,localCruiser} from './station-flight.js'
 
 export const scanRadius=270,scanTicks=120
@@ -23,6 +24,7 @@ export function destinationOf(s,a){
  if(!(r.leg<targets.length))return home
  const [x,z]=targets[r.leg],point={x,y:0,z,kind:'relay'}
  const navName=i=>'NAV 0'+(i+1)
+ if(r.nav!=null)return {point,name:r.title.toUpperCase()}
  if(r.task==='identify')return {point,name:traffic(s)[3].name.toUpperCase()}
  if(r.task==='supply'){
   const ships=traffic(s)
@@ -56,7 +58,7 @@ export function returnFlight(s,craft,order,reason='Recalled',r=outbound(s)){
  if(!r||r.reason)return false
  if(r.fighting){
   r.fighting=false
-  if(!s.skirmish?.escort)delete s.skirmish
+  if(!s.skirmish?.escort&&!s.skirmish?.strike)delete s.skirmish
  }
  r.phase='return'
  r.reason=reason
@@ -112,7 +114,7 @@ export function progressRoutes(w,s,craft,order,emit){
    emit('debrief',lead.id)
    continue
   }
-  if(r.loss||flight.some(a=>a.battle?.disabled)){
+  if(r.loss||flight[r.nav!=null&&s.skirmish?.strike?'every':'some'](a=>a.battle?.disabled)){
    returnFlight(s,craft,order,r.loss?'Transport lost':'Combat damage',r)
    continue
   }
@@ -176,7 +178,7 @@ export function progressRoutes(w,s,craft,order,emit){
    emit('escortJoined',lead.id,0)
    continue
   }
-  if(r.leg===targets.length)returnFlight(s,craft,order,'Complete',r)
+  if(r.leg===targets.length)returnFlight(s,craft,order,verdict(r),r)
   else r.phase='enroute'
  }
 }
@@ -184,10 +186,10 @@ export function progressRoutes(w,s,craft,order,emit){
 export function routeLabel(r){
  const name=names[r.team]+' · '
  const report=r.kills?' · '+r.kills+' kills':''
- if(r.fighting)return name+(r.task?'Defending convoy':'Nav '+(r.leg+1))+' · In combat'+report
+ if(r.fighting)return name+(r.nav!=null?r.title:r.task?'Defending convoy':'Nav '+(r.leg+1))+' · In combat'+report
  if(r.station)return name+(r.end!=null?r.title+' · '+r.reason:r.visit?r.status:r.reason?'Returning':'Launching')
  if(r.task){
-  const leg=r.task==='identify'?'Contact check':['Rendezvous','Escorting convoy','Escorting to Nav '+((r.jumpNav??2)+1)][r.leg]
+  const leg=r.nav!=null?r.title:r.task==='identify'?'Contact check':['Rendezvous','Escorting convoy','Escorting to Nav '+((r.jumpNav??2)+1)][r.leg]
   return name+(r.end!=null?r.title+' · '+r.reason+report:r.reason?'Returning':r.phase==='launch'?'Launching':leg)
  }
  if(r.end!=null)return name+r.reason+' · '+r.leg+'/3'+report

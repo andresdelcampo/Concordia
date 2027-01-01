@@ -119,6 +119,8 @@ export function radio(ctx,recorded){
   const timing=type==='engaged'?{within:.25,timed:true}:type==='secured'?{within:1}:
    type==='landing'||type==='stationCleared'?{within:5.2}:type==='form'||type==='formed'?{within:7.5}:{}
   if(recorded?.say(name,phrase(type,a,relay),urgent,timing))return
+  // Nobody has recorded these two stations yet. Their title cards carry the call.
+  if(/^(Olympus|Pembroke)/.test(a?.visit?.stationName))return
   // A line without a recording falls back to the browser voice.
   if(!globalThis.speechSynthesis)return
   const line=new SpeechSynthesisUtterance(phrase(type,a,relay))

@@ -1,3 +1,4 @@
+import {strikePoint} from './war.js'
 import {systems,systemOf,flashTicks,jumpGateAhead,jumpVanish,jumpPhase} from './systems.js'
 
 // Closed civilian lanes are sampled from the world clock. A ship continues
@@ -209,6 +210,7 @@ export function traffic(s){
 // Supply: meet the freighter, escort it to the terminal, then cover the assigned jump point.
 export function waypoints(s,r){
  if(!r?.task)return systemOf(s).nav
+ if(r.nav!=null)return [strikePoint(s,r)]
  const ships=traffic(s)
  const point=a=>[a.x,a.z]
  return r.task==='identify'?[point(ships[3])]:[point(ships[1]),point(ships[0]),systemOf(s).nav[r.jumpNav??2]]

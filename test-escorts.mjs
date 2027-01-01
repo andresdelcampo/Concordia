@@ -8,7 +8,7 @@ import {jumpEffect} from './jump-view.js'
 
 const world=fresh(),s=world.ships[0],craft=complement(world,s.id)
 const contacts=()=>localTraffic(s,craft)
-assert.deepEqual(contacts().map(a=>a.code),['GB','WT','AG'])
+assert.deepEqual(contacts().map(a=>a.code),['GB','WT','HC'])
 for(const a of contacts())assert.ok(Math.hypot(a.x,a.z)<radarScale(s))
 assert.ok(range(s)<radarScale(s))
 assert.equal(localTraffic(s,[{mode:'away'},{mode:'patrol'}]).length,4)

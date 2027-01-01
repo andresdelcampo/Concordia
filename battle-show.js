@@ -3,6 +3,7 @@ import {battleEffects,fireColor,gunColor} from './battle-fx.js'
 import {shieldFlares} from './shields.js'
 import {wreckModel} from './wrecks.js'
 import {specs} from './wc2-data.js'
+import {muzzle,charged,aimed} from './ptc.js'
 
 // Turns the effects that combat.js records into fire, sparks, shield flares and
 // wrecks. It only ever reads the battle.
@@ -18,7 +19,7 @@ const health=b=>(b.shield+b.armor)/(specs[b.type].shield+specs[b.type].armor)
 export function battleShow(scene,{model}){
  const fx=battleEffects(scene),shields=shieldFlares(scene)
  const {anywhere,between,random}=fx
- let seen=new WeakSet(),trails=new WeakMap(),wrecks=new Map(),fires=[],booms=[],jolts={}
+ let seen=new WeakSet(),trails=new WeakMap(),wrecks=new Map(),fires=[],booms=[],jolts={},free=[]
  const shelf={}
  // Half a cone of directions around `way`.
  const around=(way,open)=>anywhere().multiplyScalar(open).add(way).normalize()
@@ -186,7 +187,8 @@ export function battleShow(scene,{model}){
    wing.set(Math.cos(h)*Math.cos(b)*x,Math.sin(b)*x,Math.sin(h)*Math.cos(b)*x).add(from)
    // Outboard guns converge on the same point.
    const v=e.stray?speed:end.fromArray(e.to).sub(wing).multiplyScalar(1/seconds)
-   fx.bolt(gun,wing,v,seconds,late,heavy&&!e.shell&&!e.defense?2.1:1)
+   const round=fx.bolt(gun,wing,v,seconds,late,heavy&&!e.shell&&!e.defense?2.1:1)
+   if(e.free)free.push({e,group,round})
    if(e.stray||!owner)continue
    const size=heavy?e.shell||e.defense?7:13:2.3
    fx.flash(wing,drift,size,{life:heavy?.11:.06,strength:heavy?3.4:2.4,color:gunColor(gun)})
@@ -195,12 +197,63 @@ export function battleShow(scene,{model}){
   if(!e.stray&&owner)fx.lamp(from,drift,heavy?20:6,{life:.1,strength:heavy?1.3:.7,color:gunColor(e.mounts[0][0])})
  }
 
+ // The Phase-Transit Cannon: violet light gathers in the bore, then one bolt.
+ const violet=[.62,.3,1],white=[.86,.8,1]
+ let bore=0
+ function charging(s){
+  const u=charged(s)
+  if(!u){bore=fx.now;return}
+  const at=new Vector3().fromArray(muzzle(s)),v=speedOf(s),aim=aimed(s)
+  if(!aim)return
+  const ahead=point(aim.b).sub(at).normalize()
+  bore=Math.max(bore,fx.now-.2)
+  while(bore<=fx.now){
+   // Motes stream in from all round the bow and are swallowed by the core.
+   for(let i=0;i<1+3*u;i++){
+    const d=around(ahead,1.3),far=between(14,46),life=between(.4,.8)
+    fx.spark(at.clone().addScaledVector(d,far),d.clone().multiplyScalar(-far/life).add(v),{life,width:.1+.1*u,strength:3+4*u,drag:0,length:.05,color:violet,fade:.2})
+   }
+   const r=5+20*u*u,beat=.85+.15*Math.sin(fx.now*(14+30*u))
+   fx.flash(at,v,r*beat,{life:.1,strength:.5+1.5*u,color:violet,fade:.7})
+   fx.flash(at,v,r*.42*beat,{life:.1,strength:.8+2.4*u,color:white,fade:.7})
+   if(u>.5&&random()<.35)fx.shell(at,v,r*2.4,{life:.4,strength:.14*u,color:violet})
+   fx.lamp(at,v,40+120*u,{life:.12,strength:.4+2.2*u*u,color:violet})
+   bore+=.05
+  }
+ }
+ function discharge(e,s,late){
+  const from=new Vector3().fromArray(e.from),way=new Vector3().fromArray(e.to).sub(from),seconds=e.duration/60
+  const speed=way.clone().multiplyScalar(1/seconds),n=way.normalize(),v=speedOf(s)
+  if(late<.2){
+   fx.flash(from,v,190,{life:.16,strength:3,color:white})
+   fx.flash(from,v,110,{life:.7,strength:1.6,color:violet})
+   fx.lamp(from,v,230,{life:1.1,strength:6,color:violet,hold:.06})
+   fx.shell(from,v,90,{life:.5,strength:.5,color:violet})
+   sparks(from,v,120,210,{way:n,open:.6,life:[.3,1.3],width:.16,color:white})
+   boom(from,70)
+  }
+  // A knot of light as long as a fighter wing, with its wake.
+  for(const [scale,x] of [[9,0],[5,.5],[5,-.5]])fx.bolt('phase',from.clone().add(new Vector3(x,x,0)),speed,seconds,late,scale)
+ }
+ function pierced(at,out,a,s){
+  const v=speedOf(a),L=a?.length??120
+  fx.flash(at,v,L*.9,{life:.22,strength:3,color:white})
+  fx.flash(at,v,L*.6,{life:1.1,strength:1.5,color:violet})
+  fx.lamp(at,v,L,{life:1.6,strength:6,color:violet,hold:.1})
+  fx.shell(at,v,L*.9,{life:.8,strength:.3,color:violet})
+  // It comes out on the far side.
+  sparks(at,v,160,L*1.1,{way:out.clone().negate(),open:.45,life:[.5,2.2],width:.16,color:white})
+  sparks(at,v,110,L*.8,{way:out,open:.9,life:[.5,2],width:.14})
+  boom(at,L)
+ }
+
  function add(e,group,s,craft){
   if(seen.has(e))return
   seen.add(e)
   const late=e.duration!=null?(e.duration-e.life)/60:e.spark?(8-e.life)/60:0
   const at=e.to&&new Vector3().fromArray(e.to)
-  if(e.blast){
+  if(e.ptc)discharge(e,s,late)
+  else if(e.blast){
    if(late>.5)return
    const drift=new Vector3().fromArray(e.drift??[0,0,0])
    if(e.blast>=70)cataclysm(e,drift)
@@ -210,6 +263,7 @@ export function battleShow(scene,{model}){
    const a=struck(group,s,craft,e.on)??(e.launch!=null?nearest(at,[s,...group?.ships.filter(a=>a.capital)??[]]):null)
    if(a?.reactor)jolts.torpedo=fx.now
    const out=new Vector3().fromArray(e.from).sub(at).normalize()
+   if(e.ptcHit)pierced(at,out,a,s)
    warhead(at,speedOf(a),out,a?.reactor?34:Math.min(38,Math.max(20,(a?.length??100)*.2)))
    if(a&&!(e.shield||a.reactor&&a.reactor.shields>0))burning(a,at,a.reactor?16:60)
   }else if(e.stoppedBlast){
@@ -306,19 +360,19 @@ export function battleShow(scene,{model}){
   get struck(){return fx.now-(jolts.torpedo??-99)},
   effect(s,e,craft){
    if(seen.has(e))return
-   const group=[s.skirmish,s.raid].find(g=>g?.effects.includes(e))
+   const group=[s.skirmish,s.raid,s.range].find(g=>g?.effects.includes(e))
    if(group)add(e,group,s,craft)
   },
   // Which ships the caller should leave to the wreck instead of the hull.
   wrecked:a=>wrecks.has(a),
   update(s,craft,seconds){
    if(fx.begin(seconds)){
-    seen=new WeakSet();trails=new WeakMap();fires=[];booms=[];jolts={}
+    seen=new WeakSet();trails=new WeakMap();fires=[];booms=[];jolts={};free=[]
     for(const {w} of wrecks.values())if(w)w.g.visible=false
     wrecks.clear();shields.clear()
    }
-   for(const group of [s.raid,s.skirmish]){
-    if(!group||group.system!==s.system)continue
+   for(const group of [s.raid,s.skirmish,s.range]){
+    if(!group||group!==s.range&&group.system!==s.system)continue
     for(const e of group.effects){
      add(e,group,s,craft)
      if(e.torpedo&&!e.stopped){
@@ -327,7 +381,7 @@ export function battleShow(scene,{model}){
       trail(e,spot,1.5,(p,delay)=>fx.puff(p,anywhere().multiplyScalar(.9),{delay,life:between(.7,1.5),size:[.5,between(1.2,2.3)],heat:random()<.25?.95:.35,drag:.6,cover:.55,shade:.05}))
      }
     }
-    group.ships.forEach((a,i)=>{
+    group.ships?.forEach((a,i)=>{
      if(a.destroyed&&a.lostAt!=null&&seconds-a.lostAt/60<remains(a)&&seconds>=a.lostAt/60){
       if(!wrecks.has(a))wrecks.set(a,{born:fx.now-(seconds-a.lostAt/60),group})
       remain(a,i+1)
@@ -338,7 +392,10 @@ export function battleShow(scene,{model}){
     if(w){w.g.visible=false;scene.remove(w.g);shelf[w.key].push(w)}
     wrecks.delete(a)
    }
+   // The captain's own rounds end in whatever they hit, not at a set range.
+   free=free.filter(({e,group,round})=>group.effects.includes(e)||void(e.life>1&&fx.douse(round)))
    fires=fires.filter(f=>fx.now<f.born+f.life&&!f.a.gone&&!f.a.destroyed)
+   charging(s)
    for(const f of fires)while(f.due<=fx.now){
     const {a}=f,h=a.h*rad,u=1-(fx.now-f.born)/f.life
     spot.set(a.x+f.x*Math.cos(h)-f.z*Math.sin(h),(a.y??0)+f.y,a.z+f.x*Math.sin(h)+f.z*Math.cos(h))

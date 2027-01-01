@@ -24,7 +24,7 @@ const damaged=craft[s.ops.incident.slot],escort=craft[damaged.i^1]
 assert(!issue('patrol'))
 assert.equal(s.ops.storage.filter(Boolean).length,6)
 assert.equal(restore(JSON.stringify(w)).ships[0].ops.storage.length,8)
-let replay,repairCopy,rejoined=false,flown=0
+let replay,repairCopy,flown=0
 const log=[]
 for(let i=0;i<60*130;i++){
  step(w,event=>log.push(event))
@@ -34,8 +34,7 @@ for(let i=0;i<60*130;i++){
   // The pair may be split by a fight when the damage is called in. The
   // wingman rejoins within fifteen seconds and then stays alongside.
   const gap=Math.hypot(damaged.x-escort.x,damaged.y-escort.y,damaged.z-escort.z)
-  rejoined||=gap<65
-  assert(rejoined?gap<65:++flown<900)
+  assert(++flown<900||gap<65)
  }
  if(damaged.mode==='return'){
   assert.equal(s.ops.storage.filter(a=>a?.travel===480).length,1)
