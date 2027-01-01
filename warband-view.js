@@ -43,9 +43,10 @@ export function warbandModels(scene,carrier){
  }
  for(const [type,{capital}] of Object.entries(kilrathi))
   pool[type]=Array.from({length:reserve[type]??(capital?0:4)+Math.max(...warbands.map(group=>group.filter(k=>k===type).length))},()=>add(type))
+ const spare=Object.entries(kilrathi).filter(([type])=>pool[type].length).map(([type,spec])=>show.stock(type,spec))
  return {
   // Draw every hull once behind the startup screen, so that none stutters in.
-  warm(on){for(const {g} of all){g.visible=on;g.traverse(m=>m.frustumCulled=!on)}},
+  warm(on){for(const g of [...all.map(k=>k.g),...spare]){g.visible=on;g.traverse(m=>m.frustumCulled=!on)}},
   // Rounds so short that they come and go between two pictures.
   effect:show.effect,
   shake:show.shake,

@@ -38,6 +38,7 @@ import {navTeams,outbound,routeFor,routeLabel,scanRadius} from './missions.js'
 import {flagship} from './fleet.js'
 import {squadronCraft} from './fighters.js'
 import {wearing} from './wrecks.js'
+import {spray} from './spray.js'
 import {hangar} from './hangar.js'
 import {cinema} from './cinema.js'
 import {panelize} from './surfaces.js'
@@ -1285,7 +1286,7 @@ async function prepareViews(){
  frame(last)
 }
 // Blasts shake the lens, and a fight close to Concordia puts the bridge on red.
-let alert=0
+let alert=0,struck=99,conduits=null
 const mood=battleMood()
 function shaken(onBridge,pilot){
  const t=time(),power=kilrathiFleet?.shake(camera.position,pilot)??0
@@ -1298,6 +1299,14 @@ function shaken(onBridge,pilot){
  const danger=detectedRaiders(s).some(a=>Math.hypot(a.x-s.x,a.z-s.z)<1900)
  alert+=((danger?1:0)-alert)*.03
  const hit=kilrathiFleet?.struck??99
+ if(onBridge){
+  // Conduits let go among the breakers above the crew.
+  conduits??=spray(cockpit.g,110,.3)
+  if(hit<.3&&struck>=.3)for(const [x,wait] of s.reactor.shields<40?[[1.5,0],[-1.2,.25]]:[[1.5,0]])
+   conduits.burst(t+wait,new V(x,1.33,-3.6),[-Math.sign(x)*2,-3,2],[9,9,7],55,[7,8,10],.5)
+  conduits.update(t)
+ }
+ struck=hit
  scene.userData.alert=onBridge&&alert>.01?alert*(.62+.38*Math.sin(t*3.1)):0
  scene.userData.falter=onBridge&&hit<1.6?.62*Math.exp(-hit*2.2)*(Math.sin(t*71)+Math.sin(t*43)>.1?1:.25):0
 }

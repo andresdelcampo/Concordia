@@ -9,6 +9,7 @@ import {raiders} from './warband.js'
 import {specs} from './wc2-data.js'
 import {bank,types} from './stick.js'
 import {traffic} from './traffic.js'
+import {spray} from './spray.js'
 import {seatedTick} from './deck.js'
 
 // Cockpits modelled in 3D. They live in their own scene around a fixed eye, so
@@ -107,34 +108,16 @@ export function cockpitView(id){
  glass.position.set(0,10,-30);glass.rotation.x=.5;cabin.add(glass)
 
  // Sparks jump from the panel when a shot goes through the plating.
- const sparks=Array.from({length:26},()=>({at:new T.Vector3(),v:new T.Vector3(),end:0,life:1})),line=new T.BufferGeometry()
- line.setAttribute('position',new T.BufferAttribute(new Float32Array(sparks.length*6),3))
- line.setAttribute('color',new T.BufferAttribute(new Float32Array(sparks.length*6),3))
- const shower=new T.LineSegments(line,new T.LineBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
- shower.frustumCulled=false;shower.visible=false;cabin.add(shower)
- const flash=bulb(0xffa050,0,0,-40,40,200)
- let burst=99,clock=0
+ const shower=spray(cabin,40,10),source=new T.Vector3(),flash=bulb(0xffa050,0,0,-40,40,200)
+ let burst=99
  function spit(now,skin){
-  const dt=Math.min(.05,Math.max(0,now-clock));clock=now
   if(skin<burst){
-   const d=Math.random()<.5?-1:1,x=d*(20+Math.random()*gx*.7)
-   for(const p of sparks){
-    p.at.set(x,gy+20,34);p.life=.25+Math.random()*.8;p.end=now+p.life
-    p.v.set((Math.random()-.5)*150-d*40,30+Math.random()*130,20+Math.random()*90)
-   }
+   const d=Math.random()<.5?-1:1
+   shower.burst(now,source.set(d*(20+Math.random()*gx*.7),gy+20,34),[-d*4,9.5,6.5],[15,13,9],26)
   }
   burst=skin
-  const lit=sparks.some(p=>p.end>now)
-  shower.visible=lit;flash.intensity=skin<.5?.02*Math.exp(-skin*9)*(Math.sin(now*90)>-.3?1:.2):0
-  if(!lit)return
-  const at=line.attributes.position,ink=line.attributes.color
-  sparks.forEach((p,i)=>{
-   p.v.y-=260*dt;p.at.addScaledVector(p.v,dt)
-   const left=Math.max(0,(p.end-now)/p.life),k=left>0?.016+.012*left:0
-   at.setXYZ(2*i,p.at.x,p.at.y,p.at.z);at.setXYZ(2*i+1,p.at.x-p.v.x*k,p.at.y-p.v.y*k,p.at.z-p.v.z*k)
-   ink.setXYZ(2*i,9*left,5*left*left,1.6*left*left);ink.setXYZ(2*i+1,0,0,0)
-  })
-  at.needsUpdate=ink.needsUpdate=true
+  flash.intensity=skin<.5?.02*Math.exp(-skin*9)*(Math.sin(now*90)>-.3?1:.2):0
+  shower.update(now)
  }
 
  const q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),head=new T.Vector3()
