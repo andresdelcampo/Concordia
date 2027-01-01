@@ -60,8 +60,10 @@ export function runCannon(s,craft,emit){
 export function strikeHome(group,e,t){
  const b=group.ships[e.target]
  if(!b||!fit(b)||Math.hypot(b.x-e.to[0],b.y-e.to[1],b.z-e.to[2])>b.length*.6+20)return
- b.shield=b.armor=0
- condemn(b,t,'carrier')
+ // A starbase is too big to die of one bolt.
+ b.armor=b.base?Math.max(0,b.armor-900):0
+ b.shield=0
+ if(!b.armor)condemn(b,t,'carrier')
  b.pierced=e.from
  group.effects.push({born:t,to:e.to,impact:true,life:84,duration:84,from:e.from,launch:e.born,on:e.target,ptcHit:true})
 }

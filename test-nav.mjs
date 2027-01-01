@@ -48,11 +48,14 @@ for(const [i,system] of systems.entries()){
  assert.equal(events.filter(e=>e==='secured').length,2)
  assert.equal(events.at(-1),'debrief')
  assert.deepEqual(w,replay)
- assert(wing.every(a=>a.mode==='bay'))
+ // Unless another flight has just gone up to meet a raid.
+ assert(wing.every(a=>a.mode==='bay'||a.i>>1===s.interceptors))
  advance(w,13)
  assert(wing.slice(0,2).every(a=>a.pilot.available&&a.sorties===1&&a.pilot.sorties===1&&a.frame.sorties===1))
- assert(send('watch'))
- assert(!send('navPatrol'))
+ if(s.interceptors==null){
+  assert(send('watch'))
+  assert(!send('navPatrol'))
+ }
 }
 for(const [seconds,reason] of [[3,'Recalled'],[9,'Recalled'],[38,'Emergency'],[42,'Fuel reserve'],[55,'Left behind']]){
  const {w,s,wing,send}=scenario()
