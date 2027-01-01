@@ -3,6 +3,7 @@ import {traffic} from './traffic.js'
 import {names} from './patrol.js'
 import {hulls,keepOut} from './avoid.js'
 import {raidAge,withdrawing} from './warband.js'
+import {mourned} from './combat.js'
 import {aimed,muzzle,charged,cannonName} from './ptc.js'
 
 const span=a=>a.length??120
@@ -143,7 +144,7 @@ export function doomShot(b,blast,t,side,aspect,shot){
  const course=Math.atan2(v.x,-v.z)+side*(48+9*age)*Math.PI/180
  const size=b.capital?b.length*1.45:long(b)*3.6+19
  const eye=c.clone().add(new Vector3(Math.sin(course),.26,-Math.cos(course)).multiplyScalar(
-  size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35:.75)*(1-Math.exp(-after*1.6)))))
+  size*Math.max(1,1.3/aspect)*(1+.05*age+(b.capital?.35*(1-Math.exp(-after*1.6))+.06*after:.75*(1-Math.exp(-after*1.6))))))
  if(blast)eye.addScaledVector(drift,after).addScaledVector(v.sub(drift),.3*(1-Math.exp(-after/.3)))
  shot(eye,wreck,42)
 }
@@ -334,12 +335,12 @@ export function combatShot(s,craft,aspect,raw){
  const ending=()=>{
   for(const group of groups){
    // A big ship going down is the event of the battle.
-   const giant=group.ships.find(a=>a.capital&&(a.doom!=null||a.destroyed&&group.effects.some(e=>e.blast&&e.name===a.name)))
+   const giant=group.ships.find(a=>a.capital&&(a.doom!=null||a.destroyed&&t-a.lostAt<mourned(a)))
    const f=giant?{shot:'doom',side:1}:group.focus,b=giant??group.ships[f?.enemy]
    const last=f?.shot==='last'||f?.shot==='doom'&&f.was==='last'
    if(!b||f.shot!=='doom'&&!last||f.shot==='doom'&&b.doom==null&&!b.destroyed)continue
-   const blast=group.effects.findLast(e=>e.blast&&e.name===b.name)
-   if(b.destroyed&&!blast)continue
+   if(b.destroyed&&!(t-b.lostAt<mourned(b)))continue
+   const blast=b.destroyed?{to:[b.x,b.y,b.z],drift:[b.vx??0,b.vy??0,b.vz??0].map(v=>v*.3),duration:t-b.lostAt,life:0}:null
    const ace=craft[f.fighter]?.mode==='patrol'?craft[f.fighter]:null
    if(last)lastShot(f,b,blast,ace,t,aspect,shot)
    else doomShot(b,blast,t,f.side,aspect,shot)
