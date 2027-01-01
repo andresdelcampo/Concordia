@@ -37,6 +37,7 @@ import {names,pair,pairOf} from './patrol.js'
 import {navTeams,outbound,routeFor,routeLabel,scanRadius} from './missions.js'
 import {flagship} from './fleet.js'
 import {squadronCraft} from './fighters.js'
+import {wearing} from './wrecks.js'
 import {hangar} from './hangar.js'
 import {cinema} from './cinema.js'
 import {panelize} from './surfaces.js'
@@ -263,6 +264,7 @@ function assignDeck(){
   ship.g.add(root)
   const models=craft.map(a=>{
    const m=squadronCraft(scene,a.type)
+   m.userData.wear=wearing(m,m.userData.length)
    m.userData.type=a.type
    m.scale.setScalar(bay.craftScale)
    return m
@@ -1485,7 +1487,7 @@ function frame(now){
   battleSounds?.listen(camera,where,paused?[]:visibleEnemies,s.ptc?.phase==='charge')
  }
  if(enemies.length||s.raid?.effects?.length||s.skirmish?.effects?.length||s.range)kilrathiFleet??=warbandModels(scene,ship)
- kilrathiFleet?.sync(enemies,(world.tick+world.fraction)/60,camera,s,craft)
+ kilrathiFleet?.sync(enemies,(world.tick+world.fraction)/60,camera,s,craft,wing)
  camera.updateProjectionMatrix();stars.position.copy(camera.position)
  rocks.updateDetail(camera)
  if(now>next){

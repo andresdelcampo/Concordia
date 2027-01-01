@@ -1,3 +1,4 @@
+import {types} from './stick.js'
 import {Vector3,Quaternion,Triangle,Euler} from 'three'
 import {battleEffects,fireColor,gunColor} from './battle-fx.js'
 import {shieldFlares} from './shields.js'
@@ -14,6 +15,11 @@ const point=a=>new Vector3(a.x,a.y??0,a.z)
 // How long the pieces of a lost ship stay in view, in seconds.
 const remains=a=>a.capital?75:16
 const wounded=.45
+// How badly one of Concordia's fighters is hit, from 0 to 1.
+export function mauled(a){
+ const spec=a.battle&&specs[types[a.type]],condition=a.frame?.condition??100
+ return Math.max(spec?1-a.battle.armor/spec.armor:0,condition<80?1-condition/100:0)
+}
 const health=b=>(b.shield+b.armor)/(b.full??specs[b.type].shield+specs[b.type].armor)
 
 export function battleShow(scene,{model,carrier}){
@@ -348,7 +354,7 @@ export function battleShow(scene,{model,carrier}){
  }
 
  // Lay puffs along the way a ship has flown, close enough to read as one trail.
- function trail(key,at,gap,put,limit=40){
+ function trail(key,at,gap,put,limit=60){
   const last=trails.get(key)
   if(!last||last.at.distanceTo(at)>gap*limit){trails.set(key,{at:at.clone(),now:fx.now});return}
   const d=last.at.distanceTo(at),n=Math.floor(d/gap)
@@ -455,6 +461,19 @@ export function battleShow(scene,{model,carrier}){
       if(!wrecks.has(a))wrecks.set(a,{born:fx.now-(seconds-a.lostAt/60),group})
       remain(a,i+1)
      }else if(!a.gone)suffering(a)
+    })
+   }
+   // A hurt fighter of ours trails smoke all the way home.
+   for(const a of craft){
+    const bad=a.mode==='bay'||a.mode==='away'?0:mauled(a)
+    if(bad<.5)continue
+    q.setFromEuler(pose.set((a.pitch??0)*rad,-a.h*rad,(a.bank??0)*rad))
+    spot.set(.45,.1,1.7).applyQuaternion(q).add(point(a))
+    const v=speedOf(a)
+    trail(a,spot,.55,(p,delay)=>{
+     const hot=random()<(bad-.6)*.8
+     fx.puff(p.clone().addScaledVector(anywhere(),.22),anywhere().multiplyScalar(.9).addScaledVector(v,.1),{delay,life:hot?between(.25,.5):between(.7,1.5),size:[between(.16,.3),hot?between(.5,.8):between(.7,1.1+.5*bad)],heat:hot?1.1:between(.05,.24),drag:1,cover:hot?.8:between(.1,.24),spin:.5})
+     if(hot&&random()<.2)fx.spark(p,anywhere().multiplyScalar(7).addScaledVector(v,.4),{delay,life:between(.3,.9),width:.04,strength:4})
     })
    }
    for(const [a,{w,born,group}] of wrecks)if(fx.now-born>remains(a)||group!==s.raid&&group!==s.skirmish||group.system!==s.system){

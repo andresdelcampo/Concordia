@@ -171,6 +171,16 @@ export function batter(m,uniforms,size,capital=true){
  return m
 }
 
+// Give one ship materials of its own, so that it shows its own damage.
+export function wearing(root,size,capital){
+ const wear=marks(),own=m=>{
+  const {onBeforeCompile,customProgramCacheKey}=m
+  return batter(Object.assign(m.clone(),{onBeforeCompile,customProgramCacheKey}),wear,size,capital)
+ }
+ root.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(own):own(m.material)})
+ return wear
+}
+
 export function wreckModel(model,length,capital,order=1){
  const roll=scatter(order*7919+Math.round(length*100)),scale=length/model.length
  const size=model.size,long=Math.max(...size),count=capital?13:10
