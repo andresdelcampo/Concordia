@@ -211,7 +211,7 @@ export function flyFighter(a,s,craft,time,dt,emit,avoid,hulls=[]){
  if(a.mode!=='bay'&&a.visit?.power!==0){
   // Turning on a target is flown throttled back, so a longer dogfight does
   // not cost the flight the rest of its patrol.
-  a.fuel=Math.max(0,(a.fuel??100)-dt*(.08+Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz)*.002)*(a.intercept?.18:1))
+  a.fuel=Math.max(0,(a.fuel??100)-dt*(.08+Math.hypot(a.vx-s.vx,a.vy,a.vz-s.vz)*.002)*(a.intercept?.12:.86))
  }
  let heading=s.h,pitch=0,bank=0,free=false,deckYaw=null
  const place=p=>Object.assign(a,local(s,...p))

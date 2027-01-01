@@ -430,7 +430,9 @@ function returnFire(r,s){
   if(k===0&&a===s){
    if(s.reactor.weapons<50||s.ptc?.phase==='charge'){own.at=t+60;continue}
    s.reactor.weapons-=10
-   if(!(t-r.gunnery?.tick<60*16))r.gunnery={tick:t,enemy:r.ships.indexOf(b)}
+   // With the fighters gone the two big ships are the whole battle.
+   const alone=!r.ships.some(a=>fit(a)&&!a.capital)
+   if(!(t-r.gunnery?.tick<60*(alone?5:16)))r.gunnery={tick:t,enemy:r.ships.indexOf(b),n:(r.gunnery?.n??-1)+1}
   }
   if(k>=0&&k<amg.rounds&&Number.isInteger(k))heavyRound(r,a,b,t,k)
   if(k>=amg.rounds)own.at=t+amg.pause+Math.round(90*dice(t,n))
@@ -582,7 +584,8 @@ function spared(group,b,t,by){
  if(b.struck)return false
  if(group.ships[f?.enemy]!==b)return false
  if(b.fated==null&&by!=null)b.fatedBy=by
- b.fated??=(f.shot==='last'?f.since:t)+standing
+ // Cutting to another angle does not buy it more time.
+ b.fated??=(b.stand??(f.shot==='last'?f.since:t))+standing
  return t<b.fated
 }
 function spotlight(group,craft,t){
@@ -597,6 +600,7 @@ function spotlight(group,craft,t){
   group.focus={enemy:i,fighter,shot,since:t,hold,begun,n:(f?.n??-1)+1,side:dice(t,i)<.5?-1:1,
    h:Math.round(group.ships[i].h)}
   // Look past the ship at whoever is after it.
+  if(shot==='last')group.ships[i].stand??=t
   const ace=shot==='last'&&craft[fighter]
   if(ace)group.focus.h=Math.round(bearing(ace,group.ships[i])+group.focus.side*28)
  }
@@ -613,6 +617,10 @@ function spotlight(group,craft,t){
   else if(t-f.since>450&&p&&range(p,b)<300&&situation(p,b).facing>.6){
    show(f.enemy,p.i,'chase',0,f.begun)
    group.focus.spell=190
+   group.focus.seen=t
+  }else if(t-f.since>620){
+   show(f.enemy,p?.i??null,p&&f.n%2?'front':'wide',0,f.begun)
+   group.focus.spell=170
    group.focus.seen=t
   }
   return

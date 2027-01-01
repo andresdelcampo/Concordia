@@ -209,12 +209,14 @@ function gunneryShot(s,groups,t,shot){
  for(const group of groups){
   const g=group.gunnery,b=group.ships[g?.enemy],age=t-g?.tick
   if(!b||!(age<gunnery)||b.gone||b.destroyed)continue
-  const from=new Vector3(s.x,s.y??0,s.z),to=new Vector3(b.x,b.y,b.z),line=to.clone().sub(from).setY(0).normalize()
-  const across=new Vector3(-line.z,0,line.x),nose=new Vector3(Math.sin(s.h*Math.PI/180),0,-Math.cos(s.h*Math.PI/180))
+  // Every other time from behind the enemy, with the rounds going in.
+  const back=g.n%2===1,[p,q]=back?[b,s]:[s,b]
+  const from=new Vector3(p.x,p.y??0,p.z),to=new Vector3(q.x,q.y??0,q.z),line=to.clone().sub(from).setY(0).normalize()
+  const across=new Vector3(-line.z,0,line.x),nose=new Vector3(Math.sin(p.h*Math.PI/180),0,-Math.cos(p.h*Math.PI/180)),k=back?Math.max(.45,b.length/435):1
   // Stand toward the stern, so that the deck leads the eye to the enemy.
   const side=across.dot(nose)>0?-1:1,u=age/gunnery
-  const eye=from.clone().addScaledVector(line,-190).addScaledVector(across,side*(185-50*u))
-  eye.y+=105-18*u
+  const eye=from.clone().addScaledVector(line,-190*k).addScaledVector(across,side*(185-50*u)*k)
+  eye.y+=(105-18*u)*k
   shot(eye,from.clone().lerp(to,.55),50)
   return {combat:true,focus:-1,gunnery:true,escort:titleOf(s,group)+'  ·  Trading fire with '+b.name.split(' / ')[0]}
  }
@@ -515,7 +517,9 @@ export function combatShot(s,craft,aspect,raw){
   const leader=wing[0]
   if((group.split==null||t-group.split<66)&&leader&&wing.length>1&&!(group.spawnTick!=null&&live.some(a=>a.capital)&&age<1.6)&&distance(leader,s)<2600){
    const met=pilot&&distance(pilot,leader)<1500
-   if(met&&group.split==null&&age>2.6&&Math.floor((age-2.6)/3.2)%2===0){
+   // Keep the shot that was running when the wing breaks up.
+   const since=((group.split??t)-start)/60-2.6
+   if(met&&since>0&&Math.floor(since/3.2)%2===0){
     chaseShot(pilot,leader,shot,1)
     return cut
    }
