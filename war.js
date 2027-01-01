@@ -82,21 +82,27 @@ export function composition(ids){
 const flagshipOf=op=>hull[Math.max(...recordOf(op)[2])]
 export const transports=op=>op.task==='strike'&&!recordOf(op)[2].some(id=>id>13)
 export function opTitle(op){
- return op.task==='rescue'?'Search and rescue':op.road?'Ralatha pursuit':op.record===finalRecord?'Starbase assault':op.task==='survey'?'Jump trace patrol':op.task==='defend'?'Station defense':transports(op)?'Transport intercept':flagshipOf(op)+' strike'
+ return op.task==='rescue'?'Search and rescue':op.road?'Ralatha pursuit':op.record===finalRecord?'Starbase assault':op.task==='survey'?'Jump trace patrol':op.task==='defend'?op.sweep?'Fighter sweep':'Station defense':transports(op)?'Transport intercept':flagshipOf(op)+' strike'
 }
 export function opOrder(s,op){
  const where='Nav '+((op.nav??0)+1)
  return op.task==='rescue'?'Bring home the pilot adrift at '+where+' before the Kilrathi get there':
   op.road?'Shadow the Ralatha past all three nav points to its jump':op.record===finalRecord?'Destroy K’tithrak Mang':op.task==='survey'?'Sweep all three nav points for Kilrathi jump traces':
-  op.task==='defend'?'Hold '+systemOf(s).station.name+' against '+composition(recordOf(op)[2]):
+  op.sweep?'Clear '+where+' of '+composition(recordOf(op)[2]):op.task==='defend'?'Hold '+systemOf(s).station.name+' against '+composition(recordOf(op)[2]):
   transports(op)?'Stop the troop transports at '+where+' before they rejoin their convoy':
   'Destroy the '+flagshipOf(op)+' at '+where
 }
+// Where there is no station to hold, the same fight is a sweep of a nav point.
+export const atStation=(s,op)=>op.task==='defend'&&!!systemOf(s).station
+// Thrakhath leads the first wave against the starbase defenders himself. Once
+// shot down he does not wait for the others.
+export const rosterOf=(s,op)=>recordOf(op)[2].filter(id=>id!==10||!s.war.pilots.thrakhath?.downs)
 function briefing(s,op){
  if(op.task==='rescue')return 'We have a distress beacon at Nav '+(op.nav+1)+'. The Kilrathi can hear it too. The Broadsword makes the pickup with its tractor beam.'
  if(op.road)return 'A Ralatha is running for home. Do not destroy it. Follow it to the jump and bring back the coordinates.'
  if(op.record===finalRecord)return 'This is K’tithrak Mang. Thrakhath will come out to meet us himself. Every torpedo we have goes into that starbase.'
  if(op.task==='survey')return 'A strike fleet passed through here. Sweep the nav points and find its jump traces.'
+ if(op.sweep)return 'Kilrathi fighters hold Nav '+(op.nav+1)+'. No capital ships with them. Go and take it back.'
  if(op.task==='defend')return systemOf(s).station.name+' is under attack. If they win the space around it, the Grikath come next.'
  if(transports(op))return 'Dorkathi with troops aboard, away from their destroyers. They carry no phase shields. Clear the escorts, then take them.'
  const name=flagshipOf(op)
@@ -106,7 +112,7 @@ function briefing(s,op){
 export const opBrief=briefing
 
 export function strikePoint(s,r){
- if(r.task==='defend'){
+ if(atStation(s,r)){
   // Meet them short of the station, clear of its docking arms.
   const {x,z}=systemOf(s).station,[nx,nz]=systemOf(s).nav[0],d=Math.hypot(nx-x,nz-z)||1
   return [x+720*(nx-x)/d,z+720*(nz-z)/d]
@@ -162,7 +168,7 @@ const change=(s,i,n)=>{
 function beacon(s,tick){
  const w=s.war,n=w.jumps=(w.jumps??0)+1,f=front(s)
  if(f.threat||hostile(s.system)||n!==1&&dice(n*7+s.system)>.3)return
- const op=pick(s.system,n+17,'rescue')
+ const op=pick(s,s.system,n+17,'rescue')
  if(op)f.ops.unshift({...op,until:tick+lifeSupport})
 }
 export const adrift=s=>{const op=currentOp(s);return op?.task==='rescue'?op:null}
@@ -273,6 +279,8 @@ export function settleFlight(s,r,tick,emit){
   return false
  }
  if(r.loss)log(s,tick,'Tolwyn','Transport lost · '+change(s,r.system,-6),r.system)
+ // The next flight takes up the trail where this one left it.
+ if(op?.task===assignment&&assignment==='survey')op.reached=Math.min(2,r.leg)
  if(op?.task!==assignment||!['Target escaped','Driven off','Combat damage','Starbase holds','Too late','Emergency','Fuel reserve'].filter(x=>op?.task==='rescue'||x!=='Emergency'&&x!=='Fuel reserve').includes(r.reason))return false
  // A starbase takes more than one wave.
  const last=op.record===finalRecord?4:2
@@ -296,7 +304,8 @@ function won(s,op){
  if(op.road)return 'We have the coordinates. K’tithrak Mang. All hands, prepare for the final assault.'
  if(op.record===finalRecord)return 'K’tithrak Mang is gone. Enigma Sector is free. Well done, Concordia.'
  if(op.task==='survey')return 'Good work. Those traces point to Ghorah Khar.'
- if(op.task==='defend')return systemOf(s).station.name+' is still ours. The rebels will not forget it.'
+ if(op.sweep)return 'Nav '+(op.nav+1)+' is ours again. '+name+' owes you one.'
+ if(op.task==='defend')return systemOf(s).station.name+' is still ours.'+(s.system===2?' The rebels will not forget it.':' Good flying.')
  if(transports(op))return 'Those troops will never land in '+name+'. Well done.'
  return 'The '+flagshipOf(op)+' is destroyed. '+name+' can breathe again.'
 }
@@ -305,6 +314,7 @@ function lost(s,op){
  if(hostile(s.system))return 'Break off. We are too deep in enemy space to stay. We will be back.'
  if(op.task==='rescue')return 'The beacon has gone silent. Write it down as missing in action.'
  if(op.road)return 'We lost the trail. Keep looking.'
+ if(op.sweep)return 'The Kilrathi still hold Nav '+(op.nav+1)+'. We will have to come back.'
  if(op.task==='defend')return 'The Kilrathi own the space around '+systemOf(s).station.name+'. We will have to come back.'
  if(transports(op))return 'The transports got through. Expect Kilrathi troops in '+name+'.'
  return 'The '+flagshipOf(op)+' got away. We cannot afford many more like that.'
@@ -338,16 +348,24 @@ export function starbase(s){
 
 // While Concordia fights in one system, the Kilrathi move in another.
 const dice=n=>{const x=Math.imul(n^0x9e3779b9,0x5bd1e995);return ((x^x>>>15)>>>0)/4294967296}
-function pick(system,n,task){
- const pool=encounters.map((e,k)=>k).filter(k=>{
+function pick(s,system,n,task){
+ // Not the fight this system saw last.
+ const pool=encounters.map((e,k)=>k).filter(k=>k!==s.war.fronts[system].last&&(()=>{
   const [mission,,ids]=encounters[k]
   if(!seriesOf[system].includes(mission>>2))return false
   if(task==='rescue')return ids.length>=2&&ids.length<=3&&ids.every(id=>id<8)
   return task==='strike'?ids.some(capital)&&ids.filter(id=>id>13).length<2:!ids.some(capital)&&ids.length>=3&&ids.length<=5
- })
+ })())
  if(!pool.length)return null
  const record=pool[Math.floor(dice(n+31)*pool.length)]
- return {task,record,nav:Math.min(3,Math.max(1,encounters[record][1]))-1,tries:0}
+ return {task,record,nav:Math.min(3,Math.max(1,encounters[record][1]))-1,tries:0,...task==='defend'&&!systems[system].station&&{sweep:true}}
+}
+// Strikes and fighter battles take turns, as far as the WC2 records allow.
+function battle(s,system,n){
+ const order=dice(n+77)<.4?['defend','strike']:['strike','defend']
+ const op=pick(s,system,n,order[0])??pick(s,system,n,order[1])
+ if(op)s.war.fronts[system].last=op.record
+ return op
 }
 function offensive(s,tick,emit){
  const w=s.war,n=++w.serial
@@ -358,7 +376,7 @@ function offensive(s,tick,emit){
  const weight=i=>110-w.fronts[i].hold+(i===2?45:0)
  let roll=dice(n)*open.reduce((sum,i)=>sum+weight(i),0),target=open.at(-1)
  for(const i of open)if((roll-=weight(i))<0){target=i;break}
- const f=w.fronts[target],op=pick(target,n,systems[target].station&&dice(n+77)<.4?'defend':'strike')
+ const f=w.fronts[target],op=battle(s,target,n)
  if(!op)return
  op.threat=true
  const {record}=op
@@ -415,7 +433,7 @@ export function jumped(s){
  const f=front(s)
  // Coming back to a front that is not secure, there is always a target.
  if(!f.ops.length&&f.hold<80&&!hostile(s.system)){
-  const op=pick(s.system,++w.serial,'strike')
+  const op=battle(s,s.system,++w.serial)
   if(op)f.ops.push(op)
  }
  beacon(s,s.sectorTick??0)
@@ -426,9 +444,9 @@ export function validateWar(s){
  const whole=n=>Number.isSafeInteger(n)&&n>=0
  if(w===undefined)return
  if(!w||![w.days,w.serial,w.due].every(whole)||![w.withdrawn,w.base?.armor].every(whole)||![w.found,w.won].every(v=>typeof v==='boolean')||!w.pilots||![w.visit?.served,w.visit?.fought].every(v=>typeof v==='boolean')||Object.entries(w.pilots).some(([id,p])=>!aces[id]||!whole(p?.met)||!whole(p.downs)||p.back!==undefined&&!whole(p.back))||
-  !Array.isArray(w.fronts)||w.fronts.length!==systems.length||w.fronts.some(f=>!whole(f?.hold)||f.hold>100||!whole(f.alert)||f.alert>3||!Array.isArray(f.ops)||f.ops.length>6||
+  !Array.isArray(w.fronts)||w.fronts.length!==systems.length||w.fronts.some(f=>!whole(f?.hold)||f.hold>100||f.last!==undefined&&!whole(f.last)||!whole(f.alert)||f.alert>3||!Array.isArray(f.ops)||f.ops.length>6||
    f.threat!==null&&![f.threat?.since,f.threat?.due].every(whole)||
-   f.ops.some(o=>!['strike','defend','survey','rescue'].includes(o?.task)||(o.task==='rescue')!==(o.until!==undefined)||o.until!==undefined&&!whole(o.until)||!whole(o.tries)||o.task!=='survey'&&(!recordAt(o.record)||![0,1,2].includes(o.nav)))))throw Error('Invalid war')
+   f.ops.some(o=>!['strike','defend','survey','rescue'].includes(o?.task)||(o.task==='rescue')!==(o.until!==undefined)||o.until!==undefined&&!whole(o.until)||o.reached!==undefined&&![0,1,2].includes(o.reached)||o.sweep!==undefined&&o.sweep!==true||!whole(o.tries)||o.task!=='survey'&&(!recordAt(o.record)||![0,1,2].includes(o.nav)))))throw Error('Invalid war')
 }
 
 // The state of every front, for the campaign display.
@@ -450,7 +468,10 @@ export function warCard(s,{type,relay}){
  if(type==='arrival')return [systemOf(s).name+' System','Stardate '+stardate(s)+' · '+theater[s.system].world+' · '+control(f.hold)]
  if(type==='raidOver')return relay?[number(relay)+' got away','They know where Concordia is · '+(f.alert>1?'expect bombers or capital ships':'expect another wave')]:
   ['Raid destroyed','Nobody left to report our position']
- if(type==='aceSighted')return [relay,'Kilrathi ace · '+aceNote(relay)]
+ if(type==='aceSighted'){
+  const p=Object.entries(aces).map(([id,a])=>a.name===relay&&s.war.pilots[id]).find(Boolean)
+  return [relay,p?.met>1?'Back in the cockpit · encounter '+p.met:'Kilrathi ace · '+aceNote(relay)]
+ }
  if(type==='aceDown')return [relay+' is down',Object.entries(aces).some(([id,a])=>a.name===relay&&s.war.pilots[id]?.dead)?'The Empire has lost one of its best':aces.thrakhath.name===relay?'The prince ejected · the Empire will come back for him':'No body, no wreck to check · he may have ejected']
  if(type==='opWon'&&relay==='Starbase assault')return ['K’tithrak Mang is destroyed','Enigma Sector is free · Stardate '+stardate(s)]
  if(type==='opWon'&&relay==='Ralatha pursuit')return ['Jump point found','The coordinates of K’tithrak Mang · Kilrathi sector headquarters']
