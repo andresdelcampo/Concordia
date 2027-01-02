@@ -1,0 +1,72 @@
+[
+ {
+  "who": "Shaw",
+  "text": "Nothing else will stop that Fralthra. Phase-Transit Cannon, now.",
+  "say": "Nothing else will stop that Fralthra. Phase Transit Cannon, now."
+ },
+ {
+  "who": "Shaw",
+  "text": "Nothing else will stop that Ralatha. Phase-Transit Cannon, now.",
+  "say": "Nothing else will stop that Ralatha. Phase Transit Cannon, now."
+ },
+ {
+  "who": "Shaw",
+  "text": "Nothing else will stop that Kamekh. Phase-Transit Cannon, now.",
+  "say": "Nothing else will stop that Kamekh. Phase Transit Cannon, now."
+ },
+ {
+  "who": "Shaw",
+  "text": "Nothing else will stop that Dorkathi. Phase-Transit Cannon, now.",
+  "say": "Nothing else will stop that Dorkathi. Phase Transit Cannon, now."
+ },
+ {
+  "who": "Shaw",
+  "text": "Nothing else will stop that starbase. Phase-Transit Cannon, now.",
+  "say": "Nothing else will stop that starbase. Phase Transit Cannon, now."
+ },
+ {
+  "who": "Park",
+  "text": "Bringing the bow onto the Fralthra.",
+  "say": "Bringing the bow onto the Fralthra."
+ },
+ {
+  "who": "Park",
+  "text": "Bringing the bow onto the Ralatha.",
+  "say": "Bringing the bow onto the Ralatha."
+ },
+ {
+  "who": "Park",
+  "text": "Bringing the bow onto the Kamekh.",
+  "say": "Bringing the bow onto the Kamekh."
+ },
+ {
+  "who": "Park",
+  "text": "Bringing the bow onto the Dorkathi.",
+  "say": "Bringing the bow onto the Dorkathi."
+ },
+ {
+  "who": "Park",
+  "text": "Bringing the bow onto the starbase.",
+  "say": "Bringing the bow onto the starbase."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Reactor to the Phase-Transit Cannon. Point defence goes dark.",
+  "say": "Reactor to the Phase Transit Cannon. Point defence goes dark."
+ },
+ {
+  "who": "Iqbal",
+  "text": "Cannon standing down. Bleeding off the charge.",
+  "say": "Cannon standing down. Bleeding off the charge."
+ },
+ {
+  "who": "Iqbal",
+  "text": "The jump drive has the reactor.",
+  "say": "The jump drive has the reactor."
+ },
+ {
+  "who": "Iqbal",
+  "text": "No capital ship in range.",
+  "say": "No capital ship in range."
+ }
+]
