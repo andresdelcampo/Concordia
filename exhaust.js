@@ -43,7 +43,7 @@ void main(){
  float body=pow(depth,mix(2.1,1.5,core))*pow(1.-t,mix(1.35,1.9,core));
  body*=mix(.75+.5*flow,.92+.16*flow,core);
  // Standing shock diamonds appear only under full burner.
- float shock=pow(.5+.5*cos(t*44.),5.)*(1.-t)*boost;
+ float shock=pow(max(0.,.5+.5*cos(t*44.)),5.)*(1.-t)*boost;
  vec3 c=mix(tint,hot,clamp(core*(1.-t*1.3)+.3*depth*(1.-t)*(1.-t),0.,1.));
  c+=spool*mix(vec3(.18,.36,.95),vec3(2.6,3.,3.2),core);
  gl_FragColor=vec4(c*(body*(1.+shock*1.7)*power*mix(2.1,3.8,core)*(1.+boost*.5)),1.);

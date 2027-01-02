@@ -24,9 +24,9 @@ void main(){
  float fade=(1.-u)*(1.-u);
  float spot=exp(-away*away*13.)*(1.-smoothstep(0.,.5,u))*1.7;
  float front=u*2.1;
- float wave=exp(-pow((away-front)*6.,2.))*1.1*exp(-away*1.5);
- float web=pow(1.-abs(noise(d*tight*9.+vec3(0.,age*5.,0.))*2.-1.),9.)*exp(-away*2.)*1.5;
- float rim=.4+.8*pow(1.-eye.x,2.);
+ float wave=exp(-(away-front)*(away-front)*36.)*1.1*exp(-away*1.5);
+ float web=pow(max(0.,1.-abs(noise(d*tight*9.+vec3(0.,age*5.,0.))*2.-1.)),9.)*exp(-away*2.)*1.5;
+ float rim=.4+.8*pow(max(0.,1.-eye.x),2.);
  vec3 c=color*(wave+web*.3+spot*.5)*rim+vec3(.85,.95,1.)*spot*.7;
  gl_FragColor=vec4(c*fade*force,1.);
 }`

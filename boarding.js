@@ -123,7 +123,7 @@ export function glazing(seat,[,,length,wide,crown,tail],trim,drop,depth){
  lens.onBeforeCompile=shader=>{
   shader.uniforms.inBay=bay
   shader.fragmentShader='uniform float inBay;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-   float edge=pow(1.0-abs(dot(normal,normalize(vViewPosition))),3.0);
+   float edge=pow(1.0-min(1.0,abs(dot(normal,normalize(vViewPosition)))),3.0);
    vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
    vec2 ceiling=ray.xz/max(.08,ray.y);
    float strip=1.0-smoothstep(.018,.056,abs(abs(ceiling.x)-.57));

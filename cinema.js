@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {finite} from './finite.js'
 
 // Light spills off anything brighter than white: a chain of smaller and smaller
 // copies of the picture, blurred on the way down and added up on the way back.
@@ -10,11 +11,12 @@ function glare(renderer,type){
  const uniforms={frame:{value:null},gas:{value:null},px:{value:new T.Vector2()},first:{value:false},burning:{value:false}}
  const common={depthTest:false,depthWrite:false,uniforms,
   vertexShader:'varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}'}
- const down=new T.ShaderMaterial({...common,fragmentShader:`uniform sampler2D frame,gas;uniform vec2 px;uniform bool first,burning;varying vec2 at;
+ const down=new T.ShaderMaterial({...common,fragmentShader:finite+`uniform sampler2D frame,gas;uniform vec2 px;uniform bool first,burning;varying vec2 at;
  vec3 get(vec2 o){
   vec2 uv=at+o*px;vec3 c=texture2D(frame,uv).rgb;
   if(!first)return c;
-  if(burning){vec4 g=texture2D(gas,uv);c=c*(1.-g.a)+g.rgb;}
+  c=finite(c);
+  if(burning){vec4 g=finite(texture2D(gas,uv));c=c*(1.-g.a)+g.rgb;}
   float top=max(c.r,max(c.g,c.b));
   // One blinding pixel must not turn into a flickering blob.
   c*=max(0.,top-1.)/max(top,1e-4);
@@ -86,7 +88,7 @@ export function cinema(renderer){
  const post=new T.ShaderMaterial({defines:{LAMPS:lamps},depthTest:false,depthWrite:false,uniforms,
  vertexShader:`varying vec2 coord;
  void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`uniform sampler2D frame,depth,gas,glow;
+ fragmentShader:finite+`uniform sampler2D frame,depth,gas,glow;
  uniform bool burning,cabin,indoors;uniform vec2 mood;uniform int lit;uniform vec4 place[LAMPS];uniform vec3 color[LAMPS];
  uniform vec2 px;
  uniform mat4 inv;
@@ -97,13 +99,14 @@ export function cinema(renderer){
  }
  void main(){
   vec3 p=point(coord);
-  vec3 col=texture2D(frame,coord).rgb;
+  vec3 col=finite(texture2D(frame,coord).rgb);
   float ao=0.;
   bool far=texture2D(depth,coord).r>=.9999999;
   if(-p.z<1750.&&!far){
    vec3 left=p-point(coord-vec2(px.x,0.)),right=point(coord+vec2(px.x,0.))-p;
    vec3 down=p-point(coord-vec2(0.,px.y)),up=point(coord+vec2(0.,px.y))-p;
-   vec3 n=normalize(cross(abs(left.z)<abs(right.z)?left:right,abs(down.z)<abs(up.z)?down:up));
+   vec3 n=cross(abs(left.z)<abs(right.z)?left:right,abs(down.z)<abs(up.z)?down:up);
+   n/=max(length(n),1e-20);
    vec2 axis=vec2(.707,.707);
    float radius=clamp(5300./-p.z,6.,36.);
    for(int i=0;i<20;i++){
@@ -128,7 +131,7 @@ export function cinema(renderer){
    col*=max(.22,exp(-ao*.215));
   }
   // The world behind a cockpit shows where the cabin left the depth empty.
-  if(burning&&(!cabin||far)){vec4 g=texture2D(gas,coord);col=col*(1.-g.a)+g.rgb;}
+  if(burning&&(!cabin||far)){vec4 g=finite(texture2D(gas,coord));col=col*(1.-g.a)+g.rgb;}
   // Battle stations on the bridge: the lamps turn red, and falter on a hit.
   if(mood.x+mood.y>0.){
    float room=1.-smoothstep(9.,16.,-p.z);

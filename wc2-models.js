@@ -206,7 +206,7 @@ function transportBridge(tile){
    float glass=1.-smoothstep(-blur,blur,pane);
    float bay=floor((run+3.75)/7.5);
    float u=run-7.5*bay;
-   float facing=abs(dot(normalize(vViewPosition),normalize(vNormal)));
+   float facing=min(1.,abs(dot(normalize(vViewPosition),normalize(vNormal))));
    float reflection=pow(1.-facing,3.);
    vec3 light=vec3(.025,.051,.073)+vec3(.18,.26,.34)*reflection;
    // Warm interior light behind smoked glass, shaded by the roof overhang.

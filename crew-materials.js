@@ -126,7 +126,7 @@ export function complexion(material,params,atlas){
  `,`
  roughnessFactor=clamp(.59-.12*lips-.093*nose-.074*blush-.054*orbit+.12*mottling+.08*pores,.38,.78);
  `,`
- float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+ float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
  outgoingLight+=diffuseColor.rgb*vec3(.24,.144,.093)*edge;
  outgoingLight+=vec3(.097,.066,.054)*lips*softSpot(face-vec2(5.,creaseY-5.),vec2(7.,1.55))*(.8+lipLines);
  // Hair in the brows takes no shine from the skin beneath it.
@@ -194,7 +194,8 @@ ${coordinate===null?'':coordinate?` vec3 hx=dFdx(-vViewPosition),hy=dFdy(-vViewP
  vec3 fibreDir=cross(hy,normal)*dFdx(${coordinate})+cross(normal,hx)*dFdy(${coordinate});
  fibreDir=length(fibreDir)>1e-9?normalize(fibreDir):vec3(0.,1.,0.);`:
  // Short hair is combed back over the skull, following its surface.
- ` vec3 fibreDir=normalize(combed-normal*dot(combed,normal));`}
+ ` vec3 fibreDir=combed-normal*dot(combed,normal);
+ fibreDir=length(fibreDir)>1e-5?normalize(fibreDir):vec3(0.,1.,0.);`}
  vec3 hairView=normalize(vViewPosition);
  outgoingLight-=reflectedLight.directSpecular*.86;
  #if NUM_DIR_LIGHTS > 0
@@ -338,7 +339,7 @@ export function flesh(color,key=color,shaded=true){
  float mottle=grain(weave*.21)-.5,pore=grain(weave*1.7)-.5;
  diffuseColor.rgb*=1.+vec3(.05,.10,.10)*mottle+nearSkin*.07*pore;
  `,'roughnessFactor=clamp(.60+.16*mottle+.1*pore,.42,.8);',`
- float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+ float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
  outgoingLight+=diffuseColor.rgb*vec3(.24,.144,.093)*edge;`)
  palms.set(key,mat)
  return mat
@@ -357,7 +358,7 @@ export function textile(color,map=null){
   diffuseColor.rgb*=1.+nearCloth*(.085*thread+.23*(grain(uv*.88)-.5)+.07*(grain(uv*.17)-.5));
  }
  `,'',`
- outgoingLight+=vec3(.048,.058,.068)*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);`)
+ outgoingLight+=vec3(.048,.058,.068)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);`)
  if(!map)fabrics.set(color,mat)
  return mat
 }
@@ -376,7 +377,7 @@ export function fur(material,atlas){
   diffuseColor.rgb*=1.+detail*(tuft*.66+flecks*.42);
  }
  `,'',`
- outgoingLight+=vec3(.15,.115,.087)*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.);`,{},'',atlas)
+ outgoingLight+=vec3(.15,.115,.087)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);`,{},'',atlas)
 }
 
 // The bridge has no sun lamps: its people are lit by the glass in front of
@@ -387,7 +388,7 @@ const rig=`
 uniform mat4 stationFrame;uniform vec3 stationGlow;uniform float stationSide;
 varying vec3 stationP;
 float stationGGX(vec3 n,vec3 l,vec3 v,float rough){
- vec3 h=normalize(l+v);float a=rough*rough,nh=max(dot(n,h),0.),d=nh*nh*(a*a-1.)+1.;
+ vec3 h=normalize(l+v);float a=rough*rough,nh=clamp(dot(n,h),0.,1.),d=nh*nh*(a*a-1.)+1.;
  return .032*a*a/(d*d)*max(dot(n,l),0.);
 }
 `
