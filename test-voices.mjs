@@ -49,6 +49,8 @@ for(let run=0;run<4;run++){
 const carrier=fresh().ships[0]
 for(const system of systems.keys()){
  const [station,ship]=lanes.traffic({...carrier,system}),convoy=ship.name+' convoy'
+ // No convoy runs to the Kilrathi headquarters.
+ if(ship.gone)continue
  const call=(by,text)=>heard.set(by+'|'+text,[by,text])
  if(lanes.jumpRoute)for(const nav of [1,2])call(ship.name,'Transfer complete. Setting course for '+lanes.jumpRoute(system,nav)+'.')
  call(ship.name,'Transfer complete. '+convoy+' jumping out. Thank you, Concordia.')
