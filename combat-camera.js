@@ -487,6 +487,8 @@ export function combatShot(s,craft,aspect,raw){
    if(withdrawing(group,raidAge(s,group))&&!wreck)continue
    if(group.pilot==null&&elapsed>3&&!wreck&&!live.some(a=>distance(a,s)<1250))continue
   }
+  // A lone survivor has been on screen long enough.
+  if(group.aside>t&&!wreck)continue
   const route=mission?s.routes?.find(r=>r.start===group.route):null
   const victim=group.escort?traffic(s):null
   const selected=group.ships[salvo?.enemy]??(!mission&&live.length?nearest(live,craft[group.pilot]??s):group.ships[0])

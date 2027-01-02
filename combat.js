@@ -576,7 +576,10 @@ function burn(group,b,t,emit,id,route){
 // The story that the Director tells: one Kilrathi ship and the pilot it is up
 // against, followed from the chase to the end. Kept with the battle, so that
 // a saved fight resumes in the same shot.
-const crippled=.5,standing=150
+// A hurt ship that is still flying after `patience` has had its moment: the
+// picture goes elsewhere for `rest`, and comes back early only for the kill.
+const crippled=.5,standing=150,patience=330,rest=600
+const rested=(b,t)=>b.rested!=null&&t-b.rested<rest
 const health=b=>(b.shield+b.armor)/(b.full??specs[b.type].shield+specs[b.type].armor)
 // The fatal hit on the ship in the Director's story does not take effect until
 // its last stand has been on screen for a moment. It is lost all the same.
@@ -584,7 +587,18 @@ function spared(group,b,t,by){
  const f=group.focus
  // You decide the end of your own fights.
  if(b.struck)return false
- if(group.ships[f?.enemy]!==b)return false
+ if(group.ships[f?.enemy]!==b){
+  // Its end, just after the picture left it: cut back in time to see it.
+  if(!rested(b,t)||b.doom!=null||f&&(f.shot==='last'||f.shot==='doom'))return false
+  const ace=by??f?.fighter??null
+  group.focus={enemy:group.ships.indexOf(b),fighter:ace,shot:'last',since:t,hold:0,begun:t,seen:t,
+   n:(f?.n??-1)+1,side:dice(t,b.i??0)<.5?-1:1,h:Math.round(b.h)}
+  delete b.rested
+  delete group.aside
+  b.fatedBy=by
+  b.fated=t+60
+  return true
+ }
  if(b.fated==null&&by!=null)b.fatedBy=by
  // Cutting to another angle does not buy it more time.
  b.fated??=(b.stand??(f.shot==='last'?f.since:t))+standing
@@ -599,7 +613,7 @@ function spotlight(group,craft,t){
  }
  if(b?.destroyed&&t-b.lostAt<170)return
  const show=(i,fighter,shot,hold,begun)=>{
-  group.focus={enemy:i,fighter,shot,since:t,hold,begun,n:(f?.n??-1)+1,side:dice(t,i)<.5?-1:1,
+  group.focus={enemy:i,fighter,shot,since:t,hold,begun,...(group.ships[i]===b&&f.hurt!=null?{hurt:f.hurt}:{}),n:(f?.n??-1)+1,side:dice(t,i)<.5?-1:1,
    h:Math.round(group.ships[i].h)}
   // Look past the ship at whoever is after it.
   if(shot==='last')group.ships[i].stand??=t
@@ -610,42 +624,45 @@ function spotlight(group,craft,t){
  // itself is never a reason to cut to somebody else.
  const weak=a=>fit(a)&&!a.capital&&health(a)<crippled
  const chasing=a=>nearest(a,craft.filter(p=>p.mode==='patrol'&&!p.battle?.disabled&&(p.intercept||p.battle)&&range(p,a)<480))
- if(f&&b&&weak(b)&&chasing(b))f.seen=t
+ if(f&&b&&weak(b)){
+  f.hurt??=t
+  if(chasing(b))f.seen=t
+ }
+ // So has a ship that nobody is fighting.
+ const worn=!!f&&fit(b)&&(f.hurt!=null&&t-f.hurt>=patience||f.fighter==null&&t-f.begun>=rest)
+ if(worn)b.rested=t
  // Once it has shaken off everybody there is nothing more to wait for.
- if(b&&weak(b)&&t-(f.seen??-1e9)<200){
+ if(b&&!worn&&weak(b)&&t-(f.seen??-1e9)<200){
   const p=chasing(b)
-  // A long chase is worth a look over the pursuer's shoulder in between.
-  if(f.shot!=='last'){if(t-f.since>=(f.spell??45))show(f.enemy,(p??craft[f.fighter])?.i??null,'last',0,f.begun);group.focus.seen=t}
-  else if(t-f.since>450&&p&&range(p,b)<300&&situation(p,b).facing>.6){
-   show(f.enemy,p.i,'chase',0,f.begun)
-   group.focus.spell=190
-   group.focus.seen=t
-  }else if(t-f.since>620){
-   show(f.enemy,p?.i??null,p&&f.n%2?'front':'wide',0,f.begun)
-   group.focus.spell=170
-   group.focus.seen=t
-  }
+  if(f.shot!=='last'&&t-f.since>=45){show(f.enemy,(p??craft[f.fighter])?.i??null,'last',0,f.begun);group.focus.seen=t}
   return
  }
- if(!f||!fit(b)||t-f.since>=80){
-  const next=group.ships.filter(a=>a!==b&&weak(a)&&chasing(a)).sort((a,b)=>health(b)-health(a))[0]
+ if(!f||!fit(b)||worn||t-f.since>=80){
+  const next=group.ships.filter(a=>a!==b&&weak(a)&&!rested(a,t)&&chasing(a)).sort((a,b)=>health(b)-health(a))[0]
   if(next){show(group.ships.indexOf(next),chasing(next).i,'last',0,t);group.focus.seen=t;return}
  }
- if(group.split==null||t-group.split<62||group.leaving!=null)return
+ // Nobody else to follow: leave the battle to the Director's other views.
+ const away=()=>{delete group.focus;group.aside=t+rest}
+ if(group.split==null||t-group.split<62||group.leaving!=null){if(worn)away();return}
  // Leave the chase when the pilot has lost the target.
  const lost=f?.shot==='chase'&&fit(b)&&t-f.since>60&&craft[f.fighter]&&situation(craft[f.fighter],b).facing<.25
  // And leave the pilot once whoever was behind has turned away.
  const shaken=f?.shot==='escape'&&fit(b)&&t-f.since>70&&craft[f.fighter]&&situation(b,craft[f.fighter]).facing<.3
- if(f&&fit(b)&&!lost&&!shaken&&t-f.since<f.hold)return
+ if(f&&fit(b)&&!lost&&!shaken&&!worn&&t-f.since<f.hold)return
  const hunters=b=>craft.filter(p=>p.mode==='patrol'&&!p.battle?.disabled&&p.intercept&&group.ships[p.battle?.prey]===b)
  let best=null,score=1e9
- for(const a of group.ships)if(fit(a)&&!a.capital){
+ for(const a of group.ships)if(fit(a)&&!a.capital&&!rested(a,t)){
   const p=nearest(a,hunters(a)),k=health(a)+(p?range(p,a)/500:1.2)
   if(k<score){score=k;best=a}
  }
- if(!best){delete group.focus;return}
+ if(!best){
+  if(worn)away()
+  else delete group.focus
+  return
+ }
+ delete group.aside
  // Stay with the same ship unless a better story turns up.
- const next=f&&fit(b)&&!b.capital&&(t-f.begun<900||health(best)>.5*health(b))?b:best
+ const next=f&&!worn&&fit(b)&&!b.capital&&(t-f.begun<900||health(best)>.5*health(b))?b:best
  const i=group.ships.indexOf(next),hunter=nearest(next,hunters(next))
  const pilot=hunter??craft.find(p=>p.i===next.prey&&p.mode==='patrol'&&!p.battle?.disabled&&range(p,next)<700)
  const n=(f?.n??-1)+1

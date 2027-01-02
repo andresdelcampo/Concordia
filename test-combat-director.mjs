@@ -33,6 +33,8 @@ for(const [type,caption] of [['watch','Carrier defense'],['navPatrol','Nav 1 int
   const group=mission?s.skirmish:s.raid
   if(!group?.effects.length&&!shots)continue
   const cut=render(w)
+  // While only one hurt ship is left, other views come in between.
+  if(group?.aside>s.sectorTick&&!cut.escort?.startsWith(caption))continue
   // Back to the ship, or on to the raid that has reached her meanwhile.
   if(shots&&(!cut.combat||mission&&(!group||group.done)&&!cut.escort.startsWith(caption))){resumed=true;break}
   assert(cut.combat&&cut.escort.startsWith(caption),cut.escort)
@@ -269,3 +271,24 @@ for(const airborne of [false,true]){
 assert(outcomes.hit>0&&outcomes.stopped>0)
 assert([...seen].some(v=>v.includes('covering Grikath')))
 assert([...seen].some(v=>v.includes('turning on Kilrathi Jalkehi')))
+
+// A hurt ship that will not die loses the picture after a few seconds, also
+// when it is the last one left, and its end still brings the picture back.
+for(const index of [2,18,30]){
+ const w=fresh(),s=w.ships[0]
+ assert(command(w,'cv',{type:'watch'}))
+ for(let i=0;i<1500+index*37;i++)step(w)
+ s.spawnIndex=index
+ assert(command(w,'cv',{type:'spawnKilrathi'}))
+ const raid=s.raid
+ let who=null,since=0,longest=0,left=0
+ for(let i=0;i<60*100&&s.raid===raid;i++){
+  step(w)
+  const f=raid.focus,b=f&&raid.ships[f.enemy],on=b&&f.hurt!=null&&b.doom==null&&!b.destroyed?f.enemy:null
+  if(on!==who){if(who!=null&&raid.ships[who].rested===s.sectorTick)left++;who=on;since=i}
+  if(on!=null)longest=Math.max(longest,i-since)
+ }
+ assert(longest<=400,`raid ${index} stays ${longest} ticks on one hurt ship`)
+ assert(left>0)
+}
+console.log('The Director leaves a hurt ship that will not die')
