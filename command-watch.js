@@ -6,6 +6,9 @@ import {personality,debrief,plan,relieve} from './careers.js'
 import {names,ready} from './patrol.js'
 import {aimCannon,hold,standDown,cannonName} from './ptc.js'
 
+// On the radio the headquarters is "that starbase"; the screen keeps its name.
+const target=b=>b.base?'starbase':cannonName(b)
+
 const departments={
  fleet:['Tolwyn','14th Fleet deployment'],flight:['Angel','Flight assignments'],
  communications:['Major Edmond','Traffic and signals'],deck:['Sparks','Repair Deck'],
@@ -105,9 +108,9 @@ export function captain(s,craft,tick,c,send){
    const why=hold(s,tick)
    if(why){if(!c.officer)say('engineering',why);break}
    const b=aimCannon(s,c.officer?'Shaw':'Captain',tick)
-   if(c.officer)say('executive','Nothing else will stop that '+cannonName(b)+'. Phase-Transit Cannon, now.')
+   if(c.officer)say('executive','Nothing else will stop that '+target(b)+'. Phase-Transit Cannon, now.')
    say('engineering','Reactor to the Phase-Transit Cannon. Point defence goes dark.')
-   say('helm','Bringing the bow onto the '+cannonName(b)+'.');break
+   say('helm','Bringing the bow onto the '+target(b)+'.');break
   }
   case 'power':
    if(typeof c.enabled!=='boolean')return false
