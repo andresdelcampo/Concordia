@@ -1,5 +1,6 @@
 """Perform the corpus in the locked voices, one take per line and pass. args: corpus.json voices.json outdir pass [done.json]
-Qwen voices in batches; 'engine':'omni' voices with OmniVoice. Skips lines already accepted in done.json."""
+Qwen voices in batches; 'engine':'omni' voices with OmniVoice. Skips lines already accepted in done.json.
+On the PC, start it through guard.py, which sets WHO (one speaker per run) and LINES (most lines per run)."""
 import os, sys, time, json, pathlib
 Q=r"D:\Models\Models-Voice\Qwen3-TTS"; R=r"D:\Models\Models-Voice\VoiceStudio"
 corpus,voices,out,k=json.load(open(sys.argv[1],encoding='utf8')),json.load(open(sys.argv[2],encoding='utf8')),pathlib.Path(sys.argv[3]),int(sys.argv[4])
@@ -13,6 +14,9 @@ jobs={}
 for i,c in enumerate(corpus):
     v=voices.get(c['who'])
     if v and v['engine']==engine and str(i) not in done and not (out/f"{i:03d}-{k}.wav").exists():jobs.setdefault(c['who'],[]).append((i,c['say']))
+if os.environ.get('WHO'):jobs={w:x for w,x in jobs.items() if w==os.environ['WHO']}
+if os.environ.get('LINES'):jobs={w:x[:int(os.environ['LINES'])] for w,x in jobs.items()}
+if not jobs:sys.exit(print('finished',flush=True))
 t=time.time()
 if engine=='qwen':
     from qwen_tts import Qwen3TTSModel

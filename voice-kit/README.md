@@ -14,7 +14,7 @@ In the project, `tools/pack-voices.py` packs finished lines into `Voices.bin`.
 `phrases/` holds the bridge, flight and civilian messages and Major Edmond's new voice. She now has a neutral American accent: the older Edmond clips in `references/` and `clean-takes/` are retired.
 
 - `voices.json`: the reference clip for every voice. `takes/`: the accepted clean takes.
-- `scripts/`: `corpus.json` lists the phrases (the current list; `corpus.py` still says Lark Terminal where the game now has Caernarvon Station). Then run `perform.py`, `judge.py`, `render.py`, and `tools/pack-voices.py FOLDER --add` in the project.
+- `scripts/`: `corpus.json` lists the phrases (the current list; `corpus.py` still says Lark Terminal where the game now has Caernarvon Station). Record on the PC with `guard.py`, which runs `perform.py` one speaker at a time and stops when memory gets low or a step hangs (run it with an ordinary Python and pass VoiceStudio's as its first argument). Then run `judge.py`, `render.py`, and `tools/pack-voices.py FOLDER --add` in the project.
 
 Costa is now a woman (`phrases/references/CostaF-1.wav`). Her earlier male voice belongs to the Caernarvon Station comms officer: the reference is `clean-takes/006.flac`, and his old Costa takes are in `phrases/retired/costa-male/`.
 
